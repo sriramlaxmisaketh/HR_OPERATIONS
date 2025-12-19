@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import connectDB from './config/db.js';
@@ -6,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import dataRoutes from './routes/dataRoutes.js';
 import employeeRoutes from './routes/employeeRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
+import hrRoutes from './routes/hrRoutes.js';
 import seedData from './utils/seedData.js';
 
 // Load environment variables
@@ -23,11 +26,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+app.use('/uploads', express.static(path.join(__dirname, '/uploads')));
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api', dataRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/hr', hrRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

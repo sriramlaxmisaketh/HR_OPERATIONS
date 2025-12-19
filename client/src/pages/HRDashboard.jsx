@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { employeeAPI, dataAPI } from '../services/api';
+import { employeeAPI, dataAPI, hrProfileAPI } from '../services/api';
 
 const HRDashboard = () => {
   const navigate = useNavigate();
@@ -8,13 +8,14 @@ const HRDashboard = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  
+  const [userProfile, setUserProfile] = useState(null);
+
   // Data states
   const [employees, setEmployees] = useState([]);
   const [pendingVerifications, setPendingVerifications] = useState([]);
   const [branches, setBranches] = useState([]);
   const [institutes, setInstitutes] = useState([]);
-  
+
   // Create employee form state
   const [createForm, setCreateForm] = useState({
     employeeId: '',
@@ -26,7 +27,7 @@ const HRDashboard = () => {
   // Institute toggle state (GNI or GNU) for Create Employee
   const [selectedInstitute, setSelectedInstitute] = useState('GNI');
   const [isTransitioning, setIsTransitioning] = useState(false);
-  
+
   // Default password for all new employees
   const DEFAULT_PASSWORD = 'Welcome@123';
 
@@ -49,16 +50,18 @@ const HRDashboard = () => {
   const fetchInitialData = async () => {
     try {
       setLoading(true);
-      const [branchRes, instituteRes, employeesRes, pendingRes] = await Promise.all([
+      const [branchRes, instituteRes, employeesRes, pendingRes, profileRes] = await Promise.all([
         dataAPI.getBranches(),
         dataAPI.getInstitutes(),
         employeeAPI.getAll(),
-        employeeAPI.getPending()
+        employeeAPI.getPending(),
+        hrProfileAPI.getProfile()
       ]);
       setBranches(branchRes.data);
       setInstitutes(instituteRes.data);
       setEmployees(employeesRes.data);
       setPendingVerifications(pendingRes.data);
+      setUserProfile(profileRes.data); // Need to add state for this
     } catch (err) {
       console.error('Error fetching data:', err);
       setError('Failed to load data');
@@ -218,6 +221,23 @@ const HRDashboard = () => {
         </div>
         <div className="header-controls">
           <span className="user-info">Welcome, <strong>{user.username}</strong></span>
+          <button onClick={() => navigate('/hr-profile')} className="profile-btn" style={{ marginRight: '1rem', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'white' }}>
+            {userProfile?.personalInfo?.profilePicture ? (
+              <img
+                src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                alt="Profile"
+                style={{ width: '30px', height: '30px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }}
+                onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }}
+              />
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            )}
+            <span style={{ display: userProfile?.personalInfo?.profilePicture ? 'none' : 'block' }}></span>
+            HR Profile
+          </button>
           <button onClick={handleLogout} className="logout-btn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -236,7 +256,7 @@ const HRDashboard = () => {
       {/* Navigation Tabs - Desktop (Top) / Mobile (Bottom) */}
       <nav className="dashboard-nav glass-nav">
         <div className="nav-container">
-          <button 
+          <button
             className={`nav-tab nav-pill ${activeTab === 'overview' ? 'active' : ''}`}
             onClick={() => setActiveTab('overview')}
           >
@@ -248,7 +268,7 @@ const HRDashboard = () => {
             </svg>
             <span className="nav-label">Overview</span>
           </button>
-          <button 
+          <button
             className={`nav-tab nav-pill ${activeTab === 'create' ? 'active' : ''}`}
             onClick={() => setActiveTab('create')}
           >
@@ -260,7 +280,7 @@ const HRDashboard = () => {
             </svg>
             <span className="nav-label">Create Employee</span>
           </button>
-          <button 
+          <button
             className={`nav-tab nav-pill ${activeTab === 'list' ? 'active' : ''}`}
             onClick={() => setActiveTab('list')}
           >
@@ -272,7 +292,7 @@ const HRDashboard = () => {
             </svg>
             <span className="nav-label">All Employees</span>
           </button>
-          <button 
+          <button
             className={`nav-tab nav-pill ${activeTab === 'pending' ? 'active' : ''}`}
             onClick={() => setActiveTab('pending')}
           >
@@ -347,9 +367,9 @@ const HRDashboard = () => {
                 </div>
               </div>
             )}
-            
+
             <h2>Create New Employee Account</h2>
-            
+
             <form className="create-form enhanced-form" onSubmit={handleCreateEmployee}>
               {/* GNI / GNU Toggle Pills */}
               <div className="institute-toggle-section">
@@ -363,7 +383,7 @@ const HRDashboard = () => {
                         setIsTransitioning(true);
                         setTimeout(() => {
                           setSelectedInstitute('GNI');
-                          setCreateForm({...createForm, institute: '', branch: ''});
+                          setCreateForm({ ...createForm, institute: '', branch: '' });
                           setIsTransitioning(false);
                         }, 600);
                       }
@@ -381,7 +401,7 @@ const HRDashboard = () => {
                         setIsTransitioning(true);
                         setTimeout(() => {
                           setSelectedInstitute('GNU');
-                          setCreateForm({...createForm, institute: '', branch: ''});
+                          setCreateForm({ ...createForm, institute: '', branch: '' });
                           setIsTransitioning(false);
                         }, 600);
                       }
@@ -401,7 +421,7 @@ const HRDashboard = () => {
                   type="text"
                   id="employeeId"
                   value={createForm.employeeId}
-                  onChange={(e) => setCreateForm({...createForm, employeeId: e.target.value})}
+                  onChange={(e) => setCreateForm({ ...createForm, employeeId: e.target.value })}
                   placeholder="Enter employee ID (e.g., EMP001)"
                   disabled={loading || isTransitioning}
                 />
@@ -414,7 +434,7 @@ const HRDashboard = () => {
                   type="text"
                   id="username"
                   value={createForm.username}
-                  onChange={(e) => setCreateForm({...createForm, username: e.target.value})}
+                  onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })}
                   placeholder="Enter username"
                   disabled={loading || isTransitioning}
                 />
@@ -426,7 +446,7 @@ const HRDashboard = () => {
                 <select
                   id="institute"
                   value={createForm.institute}
-                  onChange={(e) => setCreateForm({...createForm, institute: e.target.value, branch: ''})}
+                  onChange={(e) => setCreateForm({ ...createForm, institute: e.target.value, branch: '' })}
                   disabled={loading || isTransitioning}
                 >
                   <option value="">-- Select Institute --</option>
@@ -444,7 +464,7 @@ const HRDashboard = () => {
                 <select
                   id="branch"
                   value={createForm.branch}
-                  onChange={(e) => setCreateForm({...createForm, branch: e.target.value})}
+                  onChange={(e) => setCreateForm({ ...createForm, branch: e.target.value })}
                   disabled={loading || isTransitioning || !createForm.institute}
                 >
                   <option value="">-- Select Branch --</option>
@@ -542,14 +562,14 @@ const HRDashboard = () => {
                       <td>{formatDate(emp.creationLog?.createdAt)}</td>
                       <td>{getStatusBadge(emp.profile?.verificationStatus?.status || 'pending_details')}</td>
                       <td>
-                        <button 
+                        <button
                           className="action-btn view-btn"
                           onClick={() => handleViewEmployee(emp._id)}
                         >
                           View
                         </button>
                         {emp.isActive && (
-                          <button 
+                          <button
                             className="action-btn delete-btn"
                             onClick={() => handleDeleteEmployee(emp._id)}
                           >
@@ -584,7 +604,7 @@ const HRDashboard = () => {
                     <p>Created by: {profile.createdBy?.username}</p>
                   </div>
                   <div className="pending-actions">
-                    <button 
+                    <button
                       className="action-btn view-btn"
                       onClick={() => handleViewEmployee(profile.userId?._id)}
                     >
@@ -603,15 +623,15 @@ const HRDashboard = () => {
         {/* Employee Detail View */}
         {activeTab === 'detail' && employeeDetail && (
           <div className="detail-section">
-            <button 
+            <button
               className="back-btn"
               onClick={() => { setActiveTab('list'); setSelectedEmployee(null); }}
             >
               ← Back to List
             </button>
-            
+
             <h2>Employee Details</h2>
-            
+
             <div className="detail-grid">
               {/* Account Info */}
               <div className="detail-card">
@@ -704,7 +724,7 @@ const HRDashboard = () => {
               <div className="verification-actions">
                 <h3>Verification Actions</h3>
                 <div className="action-buttons">
-                  <button 
+                  <button
                     className="verify-btn"
                     onClick={() => handleVerifyEmployee(selectedEmployee)}
                     disabled={loading}
@@ -720,7 +740,7 @@ const HRDashboard = () => {
                     placeholder="Enter your comment for the employee..."
                     rows="3"
                   />
-                  <button 
+                  <button
                     className="comment-btn"
                     onClick={() => handleSendComment(selectedEmployee)}
                     disabled={loading || !commentText.trim()}

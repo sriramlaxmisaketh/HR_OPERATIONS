@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.PROD 
-  ? '/api' 
+const API_BASE_URL = import.meta.env.PROD
+  ? '/api'
   : 'http://localhost:5000/api';
 
 const api = axios.create({
@@ -50,6 +50,15 @@ export const profileAPI = {
   submit: () => api.post('/profile/submit'),
   getComments: () => api.get('/profile/comments'),
   getUnreadCount: () => api.get('/profile/comments/unread')
+};
+
+// HR Profile API
+export const hrProfileAPI = {
+  getProfile: () => api.get('/hr/profile'),
+  updateProfile: (data) => api.put('/hr/profile', data),
+  uploadAvatar: (data) => api.post('/hr/profile/avatar', data, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
 };
 
 export default api;
