@@ -4,15 +4,18 @@ const branchSchema = new mongoose.Schema({
   name: {
     type: String,
     required: [true, 'Branch name is required'],
-    unique: true,
     trim: true
   },
   code: {
     type: String,
     required: [true, 'Branch code is required'],
-    unique: true,
     uppercase: true,
     trim: true
+  },
+  institute: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Institute',
+    required: [true, 'Institute is required']
   }
 }, {
   timestamps: true

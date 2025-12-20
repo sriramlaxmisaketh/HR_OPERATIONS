@@ -9,35 +9,139 @@ const seedData = async () => {
     console.log('Clearing existing institutes...');
     await Institute.deleteMany({});
     
-    // Check if branches exist
-    const branchCount = await Branch.countDocuments();
-    let createdBranches;
+    // Clear existing branches and drop unique name index
+    console.log('Clearing existing branches...');
+    await Branch.deleteMany({});
     
-    if (branchCount === 0) {
-      // Seed Branches
-      const branches = [
-        { name: 'Computer Science and Engineering', code: 'CSE' },
-        { name: 'Information Technology', code: 'IT' }
-      ];
-      createdBranches = await Branch.insertMany(branches);
-      console.log('Branches seeded successfully');
-    } else {
-      createdBranches = await Branch.find();
-      console.log('Branches already exist, skipping...');
+    // Drop the unique indexes if they exist (allows same branch names/codes across institutes)
+    try {
+      await Branch.collection.dropIndex('name_1');
+      console.log('Dropped name_1 index from branches');
+    } catch (e) {
+      console.log('name_1 index does not exist or already dropped');
+    }
+    try {
+      await Branch.collection.dropIndex('code_1');
+      console.log('Dropped code_1 index from branches');
+    } catch (e) {
+      console.log('code_1 index does not exist or already dropped');
     }
 
-    // Seed Institutes with updated names
+    // Seed Institutes first - GNI Institutes (all 6)
     const institutes = [
-      { name: 'Guru Nanak Institutions Technical Campus (Autonomous)', code: 'GNITC' },
-      { name: 'Guru Nanak Institute of Technology (Autonomous)', code: 'GNIT' },
-      { name: 'Guru Nanak Homoeopathic Medical College and Hospital', code: 'GNHMC' },
-      { name: 'Guru Nanak Institute of Pharmaceutical Sciences', code: 'GNIPS' },
-      { name: 'Panineeya Institute Of Dental Sciences & Research Centre', code: 'PIDSRC' },
-      { name: 'Guru Nanak Institute of Engineering and Technology (Nagpur)', code: 'GNIET' }
+      { name: 'Guru Nanak Institutions Technical Campus (Autonomous)', code: 'GNITC', type: 'GNI' },
+      { name: 'Guru Nanak Institute of Technology (Autonomous)', code: 'GNIT', type: 'GNI' },
+      { name: 'Guru Nanak Homoeopathic Medical College and Hospital', code: 'GNHMC', type: 'GNI' },
+      { name: 'Guru Nanak Institute of Pharmaceutical Sciences', code: 'GNIPS', type: 'GNI' },
+      { name: 'Panineeya Institute of Dental Sciences & Research Centre', code: 'PIDSRC', type: 'GNI' },
+      { name: 'Guru Nanak Institute of Engineering and Technology (Nagpur)', code: 'GNIET', type: 'GNI' }
     ];
-
     const createdInstitutes = await Institute.insertMany(institutes);
-    console.log('Institutes seeded successfully with updated names');
+    console.log('Institutes seeded successfully (6 institutes)');
+
+    // Get GNITC institute ID for linking branches
+    const gnitcInstitute = createdInstitutes.find(i => i.code === 'GNITC');
+    
+    // Seed Branches - GNITC Departments (linked to GNITC)
+    const gnitcBranches = [
+      { name: 'Computer Science and Engineering', code: 'CSE', institute: gnitcInstitute._id },
+      { name: 'Computer Science and Engineering (Cyber Security)', code: 'CSE(CS)', institute: gnitcInstitute._id },
+      { name: 'Computer Science and Engineering (Artificial Intelligence & Machine Learning)', code: 'CSE(AIML)', institute: gnitcInstitute._id },
+      { name: 'Computer Science and Engineering (Internet of Things)', code: 'CSE(IOT)', institute: gnitcInstitute._id },
+      { name: 'Computer Science and Engineering (Data Science)', code: 'CSE(DS)', institute: gnitcInstitute._id },
+      { name: 'Artificial Intelligence and Data Science', code: 'AI&DS', institute: gnitcInstitute._id },
+      { name: 'Information Technology', code: 'IT', institute: gnitcInstitute._id },
+      { name: 'Electronics and Communication Engineering', code: 'ECE', institute: gnitcInstitute._id },
+      { name: 'Electrical and Electronics Engineering', code: 'EEE', institute: gnitcInstitute._id },
+      { name: 'Mechanical Engineering', code: 'ME', institute: gnitcInstitute._id },
+      { name: 'Civil Engineering', code: 'CE', institute: gnitcInstitute._id },
+      { name: 'Humanities and Sciences', code: 'H&S', institute: gnitcInstitute._id }
+    ];
+    const createdGnitcBranches = await Branch.insertMany(gnitcBranches);
+    console.log('GNITC branches seeded successfully');
+
+    // Get GNIT institute ID for linking branches
+    const gnitInstitute = createdInstitutes.find(i => i.code === 'GNIT');
+    
+    // Seed Branches - GNIT Departments (linked to GNIT)
+    const gnitBranches = [
+      { name: 'Computer Science and Engineering', code: 'CSE', institute: gnitInstitute._id },
+      { name: 'Computer Science and Engineering (Artificial Intelligence & Machine Learning)', code: 'CSE(AI&ML)', institute: gnitInstitute._id },
+      { name: 'Computer Science and Engineering (Cyber Security)', code: 'CSE(CS)', institute: gnitInstitute._id },
+      { name: 'Artificial Intelligence and Data Science', code: 'AI&DS', institute: gnitInstitute._id },
+      { name: 'Civil Engineering', code: 'CE', institute: gnitInstitute._id },
+      { name: 'Mechanical Engineering', code: 'ME', institute: gnitInstitute._id },
+      { name: 'Electronics and Communication Engineering', code: 'ECE', institute: gnitInstitute._id },
+      { name: 'Electrical and Electronics Engineering', code: 'EEE', institute: gnitInstitute._id },
+      { name: 'Information Technology', code: 'IT', institute: gnitInstitute._id },
+      { name: 'Humanities and Sciences', code: 'H&S', institute: gnitInstitute._id },
+      { name: 'Master of Business Administration', code: 'MBA', institute: gnitInstitute._id }
+    ];
+    const createdGnitBranches = await Branch.insertMany(gnitBranches);
+    console.log('GNIT branches seeded successfully');
+
+    // Get GNHMC institute ID for linking branches
+    const gnhmcInstitute = createdInstitutes.find(i => i.code === 'GNHMC');
+    
+    // Seed Branches - GNHMC Departments (linked to GNHMC)
+    const gnhmcBranches = [
+      { name: 'Department of Homoeopathic Pharmacy', code: 'HOM-PHARM', institute: gnhmcInstitute._id },
+      { name: 'Department of Materia Medica', code: 'MAT-MED', institute: gnhmcInstitute._id },
+      { name: 'Department of Organon & Philosophy', code: 'ORG-PHIL', institute: gnhmcInstitute._id },
+      { name: 'Department of Anatomy', code: 'ANATOMY', institute: gnhmcInstitute._id },
+      { name: 'Department of Physiology & Biochemistry', code: 'PHYS-BIO', institute: gnhmcInstitute._id },
+      { name: 'Department of Yoga', code: 'YOGA', institute: gnhmcInstitute._id }
+    ];
+    const createdGnhmcBranches = await Branch.insertMany(gnhmcBranches);
+    console.log('GNHMC branches seeded successfully');
+
+    // Get GNIPS institute ID for linking branches
+    const gnipsInstitute = createdInstitutes.find(i => i.code === 'GNIPS');
+    
+    // Seed Branches - GNIPS Courses (linked to GNIPS)
+    const gnipsBranches = [
+      { name: 'Bachelor of Pharmacy (B.Pharmacy)', code: 'B-PHARM', institute: gnipsInstitute._id },
+      { name: 'Master of Pharmacy (M.Pharmacy)', code: 'M-PHARM', institute: gnipsInstitute._id },
+      { name: 'Pharmaceutical Analysis', code: 'PHARM-ANAL', institute: gnipsInstitute._id },
+      { name: 'Pharmaceutics', code: 'PHARMACEUTICS', institute: gnipsInstitute._id },
+      { name: 'Pharmacology', code: 'PHARMACOLOGY', institute: gnipsInstitute._id }
+    ];
+    const createdGnipsBranches = await Branch.insertMany(gnipsBranches);
+    console.log('GNIPS branches seeded successfully');
+
+    // Get PIDSRC institute ID for linking branches
+    const pidsrcInstitute = createdInstitutes.find(i => i.code === 'PIDSRC');
+    
+    // Seed Branches - PIDSRC Departments (linked to PIDSRC)
+    const pidsrcBranches = [
+      { name: 'Oral Medicine & Radiology', code: 'ORAL-MED', institute: pidsrcInstitute._id },
+      { name: 'Oral & Maxillofacial Surgery', code: 'ORAL-SURG', institute: pidsrcInstitute._id },
+      { name: 'Conservative Dentistry & Endodontics', code: 'CONS-DENT', institute: pidsrcInstitute._id },
+      { name: 'Orthodontics & Dentofacial Orthopedics', code: 'ORTHO', institute: pidsrcInstitute._id },
+      { name: 'Prosthodontics', code: 'PROSTHO', institute: pidsrcInstitute._id },
+      { name: 'Periodontology', code: 'PERIO', institute: pidsrcInstitute._id },
+      { name: 'Pedodontics', code: 'PEDO', institute: pidsrcInstitute._id },
+      { name: 'Oral Pathology', code: 'ORAL-PATH', institute: pidsrcInstitute._id }
+    ];
+    const createdPidsrcBranches = await Branch.insertMany(pidsrcBranches);
+    console.log('PIDSRC branches seeded successfully');
+
+    // Get GNIET institute ID for linking branches
+    const gnietInstitute = createdInstitutes.find(i => i.code === 'GNIET');
+    
+    // Seed Branches - GNIET Departments (linked to GNIET - Nagpur)
+    const gnietBranches = [
+      { name: 'Computer Science & Engineering', code: 'CSE', institute: gnietInstitute._id },
+      { name: 'Electronics & Communication Engineering', code: 'ECE', institute: gnietInstitute._id },
+      { name: 'Electrical Engineering', code: 'EE', institute: gnietInstitute._id },
+      { name: 'Mechanical Engineering', code: 'ME', institute: gnietInstitute._id },
+      { name: 'Civil Engineering', code: 'CE', institute: gnietInstitute._id }
+    ];
+    const createdGnietBranches = await Branch.insertMany(gnietBranches);
+    console.log('GNIET branches seeded successfully');
+
+    // Combine all branches for demo users
+    const createdBranches = [...createdGnitcBranches, ...createdGnitBranches, ...createdGnhmcBranches, ...createdGnipsBranches, ...createdPidsrcBranches, ...createdGnietBranches];
 
     // Seed demo users for each role
     const userCount = await User.countDocuments();

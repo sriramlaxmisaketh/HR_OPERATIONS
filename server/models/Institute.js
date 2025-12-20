@@ -13,6 +13,13 @@ const instituteSchema = new mongoose.Schema({
     unique: true,
     uppercase: true,
     trim: true
+  },
+  type: {
+    type: String,
+    enum: ['GNI', 'GNU'],
+    required: [true, 'Institute type is required'],
+    uppercase: true,
+    trim: true
   }
 }, {
   timestamps: true

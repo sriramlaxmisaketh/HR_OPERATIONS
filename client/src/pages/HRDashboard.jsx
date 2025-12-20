@@ -20,9 +20,13 @@ const HRDashboard = () => {
   const [createForm, setCreateForm] = useState({
     employeeId: '',
     username: '',
+    role: '',
     institute: '',
     branch: ''
   });
+
+  // Available roles
+  const roles = ['Employee', 'HOD', 'Director', 'R&D'];
 
   // Institute toggle state (GNI or GNU) for Create Employee
   const [selectedInstitute, setSelectedInstitute] = useState('GNI');
@@ -75,22 +79,37 @@ const HRDashboard = () => {
     setError('');
     setSuccess('');
 
-    if (!createForm.employeeId || !createForm.username || !createForm.institute || !createForm.branch) {
-      setError('Please fill all fields');
+    // Branch is required only for Employee and HOD roles
+    const requiresBranch = createForm.role === 'Employee' || createForm.role === 'HOD';
+    
+    if (!createForm.employeeId || !createForm.username || !createForm.role || !createForm.institute) {
+      setError('Please fill all required fields');
+      return;
+    }
+    
+    if (requiresBranch && !createForm.branch) {
+      setError('Branch is required for Employee and HOD roles');
       return;
     }
 
     try {
       setLoading(true);
-      await employeeAPI.create({
+      const employeeData = {
         employeeId: createForm.employeeId,
         username: createForm.username,
         password: DEFAULT_PASSWORD,
-        institute: createForm.institute,
-        branch: createForm.branch
-      });
+        role: createForm.role,
+        institute: createForm.institute
+      };
+      
+      // Only include branch if role requires it
+      if (requiresBranch && createForm.branch) {
+        employeeData.branch = createForm.branch;
+      }
+      
+      await employeeAPI.create(employeeData);
       setSuccess(`Employee created successfully! Default password: ${DEFAULT_PASSWORD}`);
-      setCreateForm({ employeeId: '', username: '', institute: '', branch: '' });
+      setCreateForm({ employeeId: '', username: '', role: '', institute: '', branch: '' });
       fetchInitialData();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create employee');
@@ -440,6 +459,22 @@ const HRDashboard = () => {
                 />
               </div>
 
+              {/* Role Selection */}
+              <div className="form-group">
+                <label htmlFor="role">Role *</label>
+                <select
+                  id="role"
+                  value={createForm.role}
+                  onChange={(e) => setCreateForm({...createForm, role: e.target.value})}
+                  disabled={loading || isTransitioning}
+                >
+                  <option value="">-- Select Role --</option>
+                  {roles.map(role => (
+                    <option key={role} value={role}>{role}</option>
+                  ))}
+                </select>
+              </div>
+
               {/* Institute Selection */}
               <div className="form-group">
                 <label htmlFor="institute">Institute *</label>
@@ -451,28 +486,32 @@ const HRDashboard = () => {
                 >
                   <option value="">-- Select Institute --</option>
                   {institutes
-                    .filter(i => i.code === selectedInstitute || i.name.includes(selectedInstitute === 'GNI' ? 'Guru Nanak Institutions' : 'Guru Nanak University'))
+                    .filter(i => i.type === selectedInstitute)
                     .map(i => (
                       <option key={i._id} value={i._id}>{i.name} ({i.code})</option>
                     ))}
                 </select>
               </div>
 
-              {/* Branch Selection */}
-              <div className="form-group">
-                <label htmlFor="branch">Branch *</label>
-                <select
-                  id="branch"
-                  value={createForm.branch}
-                  onChange={(e) => setCreateForm({ ...createForm, branch: e.target.value })}
-                  disabled={loading || isTransitioning || !createForm.institute}
-                >
-                  <option value="">-- Select Branch --</option>
-                  {branches.map(b => (
-                    <option key={b._id} value={b._id}>{b.name} ({b.code})</option>
-                  ))}
-                </select>
-              </div>
+              {/* Branch Selection - Only show for Employee and HOD roles */}
+              {(createForm.role === 'Employee' || createForm.role === 'HOD') && (
+                <div className="form-group">
+                  <label htmlFor="branch">Branch *</label>
+                  <select
+                    id="branch"
+                    value={createForm.branch}
+                    onChange={(e) => setCreateForm({...createForm, branch: e.target.value})}
+                    disabled={loading || isTransitioning || !createForm.institute}
+                  >
+                    <option value="">-- Select Branch --</option>
+                    {branches
+                      .filter(b => b.institute === createForm.institute || b.institute?._id === createForm.institute)
+                      .map(b => (
+                        <option key={b._id} value={b._id}>{b.name} ({b.code})</option>
+                      ))}
+                  </select>
+                </div>
+              )}
 
               {/* Default Password Info */}
               <div className="password-info">
