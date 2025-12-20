@@ -1,0 +1,50 @@
+﻿{
+    "value":  [
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b79",
+                      "name":  "Guru Nanak Homoeopathic Medical College and Hospital",
+                      "code":  "GNHMC",
+                      "type":  "GNI",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.478Z",
+                      "updatedAt":  "2025-12-19T09:04:59.478Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b7b",
+                      "name":  "Guru Nanak Institute of Engineering and Technology (Nagpur)",
+                      "code":  "GNIET",
+                      "type":  "GNI",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.478Z",
+                      "updatedAt":  "2025-12-19T09:04:59.478Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b7a",
+                      "name":  "Guru Nanak Institute of Pharmaceutical Sciences",
+                      "code":  "GNIPS",
+                      "type":  "GNI",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.478Z",
+                      "updatedAt":  "2025-12-19T09:04:59.478Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b78",
+                      "name":  "Guru Nanak Institute of Technology (Autonomous)",
+                      "code":  "GNIT",
+                      "type":  "GNI",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.478Z",
+                      "updatedAt":  "2025-12-19T09:04:59.478Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b77",
+                      "name":  "Guru Nanak Institutions Technical Campus (Autonomous)",
+                      "code":  "GNITC",
+                      "type":  "GNI",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.476Z",
+                      "updatedAt":  "2025-12-19T09:04:59.476Z"
+                  }
+              ],
+    "Count":  5
+}

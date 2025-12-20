@@ -1,0 +1,113 @@
+﻿{
+    "value":  [
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b83",
+                      "name":  "Artificial Intelligence and Data Science",
+                      "code":  "AI\u0026DS",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b88",
+                      "name":  "Civil Engineering",
+                      "code":  "CE",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.519Z",
+                      "updatedAt":  "2025-12-19T09:04:59.519Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b7e",
+                      "name":  "Computer Science and Engineering",
+                      "code":  "CSE",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b80",
+                      "name":  "Computer Science and Engineering (Artificial Intelligence \u0026 Machine Learning)",
+                      "code":  "CSE(AIML)",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b7f",
+                      "name":  "Computer Science and Engineering (Cyber Security)",
+                      "code":  "CSE(CS)",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b82",
+                      "name":  "Computer Science and Engineering (Data Science)",
+                      "code":  "CSE(DS)",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b81",
+                      "name":  "Computer Science and Engineering (Internet of Things)",
+                      "code":  "CSE(IOT)",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b86",
+                      "name":  "Electrical and Electronics Engineering",
+                      "code":  "EEE",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b85",
+                      "name":  "Electronics and Communication Engineering",
+                      "code":  "ECE",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b89",
+                      "name":  "Humanities and Sciences",
+                      "code":  "H\u0026S",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.519Z",
+                      "updatedAt":  "2025-12-19T09:04:59.519Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b84",
+                      "name":  "Information Technology",
+                      "code":  "IT",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.518Z",
+                      "updatedAt":  "2025-12-19T09:04:59.518Z"
+                  },
+                  {
+                      "_id":  "6945153b5b7fdaf825b95b87",
+                      "name":  "Mechanical Engineering",
+                      "code":  "ME",
+                      "institute":  "6945153b5b7fdaf825b95b77",
+                      "__v":  0,
+                      "createdAt":  "2025-12-19T09:04:59.519Z",
+                      "updatedAt":  "2025-12-19T09:04:59.519Z"
+                  }
+              ],
+    "Count":  12
+}

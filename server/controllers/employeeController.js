@@ -8,12 +8,20 @@ import VerificationComment from '../models/VerificationComment.js';
 // @access  Private (HR only)
 const createEmployee = async (req, res) => {
   try {
-    const { username, password, branch, institute } = req.body;
+    const { username, password, role, branch, institute, employeeId } = req.body;
 
     // Validate required fields
-    if (!username || !password || !branch || !institute) {
+    if (!username || !password || !role || !institute) {
       return res.status(400).json({ 
-        message: 'Please provide username, password, branch, and institute' 
+        message: 'Please provide username, password, role, and institute' 
+      });
+    }
+
+    // Branch is required only for Employee and HOD roles
+    const requiresBranch = role === 'Employee' || role === 'HOD';
+    if (requiresBranch && !branch) {
+      return res.status(400).json({ 
+        message: 'Branch is required for Employee and HOD roles' 
       });
     }
 
@@ -23,21 +31,31 @@ const createEmployee = async (req, res) => {
       return res.status(400).json({ message: 'Username already exists' });
     }
 
-    // Create user account
-    const user = await User.create({
+    // Create user data
+    const userData = {
       username: username.toLowerCase(),
       password,
-      role: 'Employee',
-      branch,
+      role,
       institute,
       isFirstLogin: true,
       isActive: true
-    });
+    };
 
-    // Create employee profile
+    // Add branch only if required
+    if (requiresBranch && branch) {
+      userData.branch = branch;
+    }
+
+    // Create user account
+    const user = await User.create(userData);
+
+    // Create employee profile (for all roles)
     const employeeProfile = await EmployeeProfile.create({
       userId: user._id,
       createdBy: req.user._id,
+      professionalInfo: {
+        employeeId: employeeId || ''
+      },
       verificationStatus: {
         status: 'pending_details'
       }
@@ -57,6 +75,7 @@ const createEmployee = async (req, res) => {
       employee: {
         _id: user._id,
         username: user.username,
+        role: user.role,
         branch: user.branch,
         institute: user.institute,
         createdAt: user.createdAt
@@ -74,7 +93,8 @@ const createEmployee = async (req, res) => {
 // @access  Private (HR only)
 const getAllEmployees = async (req, res) => {
   try {
-    const employees = await User.find({ role: 'Employee' })
+    // Get all users that HR manages (all roles except HR)
+    const employees = await User.find({ role: { $in: ['Employee', 'HOD', 'Director', 'R&D'] } })
       .select('-password')
       .populate('branch', 'name code')
       .populate('institute', 'name code')
