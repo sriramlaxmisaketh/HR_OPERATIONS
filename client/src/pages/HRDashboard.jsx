@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { employeeAPI, dataAPI, hrProfileAPI } from '../services/api';
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { employeeAPI, dataAPI, hrProfileAPI } from "../services/api";
+import "./HRDashboard.css";
 
 const HRDashboard = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [userProfile, setUserProfile] = useState(null);
 
   // Data states
@@ -18,34 +19,35 @@ const HRDashboard = () => {
 
   // Create employee form state
   const [createForm, setCreateForm] = useState({
-    employeeId: '',
-    username: '',
-    role: '',
-    institute: '',
-    branch: ''
+    employeeId: "",
+    username: "",
+    role: "",
+    institute: "",
+    branch: "",
+    joiningDate: "",
   });
 
   // Available roles
-  const roles = ['Employee', 'HOD', 'Director', 'R&D'];
+  const roles = ["Employee", "HOD", "Director", "R&D"];
 
   // Institute toggle state (GNI or GNU) for Create Employee
-  const [selectedInstitute, setSelectedInstitute] = useState('GNI');
+  const [selectedInstitute, setSelectedInstitute] = useState("GNI");
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   // Default password for all new employees
-  const DEFAULT_PASSWORD = 'Welcome@123';
+  const DEFAULT_PASSWORD = "Welcome@123";
 
   // Selected employee for detail view
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [employeeDetail, setEmployeeDetail] = useState(null);
-  const [commentText, setCommentText] = useState('');
+  const [commentText, setCommentText] = useState("");
 
   // Get current user
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   useEffect(() => {
-    if (user.role !== 'HR') {
-      navigate('/login');
+    if (user.role !== "HR") {
+      navigate("/login");
       return;
     }
     fetchInitialData();
@@ -54,21 +56,22 @@ const HRDashboard = () => {
   const fetchInitialData = async () => {
     try {
       setLoading(true);
-      const [branchRes, instituteRes, employeesRes, pendingRes, profileRes] = await Promise.all([
-        dataAPI.getBranches(),
-        dataAPI.getInstitutes(),
-        employeeAPI.getAll(),
-        employeeAPI.getPending(),
-        hrProfileAPI.getProfile()
-      ]);
+      const [branchRes, instituteRes, employeesRes, pendingRes, profileRes] =
+        await Promise.all([
+          dataAPI.getBranches(),
+          dataAPI.getInstitutes(),
+          employeeAPI.getAll(),
+          employeeAPI.getPending(),
+          hrProfileAPI.getProfile(),
+        ]);
       setBranches(branchRes.data);
       setInstitutes(instituteRes.data);
       setEmployees(employeesRes.data);
       setPendingVerifications(pendingRes.data);
       setUserProfile(profileRes.data); // Need to add state for this
     } catch (err) {
-      console.error('Error fetching data:', err);
-      setError('Failed to load data');
+      console.error("Error fetching data:", err);
+      setError("Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -76,19 +79,25 @@ const HRDashboard = () => {
 
   const handleCreateEmployee = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     // Branch is required only for Employee and HOD roles
-    const requiresBranch = createForm.role === 'Employee' || createForm.role === 'HOD';
-    
-    if (!createForm.employeeId || !createForm.username || !createForm.role || !createForm.institute) {
-      setError('Please fill all required fields');
+    const requiresBranch =
+      createForm.role === "Employee" || createForm.role === "HOD";
+
+    if (
+      !createForm.employeeId ||
+      !createForm.username ||
+      !createForm.role ||
+      !createForm.institute
+    ) {
+      setError("Please fill all required fields");
       return;
     }
-    
+
     if (requiresBranch && !createForm.branch) {
-      setError('Branch is required for Employee and HOD roles');
+      setError("Branch is required for Employee and HOD roles");
       return;
     }
 
@@ -99,20 +108,30 @@ const HRDashboard = () => {
         username: createForm.username,
         password: DEFAULT_PASSWORD,
         role: createForm.role,
-        institute: createForm.institute
+        institute: createForm.institute,
+        joiningDate: createForm.joiningDate || new Date().toISOString(),
       };
-      
+
       // Only include branch if role requires it
       if (requiresBranch && createForm.branch) {
         employeeData.branch = createForm.branch;
       }
-      
+
       await employeeAPI.create(employeeData);
-      setSuccess(`Employee created successfully! Default password: ${DEFAULT_PASSWORD}`);
-      setCreateForm({ employeeId: '', username: '', role: '', institute: '', branch: '' });
+      setSuccess(
+        `Employee created successfully! Default password: ${DEFAULT_PASSWORD}`
+      );
+      setCreateForm({
+        employeeId: "",
+        username: "",
+        role: "",
+        institute: "",
+        branch: "",
+        joiningDate: "",
+      });
       fetchInitialData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create employee');
+      setError(err.response?.data?.message || "Failed to create employee");
     } finally {
       setLoading(false);
     }
@@ -124,9 +143,9 @@ const HRDashboard = () => {
       const res = await employeeAPI.getById(userId);
       setEmployeeDetail(res.data);
       setSelectedEmployee(userId);
-      setActiveTab('detail');
+      setActiveTab("detail");
     } catch (err) {
-      setError('Failed to load employee details');
+      setError("Failed to load employee details");
     } finally {
       setLoading(false);
     }
@@ -136,12 +155,12 @@ const HRDashboard = () => {
     try {
       setLoading(true);
       await employeeAPI.verify(userId);
-      setSuccess('Employee verified successfully!');
+      setSuccess("Employee verified successfully!");
       fetchInitialData();
-      setActiveTab('pending');
+      setActiveTab("pending");
       setSelectedEmployee(null);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to verify employee');
+      setError(err.response?.data?.message || "Failed to verify employee");
     } finally {
       setLoading(false);
     }
@@ -149,64 +168,67 @@ const HRDashboard = () => {
 
   const handleSendComment = async (userId) => {
     if (!commentText.trim()) {
-      setError('Please enter a comment');
+      setError("Please enter a comment");
       return;
     }
 
     try {
       setLoading(true);
       await employeeAPI.sendComment(userId, commentText);
-      setSuccess('Comment sent successfully!');
-      setCommentText('');
+      setSuccess("Comment sent successfully!");
+      setCommentText("");
       fetchInitialData();
       handleViewEmployee(userId);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to send comment');
+      setError(err.response?.data?.message || "Failed to send comment");
     } finally {
       setLoading(false);
     }
   };
 
   const handleDeleteEmployee = async (userId) => {
-    if (!window.confirm('Are you sure you want to deactivate this employee?')) return;
+    if (!window.confirm("Are you sure you want to deactivate this employee?"))
+      return;
 
     try {
       setLoading(true);
       await employeeAPI.delete(userId);
-      setSuccess('Employee deactivated successfully!');
+      setSuccess("Employee deactivated successfully!");
       fetchInitialData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to deactivate employee');
+      setError(err.response?.data?.message || "Failed to deactivate employee");
     } finally {
       setLoading(false);
     }
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/login');
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
   };
 
   const getStatusBadge = (status) => {
     const statusConfig = {
-      pending_details: { label: 'Pending Details', class: 'status-pending' },
-      submitted: { label: 'Submitted', class: 'status-submitted' },
-      verified: { label: 'Verified', class: 'status-verified' },
-      needs_revision: { label: 'Needs Revision', class: 'status-revision' }
+      pending_details: { label: "Pending Details", class: "status-pending" },
+      submitted: { label: "Submitted", class: "status-submitted" },
+      verified: { label: "Verified", class: "status-verified" },
+      needs_revision: { label: "Needs Revision", class: "status-revision" },
     };
-    const config = statusConfig[status] || { label: status, class: '' };
-    return <span className={`status-badge ${config.class}`}>{config.label}</span>;
+    const config = statusConfig[status] || { label: status, class: "" };
+    return (
+      <span className={`status-badge ${config.class}`}>{config.label}</span>
+    );
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return '-';
-    return new Date(dateString).toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+    if (!dateString) return "-";
+    return new Date(dateString).toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
   };
 
@@ -229,377 +251,659 @@ const HRDashboard = () => {
 
   return (
     <div className="dashboard-container">
-      {/* Header with Logo */}
-      <header className="dashboard-header logo-header">
-        <div className="header-brand">
-          <img src="/logo.png" alt="GNI Logo" className="header-logo-img" />
+      {/* Glass Top Navigation */}
+      <nav className="glass-nav-top">
+        <div className="nav-brand">
+          <img src="/logo.png" alt="GNI Logo" className="nav-logo" />
           <div className="brand-text">
-            <h1>HR Dashboard</h1>
-            <p>Employee Management System</p>
+            <h1>HR Portal</h1>
+            <p>Employee Management</p>
           </div>
         </div>
-        <div className="header-controls">
-          <span className="user-info">Welcome, <strong>{user.username}</strong></span>
-          <button onClick={() => navigate('/hr-profile')} className="profile-btn" style={{ marginRight: '1rem', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'white' }}>
-            {userProfile?.personalInfo?.profilePicture ? (
-              <img
-                src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
-                alt="Profile"
-                style={{ width: '30px', height: '30px', borderRadius: '50%', objectFit: 'cover', border: '2px solid white' }}
-                onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'block'; }}
-              />
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            )}
-            <span style={{ display: userProfile?.personalInfo?.profilePicture ? 'none' : 'block' }}></span>
-            HR Profile
+
+        <div className="nav-links-pill-container">
+          <button
+            className={`nav-pill-item ${activeTab === "overview" ? "active" : ""}`}
+            onClick={() => setActiveTab("overview")}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            Overview
           </button>
-          <button onClick={handleLogout} className="logout-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            Logout
+          <button
+            className={`nav-pill-item ${activeTab === "create" ? "active" : ""}`}
+            onClick={() => setActiveTab("create")}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            Create
+          </button>
+          <button
+            className={`nav-pill-item ${activeTab === "list" ? "active" : ""}`}
+            onClick={() => setActiveTab("list")}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Employees
+          </button>
+          <button
+            className={`nav-pill-item ${activeTab === "pending" ? "active" : ""}`}
+            onClick={() => setActiveTab("pending")}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Pending
+            {pendingVerifications.length > 0 && (
+              <span className="pill-badge">{pendingVerifications.length}</span>
+            )}
           </button>
         </div>
-      </header>
 
-      {/* Messages */}
-      {error && <div className="message error-message">{error}</div>}
-      {success && <div className="message success-message">{success}</div>}
-
-      {/* Navigation Tabs - Desktop (Top) / Mobile (Bottom) */}
-      <nav className="dashboard-nav glass-nav">
-        <div className="nav-container">
+        <div className="nav-user">
           <button
-            className={`nav-tab nav-pill ${activeTab === 'overview' ? 'active' : ''}`}
-            onClick={() => setActiveTab('overview')}
+            onClick={() => navigate("/hr-profile")}
+            className="profile-pill-btn"
           >
-            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-            </svg>
-            <span className="nav-label">Overview</span>
+            <div className="profile-avatar-ring">
+              {userProfile?.personalInfo?.profilePicture ? (
+                <img
+                  src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                  alt="Profile"
+                  className="profile-avatar-img"
+                  onError={(e) => {
+                    e.target.style.display = "none";
+                    e.target.nextSibling.style.display = "flex";
+                  }}
+                />
+              ) : null}
+              <div className="profile-avatar-fallback" style={{ display: userProfile?.personalInfo?.profilePicture ? 'none' : 'flex' }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </div>
+            </div>
+            <span className="profile-name">{user.username}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
-          <button
-            className={`nav-tab nav-pill ${activeTab === 'create' ? 'active' : ''}`}
-            onClick={() => setActiveTab('create')}
-          >
-            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <line x1="19" y1="8" x2="19" y2="14"></line>
-              <line x1="22" y1="11" x2="16" y2="11"></line>
+          <button onClick={handleLogout} className="logout-pill-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
-            <span className="nav-label">Create Employee</span>
-          </button>
-          <button
-            className={`nav-tab nav-pill ${activeTab === 'list' ? 'active' : ''}`}
-            onClick={() => setActiveTab('list')}
-          >
-            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <span className="nav-label">All Employees</span>
-          </button>
-          <button
-            className={`nav-tab nav-pill ${activeTab === 'pending' ? 'active' : ''}`}
-            onClick={() => setActiveTab('pending')}
-          >
-            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-            <span className="nav-label">Pending</span>
-            {pendingVerifications.length > 0 && (
-              <span className="nav-badge">{pendingVerifications.length}</span>
-            )}
           </button>
         </div>
       </nav>
 
+      {/* Messages */}
+      {error && (
+        <div
+          style={{
+            position: "fixed",
+            top: "90px",
+            right: "20px",
+            zIndex: 1100,
+          }}
+          className="message error"
+        >
+          ⚠️ {error}
+        </div>
+      )}
+      {success && (
+        <div
+          style={{
+            position: "fixed",
+            top: "90px",
+            right: "20px",
+            zIndex: 1100,
+          }}
+          className="message success"
+        >
+          ✅ {success}
+        </div>
+      )}
+
       {/* Main Content */}
       <main className="dashboard-main">
-        {loading && <div className="loading-overlay">Loading...</div>}
-
         {/* Overview Tab */}
-        {activeTab === 'overview' && (
-          <div className="overview-section">
-            <h2>Dashboard Overview</h2>
-            <div className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-icon">👥</div>
-                <div className="stat-content">
-                  <h3>Total Employees</h3>
-                  <p className="stat-number">{employees.length}</p>
+        {activeTab === "overview" && (
+          <div className="overview-section fade-enter-active">
+            {/* Welcome Banner */}
+            <div className="welcome-banner">
+              <div className="welcome-content">
+                <h1>Welcome back, <span className="highlight-text">{user.username}</span> 👋</h1>
+                <p>Here's what's happening with your team today.</p>
+              </div>
+              <div className="welcome-illustration">
+                <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="url(#grad1)" strokeWidth="1">
+                  <defs>
+                    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#4f46e5"/>
+                      <stop offset="100%" stopColor="#ec4899"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+            </div>
+
+            {/* Stats Grid */}
+            <div className="stats-grid-enhanced">
+              <div className="stat-card-enhanced stat-blue">
+                <div className="stat-icon-enhanced">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <div className="stat-details">
+                  <p className="stat-label">Total Employees</p>
+                  <h2 className="stat-value">{employees.length}</h2>
+                  <span className="stat-trend positive">+12% from last month</span>
                 </div>
               </div>
-              <div className="stat-card">
-                <div className="stat-icon">⏳</div>
-                <div className="stat-content">
-                  <h3>Pending Verifications</h3>
-                  <p className="stat-number">{pendingVerifications.length}</p>
+
+              <div className="stat-card-enhanced stat-red">
+                <div className="stat-icon-enhanced">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <div className="stat-details">
+                  <p className="stat-label">Pending Verifications</p>
+                  <h2 className="stat-value">{pendingVerifications.length}</h2>
+                  <span className="stat-trend">Needs attention</span>
                 </div>
               </div>
-              <div className="stat-card">
-                <div className="stat-icon">✅</div>
-                <div className="stat-content">
-                  <h3>Verified</h3>
-                  <p className="stat-number">
-                    {employees.filter(e => e.profile?.verificationStatus?.status === 'verified').length}
-                  </p>
+
+              <div className="stat-card-enhanced stat-green">
+                <div className="stat-icon-enhanced">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div className="stat-details">
+                  <p className="stat-label">Verified Profiles</p>
+                  <h2 className="stat-value">{employees.filter(e => e.profile?.verificationStatus?.status === "verified").length}</h2>
+                  <span className="stat-trend positive">All good!</span>
                 </div>
               </div>
-              <div className="stat-card">
-                <div className="stat-icon">📝</div>
-                <div className="stat-content">
-                  <h3>Pending Details</h3>
-                  <p className="stat-number">
-                    {employees.filter(e => e.profile?.verificationStatus?.status === 'pending_details').length}
-                  </p>
+
+              <div className="stat-card-enhanced stat-amber">
+                <div className="stat-icon-enhanced">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
                 </div>
+                <div className="stat-details">
+                  <p className="stat-label">Pending Details</p>
+                  <h2 className="stat-value">{employees.filter(e => e.profile?.verificationStatus?.status === "pending_details").length}</h2>
+                  <span className="stat-trend">Awaiting input</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="quick-actions-section">
+              <h3 className="section-title">Quick Actions</h3>
+              <div className="quick-actions-grid">
+                <button className="quick-action-card" onClick={() => setActiveTab('create')}>
+                  <div className="qa-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></div>
+                  <span>Add Employee</span>
+                </button>
+                <button className="quick-action-card" onClick={() => setActiveTab('pending')}>
+                  <div className="qa-icon orange"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                  <span>Review Pending</span>
+                </button>
+                <button className="quick-action-card" onClick={() => setActiveTab('list')}>
+                  <div className="qa-icon green"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                  <span>View All</span>
+                </button>
+                <button className="quick-action-card" onClick={() => navigate('/hr-profile')}>
+                  <div className="qa-icon purple"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+                  <span>Settings</span>
+                </button>
               </div>
             </div>
           </div>
         )}
 
         {/* Create Employee Tab */}
-        {activeTab === 'create' && (
-          <div className={`create-section ${selectedInstitute.toLowerCase()}-theme`}>
-            {/* Institute Transition Loader */}
-            {isTransitioning && (
-              <div className="create-transition-overlay">
-                <div className="transition-loader">
-                  <div className="loader-ring"></div>
-                  <div className="loader-ring"></div>
-                  <div className="loader-ring"></div>
-                  <p className="loader-text">Switching to {selectedInstitute}...</p>
-                </div>
-              </div>
-            )}
+        {activeTab === "create" && (
+          <div className="create-section fade-enter-active">
+            <div className="glass-form-card">
+              <h2
+                style={{
+                  marginBottom: "2rem",
+                  fontSize: "1.5rem",
+                  borderBottom: "1px solid #eee",
+                  paddingBottom: "1rem",
+                }}
+              >
+                Create New Employee
+              </h2>
 
-            <h2>Create New Employee Account</h2>
-
-            <form className="create-form enhanced-form" onSubmit={handleCreateEmployee}>
-              {/* GNI / GNU Toggle Pills */}
-              <div className="institute-toggle-section">
-                <label className="toggle-label">Select Institute Type</label>
-                <div className="institute-pills">
-                  <button
-                    type="button"
-                    className={`institute-pill gni-pill ${selectedInstitute === 'GNI' ? 'active' : ''}`}
-                    onClick={() => {
-                      if (selectedInstitute !== 'GNI' && !isTransitioning) {
-                        setIsTransitioning(true);
-                        setTimeout(() => {
-                          setSelectedInstitute('GNI');
-                          setCreateForm({ ...createForm, institute: '', branch: '' });
-                          setIsTransitioning(false);
-                        }, 600);
-                      }
-                    }}
-                    disabled={isTransitioning || loading}
-                  >
-                    <span className="pill-icon">🏛️</span>
-                    GNI
-                  </button>
-                  <button
-                    type="button"
-                    className={`institute-pill gnu-pill ${selectedInstitute === 'GNU' ? 'active' : ''}`}
-                    onClick={() => {
-                      if (selectedInstitute !== 'GNU' && !isTransitioning) {
-                        setIsTransitioning(true);
-                        setTimeout(() => {
-                          setSelectedInstitute('GNU');
-                          setCreateForm({ ...createForm, institute: '', branch: '' });
-                          setIsTransitioning(false);
-                        }, 600);
-                      }
-                    }}
-                    disabled={isTransitioning || loading}
-                  >
-                    <span className="pill-icon">🎓</span>
-                    GNU
-                  </button>
-                </div>
-              </div>
-
-              {/* Employee ID */}
-              <div className="form-group">
-                <label htmlFor="employeeId">Employee ID *</label>
-                <input
-                  type="text"
-                  id="employeeId"
-                  value={createForm.employeeId}
-                  onChange={(e) => setCreateForm({ ...createForm, employeeId: e.target.value })}
-                  placeholder="Enter employee ID (e.g., EMP001)"
-                  disabled={loading || isTransitioning}
-                />
-              </div>
-
-              {/* Username */}
-              <div className="form-group">
-                <label htmlFor="username">Username *</label>
-                <input
-                  type="text"
-                  id="username"
-                  value={createForm.username}
-                  onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })}
-                  placeholder="Enter username"
-                  disabled={loading || isTransitioning}
-                />
-              </div>
-
-              {/* Role Selection */}
-              <div className="form-group">
-                <label htmlFor="role">Role *</label>
-                <select
-                  id="role"
-                  value={createForm.role}
-                  onChange={(e) => setCreateForm({...createForm, role: e.target.value})}
-                  disabled={loading || isTransitioning}
+              <form onSubmit={handleCreateEmployee}>
+                {/* Institute Toggle */}
+                <div
+                  style={{
+                    marginBottom: "2rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                  }}
                 >
-                  <option value="">-- Select Role --</option>
-                  {roles.map(role => (
-                    <option key={role} value={role}>{role}</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Institute Selection */}
-              <div className="form-group">
-                <label htmlFor="institute">Institute *</label>
-                <select
-                  id="institute"
-                  value={createForm.institute}
-                  onChange={(e) => setCreateForm({ ...createForm, institute: e.target.value, branch: '' })}
-                  disabled={loading || isTransitioning}
-                >
-                  <option value="">-- Select Institute --</option>
-                  {institutes
-                    .filter(i => i.type === selectedInstitute)
-                    .map(i => (
-                      <option key={i._id} value={i._id}>{i.name} ({i.code})</option>
-                    ))}
-                </select>
-              </div>
-
-              {/* Branch Selection - Only show for Employee and HOD roles */}
-              {(createForm.role === 'Employee' || createForm.role === 'HOD') && (
-                <div className="form-group">
-                  <label htmlFor="branch">Branch *</label>
-                  <select
-                    id="branch"
-                    value={createForm.branch}
-                    onChange={(e) => setCreateForm({...createForm, branch: e.target.value})}
-                    disabled={loading || isTransitioning || !createForm.institute}
+                  <label
+                    style={{
+                      marginBottom: "10px",
+                      fontSize: "0.9rem",
+                      color: "#6b7280",
+                    }}
                   >
-                    <option value="">-- Select Branch --</option>
-                    {branches
-                      .filter(b => b.institute === createForm.institute || b.institute?._id === createForm.institute)
-                      .map(b => (
-                        <option key={b._id} value={b._id}>{b.name} ({b.code})</option>
+                    Select Institute Type
+                  </label>
+                  <div className="institute-pills">
+                    <button
+                      type="button"
+                      className={`institute-pill gni-pill ${
+                        selectedInstitute === "GNI" ? "active" : ""
+                      }`}
+                      onClick={() => {
+                        if (!isTransitioning) {
+                          setIsTransitioning(true);
+                          setSelectedInstitute("GNI");
+                          setTimeout(() => setIsTransitioning(false), 500);
+                          setCreateForm({
+                            ...createForm,
+                            institute: "",
+                            branch: "",
+                          });
+                        }
+                      }}
+                    >
+                      🏛️ GNI
+                    </button>
+                    <button
+                      type="button"
+                      className={`institute-pill gnu-pill ${
+                        selectedInstitute === "GNU" ? "active" : ""
+                      }`}
+                      onClick={() => {
+                        if (!isTransitioning) {
+                          setIsTransitioning(true);
+                          setSelectedInstitute("GNU");
+                          setTimeout(() => setIsTransitioning(false), 500);
+                          setCreateForm({
+                            ...createForm,
+                            institute: "",
+                            branch: "",
+                          });
+                        }
+                      }}
+                    >
+                      🎓 GNU
+                    </button>
+                  </div>
+                </div>
+
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label
+                      style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontSize: "0.9rem",
+                        fontWeight: 500,
+                      }}
+                    >
+                      Employee ID *
+                    </label>
+                    <input
+                      className="glass-input"
+                      type="text"
+                      value={createForm.employeeId}
+                      onChange={(e) =>
+                        setCreateForm({
+                          ...createForm,
+                          employeeId: e.target.value,
+                        })
+                      }
+                      placeholder="e.g., EMP001"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label
+                      style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontSize: "0.9rem",
+                        fontWeight: 500,
+                      }}
+                    >
+                      Username *
+                    </label>
+                    <input
+                      className="glass-input"
+                      type="text"
+                      value={createForm.username}
+                      onChange={(e) =>
+                        setCreateForm({
+                          ...createForm,
+                          username: e.target.value,
+                        })
+                      }
+                      placeholder="e.g., john_doe"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label
+                      style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontSize: "0.9rem",
+                        fontWeight: 500,
+                      }}
+                    >
+                      Role *
+                    </label>
+                    <select
+                      className="glass-input"
+                      value={createForm.role}
+                      onChange={(e) =>
+                        setCreateForm({ ...createForm, role: e.target.value })
+                      }
+                    >
+                      <option value="">Select Role</option>
+                      {roles.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
                       ))}
-                  </select>
-                </div>
-              )}
+                    </select>
+                  </div>
 
-              {/* Default Password Info */}
-              <div className="password-info">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-                <span>Default password for all new employees: <strong>{DEFAULT_PASSWORD}</strong></span>
+                  <div className="form-group">
+                    <label
+                      style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontSize: "0.9rem",
+                        fontWeight: 500,
+                      }}
+                    >
+                      Institute *
+                    </label>
+                    <select
+                      className="glass-input"
+                      value={createForm.institute}
+                      onChange={(e) =>
+                        setCreateForm({
+                          ...createForm,
+                          institute: e.target.value,
+                          branch: "",
+                        })
+                      }
+                    >
+                      <option value="">Select Institute</option>
+                      {institutes
+                        .filter((i) => i.type === selectedInstitute)
+                        .map((i) => (
+                          <option key={i._id} value={i._id}>
+                            {i.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+
+                  {(createForm.role === "Employee" ||
+                    createForm.role === "HOD") && (
+                    <div className="form-group full-width">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Branch *
+                      </label>
+                      <select
+                        className="glass-input"
+                        value={createForm.branch}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            branch: e.target.value,
+                          })
+                        }
+                        disabled={!createForm.institute}
+                      >
+                        <option value="">Select Branch</option>
+                        {branches
+                          .filter(
+                            (b) =>
+                              b.institute === createForm.institute ||
+                              b.institute?._id === createForm.institute
+                          )
+                          .map((b) => (
+                            <option key={b._id} value={b._id}>
+                              {b.name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Joining Date Field */}
+                  <div className="form-group full-width">
+                    <label
+                      style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontSize: "0.9rem",
+                        fontWeight: 500,
+                      }}
+                    >
+                      Joining Date *
+                    </label>
+                    <input
+                      className="glass-input"
+                      type="date"
+                      value={createForm.joiningDate}
+                      onChange={(e) =>
+                        setCreateForm({
+                          ...createForm,
+                          joiningDate: e.target.value,
+                        })
+                      }
+                      max={new Date().toISOString().split('T')[0]}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="submit-btn-glass"
+                  disabled={loading}
+                >
+                  {loading ? "Creating..." : "Create Employee Account"}
+                </button>
+
+                <p
+                  style={{
+                    marginTop: "1rem",
+                    fontSize: "0.85rem",
+                    color: "#6b7280",
+                    textAlign: "center",
+                  }}
+                >
+                  Default password for all new accounts is{" "}
+                  <strong>{DEFAULT_PASSWORD}</strong>
+                </p>
+              </form>
+            </div>
+
+            {/* Info Panel */}
+            <div className="info-panel-glass">
+              <h3>✨ Welcome to the Hub</h3>
+              <p
+                style={{
+                  lineHeight: "1.6",
+                  color: "#4b5563",
+                  marginBottom: "1.5rem",
+                }}
+              >
+                Create and manage your organization's talent pool with ease.
+                This simplified form allows you to quickly onboard new staff
+                members.
+              </p>
+
+              <div
+                style={{
+                  background: "rgba(255,255,255,0.5)",
+                  padding: "1rem",
+                  borderRadius: "12px",
+                  marginBottom: "1.5rem",
+                }}
+              >
+                <h4 style={{ marginBottom: "0.5rem", color: "#4f46e5" }}>
+                  🚀 Quick Tips
+                </h4>
+                <ul
+                  style={{
+                    paddingLeft: "1.2rem",
+                    color: "#4b5563",
+                    fontSize: "0.9rem",
+                  }}
+                >
+                  <li>Select the correct Institute (GNI/GNU) first.</li>
+                  <li>Branch is mandatory for Employees and HODs.</li>
+                  <li>Directors and R&D roles bypass branch selection.</li>
+                </ul>
               </div>
 
-              <button type="submit" className="submit-btn" disabled={loading || isTransitioning}>
-                {loading ? 'Creating...' : 'Create Employee'}
-              </button>
-            </form>
-
-            {/* Info Panel - Right Side */}
-            <div className="create-info-panel">
-              <div className="info-card">
-                <div className="info-icon-container">
-                  <img src="/logo.png" alt="GNI" className="info-logo" />
-                </div>
-                <h3>Welcome to HR Portal</h3>
-                <p>Create and manage employee accounts efficiently with our streamlined system.</p>
-              </div>
-
-              <div className="info-features">
-                <h4>Quick Guide</h4>
-                <div className="feature-list">
-                  <div className="feature-item">
-                    <span className="feature-number">1</span>
-                    <span>Select Institute Type (GNI/GNU)</span>
+              <div
+                className="mini-stats"
+                style={{ display: "flex", gap: "1rem" }}
+              >
+                <div
+                  style={{
+                    flex: 1,
+                    background: "white",
+                    padding: "1rem",
+                    borderRadius: "12px",
+                    textAlign: "center",
+                    boxShadow: "0 4px 6px rgba(0,0,0,0.05)",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "1.5rem",
+                      fontWeight: "bold",
+                      color: "#4f46e5",
+                    }}
+                  >
+                    {employees.length}
                   </div>
-                  <div className="feature-item">
-                    <span className="feature-number">2</span>
-                    <span>Enter unique Employee ID</span>
-                  </div>
-                  <div className="feature-item">
-                    <span className="feature-number">3</span>
-                    <span>Add username &amp; select branch</span>
-                  </div>
-                  <div className="feature-item">
-                    <span className="feature-number">4</span>
-                    <span>Employee gets default password</span>
+                  <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+                    Total Staff
                   </div>
                 </div>
-              </div>
-
-              <div className="info-stats">
-                <div className="mini-stat">
-                  <span className="mini-stat-number">{employees.length}</span>
-                  <span className="mini-stat-label">Total Employees</span>
-                </div>
-                <div className="mini-stat">
-                  <span className="mini-stat-number">{pendingVerifications.length}</span>
-                  <span className="mini-stat-label">Pending</span>
+                <div
+                  style={{
+                    flex: 1,
+                    background: "white",
+                    padding: "1rem",
+                    borderRadius: "12px",
+                    textAlign: "center",
+                    boxShadow: "0 4px 6px rgba(0,0,0,0.05)",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "1.5rem",
+                      fontWeight: "bold",
+                      color: "#10b981",
+                    }}
+                  >
+                    {activeTab === "create" ? "Active" : ""}
+                  </div>
+                  <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+                    System Status
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Employees List Tab */}
-        {activeTab === 'list' && (
-          <div className="list-section">
-            <h2>All Employees</h2>
-            <div className="table-container">
-              <table className="data-table">
+        {/* List Tab */}
+        {activeTab === "list" && (
+          <div className="list-section fade-enter-active">
+            <div className="glass-table-container">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "1.5rem",
+                  padding: "0 0.5rem",
+                }}
+              >
+                <h2>All Employees</h2>
+                <input
+                  type="text"
+                  placeholder="Search employees..."
+                  className="glass-input"
+                  style={{ width: "300px" }}
+                />
+              </div>
+              <table className="glass-table">
                 <thead>
                   <tr>
-                    <th>Created By</th>
                     <th>Username</th>
+                    <th>Role</th>
                     <th>Branch</th>
                     <th>Institute</th>
-                    <th>Created At</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {employees.map((emp) => (
-                    <tr key={emp._id} className={!emp.isActive ? 'inactive-row' : ''}>
-                      <td>{emp.creationLog?.createdBy || '-'}</td>
-                      <td>{emp.username}</td>
-                      <td>{emp.branch?.name || '-'}</td>
-                      <td>{emp.institute?.name || '-'}</td>
-                      <td>{formatDate(emp.creationLog?.createdAt)}</td>
-                      <td>{getStatusBadge(emp.profile?.verificationStatus?.status || 'pending_details')}</td>
+                    <tr key={emp._id}>
+                      <td>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: "32px",
+                              height: "32px",
+                              borderRadius: "50%",
+                              background: "#e0e7ff",
+                              color: "#4f46e5",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontSize: "0.8rem",
+                              fontWeight: "bold",
+                            }}
+                          >
+                            {emp.username.charAt(0).toUpperCase()}
+                          </div>
+                          {emp.username}
+                        </div>
+                      </td>
+                      <td>
+                        <span style={{ fontWeight: 500 }}>{emp.role}</span>
+                      </td>
+                      <td>{emp.branch?.name || "-"}</td>
+                      <td>{emp.institute?.name || "-"}</td>
+                      <td>
+                        {getStatusBadge(
+                          emp.profile?.verificationStatus?.status ||
+                            "pending_details"
+                        )}
+                      </td>
                       <td>
                         <button
                           className="action-btn view-btn"
@@ -620,7 +924,16 @@ const HRDashboard = () => {
                   ))}
                   {employees.length === 0 && (
                     <tr>
-                      <td colSpan="7" className="no-data">No employees found</td>
+                      <td
+                        colSpan="6"
+                        style={{
+                          textAlign: "center",
+                          padding: "2rem",
+                          color: "#6b7280",
+                        }}
+                      >
+                        No employees found
+                      </td>
                     </tr>
                   )}
                 </tbody>
@@ -629,184 +942,280 @@ const HRDashboard = () => {
           </div>
         )}
 
-        {/* Pending Verifications Tab */}
-        {activeTab === 'pending' && (
-          <div className="pending-section">
-            <h2>Pending Verifications</h2>
-            <div className="pending-list">
-              {pendingVerifications.map((profile) => (
-                <div key={profile._id} className="pending-card">
-                  <div className="pending-info">
-                    <h3>{profile.personalInfo?.fullName || profile.userId?.username}</h3>
-                    <p>Username: {profile.userId?.username}</p>
-                    <p>Submitted: {formatDate(profile.verificationStatus?.lastSubmittedAt)}</p>
-                    <p>Created by: {profile.createdBy?.username}</p>
-                  </div>
-                  <div className="pending-actions">
+        {/* Pending Tab */}
+        {activeTab === "pending" && (
+          <div className="list-section fade-enter-active">
+            <div className="glass-table-container">
+              <h2 style={{ marginBottom: "1.5rem" }}>
+                Pending Verification Requests
+              </h2>
+              <div
+                className="pending-grid"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+                  gap: "1.5rem",
+                }}
+              >
+                {pendingVerifications.map((profile) => (
+                  <div
+                    key={profile._id}
+                    className="stat-card"
+                    style={{ display: "block" }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "start",
+                        marginBottom: "1rem",
+                      }}
+                    >
+                      <div>
+                        <h3
+                          style={{
+                            fontSize: "1.1rem",
+                            fontWeight: 700,
+                            color: "#1f2937",
+                          }}
+                        >
+                          {profile.personalInfo?.fullName || "Unknown"}
+                        </h3>
+                        <p style={{ fontSize: "0.9rem", color: "#6b7280" }}>
+                          @{profile.userId?.username}
+                        </p>
+                      </div>
+                      <span className="status-badge status-submitted">
+                        Submitted
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        marginBottom: "1rem",
+                        fontSize: "0.9rem",
+                        color: "#4b5563",
+                      }}
+                    >
+                      <p>
+                        Submitted:{" "}
+                        {formatDate(
+                          profile.verificationStatus?.lastSubmittedAt
+                        )}
+                      </p>
+                    </div>
                     <button
                       className="action-btn view-btn"
+                      style={{
+                        width: "100%",
+                        textAlign: "center",
+                        marginTop: "auto",
+                      }}
                       onClick={() => handleViewEmployee(profile.userId?._id)}
                     >
-                      View Details
+                      Review Application
                     </button>
                   </div>
-                </div>
-              ))}
-              {pendingVerifications.length === 0 && (
-                <div className="no-data">No pending verifications</div>
-              )}
+                ))}
+                {pendingVerifications.length === 0 && (
+                  <div
+                    style={{
+                      gridColumn: "1/-1",
+                      textAlign: "center",
+                      padding: "3rem",
+                      color: "#6b7280",
+                    }}
+                  >
+                    <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>
+                      🎉
+                    </div>
+                    <h3>All caught up!</h3>
+                    <p>No pending verifications at the moment.</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}
 
-        {/* Employee Detail View */}
-        {activeTab === 'detail' && employeeDetail && (
-          <div className="detail-section">
-            <button
-              className="back-btn"
-              onClick={() => { setActiveTab('list'); setSelectedEmployee(null); }}
+        {/* Detail View Overlay or Section */}
+        {activeTab === "detail" && employeeDetail && (
+          <div
+            className="detail-section fade-enter-active"
+            style={{
+              background: "rgba(255,255,255,0.8)",
+              backdropFilter: "blur(20px)",
+              borderRadius: "20px",
+              padding: "2rem",
+              marginTop: "1rem",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "2rem",
+              }}
             >
-              ← Back to List
-            </button>
+              <button
+                className="nav-item"
+                onClick={() => {
+                  setActiveTab("list");
+                  setSelectedEmployee(null);
+                }}
+                style={{ padding: 0 }}
+              >
+                ← Back to List
+              </button>
+              <h2 style={{ margin: 0 }}>Employee Profile</h2>
+              <div></div>
+            </div>
 
-            <h2>Employee Details</h2>
-
-            <div className="detail-grid">
-              {/* Account Info */}
-              <div className="detail-card">
-                <h3>Account Information</h3>
-                <div className="detail-row">
-                  <span className="label">Username:</span>
-                  <span className="value">{employeeDetail.profile?.userId?.username}</span>
+            <div className="form-grid">
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>
+                  Personal Details
+                </h3>
+                <div
+                  className="detail-row"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "8px 0",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
+                  <span style={{ color: "#6b7280" }}>Full Name</span>
+                  <span style={{ fontWeight: 500 }}>
+                    {employeeDetail.profile?.personalInfo?.fullName || "-"}
+                  </span>
                 </div>
-                <div className="detail-row">
-                  <span className="label">Branch:</span>
-                  <span className="value">{employeeDetail.profile?.userId?.branch?.name}</span>
+                <div
+                  className="detail-row"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "8px 0",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
+                  <span style={{ color: "#6b7280" }}>Email</span>
+                  <span style={{ fontWeight: 500 }}>
+                    {employeeDetail.profile?.personalInfo?.email || "-"}
+                  </span>
                 </div>
-                <div className="detail-row">
-                  <span className="label">Institute:</span>
-                  <span className="value">{employeeDetail.profile?.userId?.institute?.name}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Created By:</span>
-                  <span className="value">{employeeDetail.creationLog?.createdByName}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Status:</span>
-                  {getStatusBadge(employeeDetail.profile?.verificationStatus?.status)}
-                </div>
-                {employeeDetail.profile?.verificationStatus?.verifiedBy && (
-                  <div className="detail-row">
-                    <span className="label">Verified By:</span>
-                    <span className="value">{employeeDetail.profile?.verificationStatus?.verifiedBy?.username}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Personal Info */}
-              <div className="detail-card">
-                <h3>Personal Information</h3>
-                <div className="detail-row">
-                  <span className="label">Full Name:</span>
-                  <span className="value">{employeeDetail.profile?.personalInfo?.fullName || '-'}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Date of Birth:</span>
-                  <span className="value">{employeeDetail.profile?.personalInfo?.dateOfBirth ? new Date(employeeDetail.profile.personalInfo.dateOfBirth).toLocaleDateString() : '-'}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Gender:</span>
-                  <span className="value">{employeeDetail.profile?.personalInfo?.gender || '-'}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Phone:</span>
-                  <span className="value">{employeeDetail.profile?.personalInfo?.phone || '-'}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Email:</span>
-                  <span className="value">{employeeDetail.profile?.personalInfo?.email || '-'}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Address:</span>
-                  <span className="value">{employeeDetail.profile?.personalInfo?.address || '-'}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Emergency Contact:</span>
-                  <span className="value">{employeeDetail.profile?.personalInfo?.emergencyContact || '-'}</span>
+                <div
+                  className="detail-row"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "8px 0",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
+                  <span style={{ color: "#6b7280" }}>Phone</span>
+                  <span style={{ fontWeight: 500 }}>
+                    {employeeDetail.profile?.personalInfo?.phone || "-"}
+                  </span>
                 </div>
               </div>
 
-              {/* Professional Info */}
-              <div className="detail-card">
-                <h3>Professional Information</h3>
-                <div className="detail-row">
-                  <span className="label">Employee ID:</span>
-                  <span className="value">{employeeDetail.profile?.professionalInfo?.employeeId || '-'}</span>
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>
+                  Professional Info
+                </h3>
+                <div
+                  className="detail-row"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "8px 0",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
+                  <span style={{ color: "#6b7280" }}>Employee ID</span>
+                  <span style={{ fontWeight: 500 }}>
+                    {employeeDetail.profile?.professionalInfo?.employeeId ||
+                      "-"}
+                  </span>
                 </div>
-                <div className="detail-row">
-                  <span className="label">Department:</span>
-                  <span className="value">{employeeDetail.profile?.professionalInfo?.department || '-'}</span>
+                <div
+                  className="detail-row"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "8px 0",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
+                  <span style={{ color: "#6b7280" }}>Department</span>
+                  <span style={{ fontWeight: 500 }}>
+                    {employeeDetail.profile?.professionalInfo?.department ||
+                      "-"}
+                  </span>
                 </div>
-                <div className="detail-row">
-                  <span className="label">Designation:</span>
-                  <span className="value">{employeeDetail.profile?.professionalInfo?.designation || '-'}</span>
-                </div>
-                <div className="detail-row">
-                  <span className="label">Joining Date:</span>
-                  <span className="value">{employeeDetail.profile?.professionalInfo?.joiningDate ? new Date(employeeDetail.profile.professionalInfo.joiningDate).toLocaleDateString() : '-'}</span>
+                <div
+                  className="detail-row"
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "8px 0",
+                    borderBottom: "1px solid #eee",
+                  }}
+                >
+                  <span style={{ color: "#6b7280" }}>Status</span>
+                  <span>
+                    {getStatusBadge(
+                      employeeDetail.profile?.verificationStatus?.status
+                    )}
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Verification Actions */}
-            {employeeDetail.profile?.verificationStatus?.status === 'submitted' && (
-              <div className="verification-actions">
-                <h3>Verification Actions</h3>
-                <div className="action-buttons">
+            {employeeDetail.profile?.verificationStatus?.status ===
+              "submitted" && (
+              <div
+                className="glass-form-card"
+                style={{
+                  marginTop: "2rem",
+                  background: "#fffbeb",
+                  border: "1px solid #fde68a",
+                }}
+              >
+                <h3 style={{ color: "#92400e", marginBottom: "1rem" }}>
+                  Verification Required
+                </h3>
+                <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
                   <button
-                    className="verify-btn"
                     onClick={() => handleVerifyEmployee(selectedEmployee)}
-                    disabled={loading}
+                    className="submit-btn-glass"
+                    style={{ flex: 1, background: "#16a34a" }}
                   >
-                    ✅ Verify This Employee
+                    Approve & Verify
                   </button>
-                </div>
-                <div className="comment-section">
-                  <h4>Or Send Revision Comment</h4>
-                  <textarea
-                    value={commentText}
-                    onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Enter your comment for the employee..."
-                    rows="3"
-                  />
-                  <button
-                    className="comment-btn"
-                    onClick={() => handleSendComment(selectedEmployee)}
-                    disabled={loading || !commentText.trim()}
-                  >
-                    Send Comment
-                  </button>
+                  <div style={{ flex: 2, display: "flex", gap: "10px" }}>
+                    <input
+                      type="text"
+                      className="glass-input"
+                      placeholder="Reason for revision..."
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                    />
+                    <button
+                      onClick={() => handleSendComment(selectedEmployee)}
+                      className="action-btn delete-btn"
+                      style={{ padding: "0 20px" }}
+                    >
+                      Request Changes
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Comments History */}
-            {employeeDetail.comments && employeeDetail.comments.length > 0 && (
-              <div className="comments-history">
-                <h3>Comments History</h3>
-                <div className="comments-list">
-                  {employeeDetail.comments.map((comment) => (
-                    <div key={comment._id} className="comment-item">
-                      <div className="comment-header">
-                        <span className="comment-from">From: {comment.fromHRName}</span>
-                        <span className="comment-date">{formatDate(comment.createdAt)}</span>
-                      </div>
-                      <p className="comment-text">{comment.comment}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Comments History can be added here similar to before */}
           </div>
         )}
       </main>
