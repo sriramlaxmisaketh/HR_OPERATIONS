@@ -8,7 +8,7 @@ import VerificationComment from '../models/VerificationComment.js';
 // @access  Private (HR only)
 const createEmployee = async (req, res) => {
   try {
-    const { username, password, role, branch, institute, employeeId } = req.body;
+    const { username, password, role, branch, institute, employeeId, joiningDate } = req.body;
 
     // Validate required fields
     if (!username || !password || !role || !institute) {
@@ -49,17 +49,23 @@ const createEmployee = async (req, res) => {
     // Create user account
     const user = await User.create(userData);
 
-    // Create employee profile (for all roles)
-    const employeeProfile = await EmployeeProfile.create({
+    // Create employee profile (for all roles) with HR-provided data
+    const profileData = {
       userId: user._id,
       createdBy: req.user._id,
+      basicInfo: {
+        empId: employeeId || ''
+      },
       professionalInfo: {
-        employeeId: employeeId || ''
+        doj: joiningDate ? new Date(joiningDate) : null,
+        physicalDoj: joiningDate ? new Date(joiningDate) : null
       },
       verificationStatus: {
         status: 'pending_details'
       }
-    });
+    };
+
+    const employeeProfile = await EmployeeProfile.create(profileData);
 
     // Create creation log
     await EmployeeCreationLog.create({

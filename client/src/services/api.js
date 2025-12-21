@@ -61,4 +61,129 @@ export const hrProfileAPI = {
   })
 };
 
+// Upload API (Cloudinary)
+export const uploadAPI = {
+  profilePicture: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/upload/profile-picture', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  document: (documentType, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post(`/upload/document/${documentType}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  certificate: (certificateType, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post(`/upload/certificate/${certificateType}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  delete: (fileType, documentType) => api.delete(`/upload/${fileType}/${documentType}`)
+};
+
+// Form Validation Utilities
+export const validators = {
+  // Aadhar: 12 digits
+  aadhar: (value) => {
+    if (!value) return { valid: true };
+    const cleaned = value.replace(/\s/g, '');
+    const isValid = /^\d{12}$/.test(cleaned);
+    return { valid: isValid, message: isValid ? '' : 'Aadhar must be 12 digits' };
+  },
+  
+  // PAN: ABCDE1234F format
+  pan: (value) => {
+    if (!value) return { valid: true };
+    const isValid = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(value.toUpperCase());
+    return { valid: isValid, message: isValid ? '' : 'PAN format: ABCDE1234F' };
+  },
+  
+  // Mobile: 10 digits (Indian format)
+  mobile: (value) => {
+    if (!value) return { valid: true };
+    const cleaned = value.replace(/[\s-+]/g, '');
+    const isValid = /^[6-9]\d{9}$/.test(cleaned) || /^91[6-9]\d{9}$/.test(cleaned);
+    return { valid: isValid, message: isValid ? '' : 'Enter valid 10-digit mobile number' };
+  },
+  
+  // Email validation
+  email: (value) => {
+    if (!value) return { valid: true };
+    const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    return { valid: isValid, message: isValid ? '' : 'Enter valid email address' };
+  },
+  
+  // Pincode: 6 digits (Indian)
+  pincode: (value) => {
+    if (!value) return { valid: true };
+    const isValid = /^\d{6}$/.test(value);
+    return { valid: isValid, message: isValid ? '' : 'Pincode must be 6 digits' };
+  },
+  
+  // IFSC: 4 letters + 0 + 6 alphanumeric
+  ifsc: (value) => {
+    if (!value) return { valid: true };
+    const isValid = /^[A-Z]{4}0[A-Z0-9]{6}$/.test(value.toUpperCase());
+    return { valid: isValid, message: isValid ? '' : 'Invalid IFSC code format' };
+  },
+  
+  // Account number: 9-18 digits
+  accountNo: (value) => {
+    if (!value) return { valid: true };
+    const isValid = /^\d{9,18}$/.test(value);
+    return { valid: isValid, message: isValid ? '' : 'Account number: 9-18 digits' };
+  },
+  
+  // Year: 4 digits, reasonable range
+  year: (value) => {
+    if (!value) return { valid: true };
+    const year = parseInt(value);
+    const currentYear = new Date().getFullYear();
+    const isValid = year >= 1950 && year <= currentYear + 5;
+    return { valid: isValid, message: isValid ? '' : `Year must be between 1950 and ${currentYear + 5}` };
+  },
+  
+  // Percentage: 0-100
+  percentage: (value) => {
+    if (!value) return { valid: true };
+    const num = parseFloat(value);
+    const isValid = !isNaN(num) && num >= 0 && num <= 100;
+    return { valid: isValid, message: isValid ? '' : 'Percentage must be 0-100' };
+  },
+  
+  // Date of Birth: not in future, reasonable age
+  dateOfBirth: (value) => {
+    if (!value) return { valid: true };
+    const dob = new Date(value);
+    const today = new Date();
+    const age = Math.floor((today - dob) / (365.25 * 24 * 60 * 60 * 1000));
+    const isValid = dob < today && age >= 18 && age <= 100;
+    return { valid: isValid, message: isValid ? '' : 'Age must be 18-100 years' };
+  },
+  
+  // Joining date: not in future, after DOB
+  joiningDate: (value, dob) => {
+    if (!value) return { valid: true };
+    const jd = new Date(value);
+    const today = new Date();
+    let isValid = jd <= today;
+    let message = '';
+    
+    if (!isValid) {
+      message = 'Joining date cannot be in future';
+    } else if (dob && jd < new Date(dob)) {
+      isValid = false;
+      message = 'Joining date must be after date of birth';
+    }
+    return { valid: isValid, message };
+  }
+};
+
 export default api;
+

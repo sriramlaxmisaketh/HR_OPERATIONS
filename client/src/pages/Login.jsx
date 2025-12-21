@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { authAPI } from '../services/api';
+import './Login.css';
 
 const Login = () => {
   // Form state
@@ -256,7 +257,6 @@ const Login = () => {
                     autoComplete="username"
                     disabled={loading}
                   />
-                  <span className="icon">👤</span>
                 </div>
               </div>
 
@@ -277,7 +277,6 @@ const Login = () => {
                     autoComplete="current-password"
                     disabled={loading}
                   />
-                  <span className="icon">🔒</span>
                 </div>
               </div>
 
@@ -300,7 +299,6 @@ const Login = () => {
                       <option key={role} value={role}>{role}</option>
                     ))}
                   </select>
-                  <span className="icon">👔</span>
                 </div>
               </div>
 

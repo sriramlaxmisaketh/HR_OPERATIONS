@@ -232,6 +232,23 @@ const HRDashboard = () => {
     });
   };
 
+  const formatDateOnly = (dateString) => {
+    if (!dateString) return "-";
+    return new Date(dateString).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  // Detail Row Component for employee detail view
+  const DetailRow = ({ label, value }) => (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #eee" }}>
+      <span style={{ color: "#6b7280" }}>{label}</span>
+      <span style={{ fontWeight: 500 }}>{value || "-"}</span>
+    </div>
+  );
+
   // Show loading screen with logo while data loads initially
   if (loading && employees.length === 0) {
     return (
@@ -1071,105 +1088,88 @@ const HRDashboard = () => {
               <div></div>
             </div>
 
-            <div className="form-grid">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))", gap: "1.5rem" }}>
+              {/* Basic Info */}
               <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>
-                  Personal Details
-                </h3>
-                <div
-                  className="detail-row"
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "8px 0",
-                    borderBottom: "1px solid #eee",
-                  }}
-                >
-                  <span style={{ color: "#6b7280" }}>Full Name</span>
-                  <span style={{ fontWeight: 500 }}>
-                    {employeeDetail.profile?.personalInfo?.fullName || "-"}
-                  </span>
-                </div>
-                <div
-                  className="detail-row"
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "8px 0",
-                    borderBottom: "1px solid #eee",
-                  }}
-                >
-                  <span style={{ color: "#6b7280" }}>Email</span>
-                  <span style={{ fontWeight: 500 }}>
-                    {employeeDetail.profile?.personalInfo?.email || "-"}
-                  </span>
-                </div>
-                <div
-                  className="detail-row"
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "8px 0",
-                    borderBottom: "1px solid #eee",
-                  }}
-                >
-                  <span style={{ color: "#6b7280" }}>Phone</span>
-                  <span style={{ fontWeight: 500 }}>
-                    {employeeDetail.profile?.personalInfo?.phone || "-"}
-                  </span>
-                </div>
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>👤 Basic Information</h3>
+                <DetailRow label="Employee ID" value={employeeDetail.profile?.basicInfo?.empId || employeeDetail.employeeId} />
+                <DetailRow label="Name" value={`${employeeDetail.profile?.basicInfo?.salutation || ''} ${employeeDetail.profile?.basicInfo?.name || ''} ${employeeDetail.profile?.basicInfo?.surname || ''}`.trim() || employeeDetail.profile?.personalInfo?.fullName} />
+                <DetailRow label="Date of Birth" value={formatDateOnly(employeeDetail.profile?.basicInfo?.dateOfBirth)} />
+                <DetailRow label="Gender" value={employeeDetail.profile?.basicInfo?.gender || employeeDetail.profile?.personalInfo?.gender} />
               </div>
 
+              {/* Contact Info */}
               <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>
-                  Professional Info
-                </h3>
-                <div
-                  className="detail-row"
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "8px 0",
-                    borderBottom: "1px solid #eee",
-                  }}
-                >
-                  <span style={{ color: "#6b7280" }}>Employee ID</span>
-                  <span style={{ fontWeight: 500 }}>
-                    {employeeDetail.profile?.professionalInfo?.employeeId ||
-                      "-"}
-                  </span>
-                </div>
-                <div
-                  className="detail-row"
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "8px 0",
-                    borderBottom: "1px solid #eee",
-                  }}
-                >
-                  <span style={{ color: "#6b7280" }}>Department</span>
-                  <span style={{ fontWeight: 500 }}>
-                    {employeeDetail.profile?.professionalInfo?.department ||
-                      "-"}
-                  </span>
-                </div>
-                <div
-                  className="detail-row"
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "8px 0",
-                    borderBottom: "1px solid #eee",
-                  }}
-                >
-                  <span style={{ color: "#6b7280" }}>Status</span>
-                  <span>
-                    {getStatusBadge(
-                      employeeDetail.profile?.verificationStatus?.status
-                    )}
-                  </span>
-                </div>
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>📞 Contact Information</h3>
+                <DetailRow label="Mobile" value={employeeDetail.profile?.contactInfo?.mobile || employeeDetail.profile?.personalInfo?.phone} />
+                <DetailRow label="Personal Email" value={employeeDetail.profile?.contactInfo?.personalEmail || employeeDetail.profile?.personalInfo?.email} />
+                <DetailRow label="Official Email" value={employeeDetail.profile?.contactInfo?.officialEmail} />
+                <DetailRow label="Emergency Contact" value={employeeDetail.profile?.contactInfo?.emergencyContact} />
+              </div>
+
+              {/* Family Info */}
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>👨‍👩‍👧 Family Details</h3>
+                <DetailRow label="Father's Name" value={employeeDetail.profile?.familyInfo?.fatherName} />
+                <DetailRow label="Mother's Name" value={employeeDetail.profile?.familyInfo?.motherName} />
+                <DetailRow label="Marital Status" value={employeeDetail.profile?.familyInfo?.maritalStatus} />
+                <DetailRow label="Spouse Name" value={employeeDetail.profile?.familyInfo?.spouseName} />
+              </div>
+
+              {/* Identity Info */}
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>🪪 Identity Documents</h3>
+                <DetailRow label="Blood Group" value={employeeDetail.profile?.identityInfo?.bloodGroup} />
+                <DetailRow label="Aadhar" value={employeeDetail.profile?.identityInfo?.aadhar} />
+                <DetailRow label="PAN" value={employeeDetail.profile?.identityInfo?.pan} />
+                <DetailRow label="Passport" value={employeeDetail.profile?.identityInfo?.passport} />
+              </div>
+
+              {/* Professional Info */}
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>💼 Professional Information</h3>
+                <DetailRow label="Date of Joining" value={formatDateOnly(employeeDetail.profile?.professionalInfo?.doj)} />
+                <DetailRow label="Department" value={employeeDetail.profile?.professionalInfo?.departmentName} />
+                <DetailRow label="Designation" value={employeeDetail.profile?.professionalInfo?.designation} />
+                <DetailRow label="Category" value={employeeDetail.profile?.professionalInfo?.employeeCategory} />
+                <DetailRow label="Experience" value={employeeDetail.profile?.professionalInfo?.yearsOfExperience ? `${employeeDetail.profile.professionalInfo.yearsOfExperience} years` : '-'} />
+                <DetailRow label="Status" value={getStatusBadge(employeeDetail.profile?.verificationStatus?.status)} />
+              </div>
+
+              {/* Education */}
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>🎓 Education</h3>
+                <DetailRow label="Highest Qualification" value={employeeDetail.profile?.certifications?.highestQualification} />
+                <DetailRow label="UG Degree" value={employeeDetail.profile?.educationUG?.degree} />
+                <DetailRow label="PG Degree" value={employeeDetail.profile?.educationPG?.degree} />
+                <DetailRow label="PhD" value={employeeDetail.profile?.educationPhD?.topic ? 'Yes' : 'No'} />
+                <DetailRow label="NET/SET/SLET" value={employeeDetail.profile?.certifications?.netSetSlet} />
+              </div>
+
+              {/* Academic Output */}
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>📊 Academic Output</h3>
+                <DetailRow label="Publications" value={employeeDetail.profile?.academicOutput?.noOfPublications} />
+                <DetailRow label="Books Published" value={employeeDetail.profile?.academicOutput?.noOfBooksPublished} />
+                <DetailRow label="Patents" value={employeeDetail.profile?.academicOutput?.noOfPatents} />
+                <DetailRow label="PhD Scholars" value={employeeDetail.profile?.academicOutput?.noOfPhDScholars} />
+              </div>
+
+              {/* Bank & Statutory */}
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>🏦 Bank & Statutory</h3>
+                <DetailRow label="Bank Name" value={employeeDetail.profile?.bankInfo?.bankName} />
+                <DetailRow label="Account No" value={employeeDetail.profile?.bankInfo?.accountNo} />
+                <DetailRow label="PF No." value={employeeDetail.profile?.statutoryInfo?.pfNo} />
+                <DetailRow label="UAN No." value={employeeDetail.profile?.statutoryInfo?.pfUanNo} />
+              </div>
+
+              {/* Nominee */}
+              <div className="glass-form-card">
+                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>👥 Nominee</h3>
+                <DetailRow label="Nominee Name" value={employeeDetail.profile?.nomineeInfo?.nomineeName} />
+                <DetailRow label="Relationship" value={employeeDetail.profile?.nomineeInfo?.nomineeRelationship} />
+                <DetailRow label="Contact" value={employeeDetail.profile?.nomineeInfo?.nomineeContact} />
               </div>
             </div>
 

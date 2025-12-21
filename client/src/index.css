@@ -410,16 +410,22 @@ h6 {
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-light);
-  font-size: 1.1rem;
+  color: #94a3b8;
+  font-size: 1.25rem;
   pointer-events: none;
   transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  line-height: 1;
 }
 
 .form-input {
   width: 100%;
-  padding: 14px 14px 14px 44px;
+  padding: 16px 16px 16px 48px;
   font-size: 1rem;
+  font-weight: 500;
   border: 2px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -429,26 +435,33 @@ h6 {
   appearance: none;
 }
 
+.form-input:hover:not(:focus):not(:disabled) {
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
 .form-input:focus {
   outline: none;
   border-color: var(--primary);
   background: var(--surface);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 4px 12px rgba(37, 99, 235, 0.1);
 }
 
-.form-input:focus+.icon {
+.form-input:focus ~ .icon {
   color: var(--primary);
 }
 
 .form-input::placeholder {
   color: var(--text-light);
+  font-weight: 400;
 }
 
 /* ===== Select Styles ===== */
 .form-select {
   width: 100%;
-  padding: 14px 44px 14px 44px;
+  padding: 16px 48px 16px 48px;
   font-size: 1rem;
+  font-weight: 500;
   border: 2px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--background);
@@ -466,12 +479,21 @@ h6 {
   z-index: 1;
 }
 
+.form-select:hover:not(:focus):not(:disabled) {
+  border-color: #cbd5e1;
+  background-color: #ffffff;
+}
+
 .form-select:focus {
   outline: none;
   border-color: var(--primary);
   background-color: var(--surface);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 4px 12px rgba(37, 99, 235, 0.1);
   z-index: 2;
+}
+
+.form-select:focus ~ .icon {
+  color: var(--primary);
 }
 
 .form-select option {
@@ -2571,6 +2593,7 @@ h6 {
   color: white;
   padding: 10px 20px;
   border-radius: 8px;
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   cursor: pointer;
   transition: all 0.2s;
@@ -3076,8 +3099,8 @@ h6 {
 /* Glassmorphism Card */
 .glass-card {
   background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.1);
   border-radius: 24px;
@@ -3151,6 +3174,7 @@ h6 {
   color: white;
   opacity: 0;
   transition: opacity 0.3s ease;
+  -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   font-size: 0.8rem;
   font-weight: 600;
@@ -3231,8 +3255,8 @@ h6 {
   color: white;
   padding: 12px 24px;
   border-radius: 50px;
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;

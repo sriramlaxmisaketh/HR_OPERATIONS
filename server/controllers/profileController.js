@@ -7,6 +7,14 @@ import VerificationComment from '../models/VerificationComment.js';
 const getMyProfile = async (req, res) => {
   try {
     const profile = await EmployeeProfile.findOne({ userId: req.user._id })
+      .populate({
+        path: 'userId',
+        select: 'role institute branch',
+        populate: [
+          { path: 'institute', select: 'name code' },
+          { path: 'branch', select: 'name code' }
+        ]
+      })
       .populate('verificationStatus.verifiedBy', 'username')
       .populate('createdBy', 'username');
 
@@ -40,29 +48,49 @@ const updateProfile = async (req, res) => {
       });
     }
 
-    const { personalInfo, professionalInfo } = req.body;
-
-    // Update personal info
-    if (personalInfo) {
-      profile.personalInfo = {
-        ...profile.personalInfo,
-        ...personalInfo
-      };
+    // Check if profile is submitted (no updates allowed while under review)
+    if (profile.verificationStatus.status === 'submitted') {
+      return res.status(400).json({ 
+        message: 'Profile is under review. Cannot make changes.' 
+      });
     }
 
-    // Update professional info
-    if (professionalInfo) {
-      profile.professionalInfo = {
-        ...profile.professionalInfo,
-        ...professionalInfo
-      };
-    }
+    // All updateable sections
+    const sections = [
+      'basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo',
+      'professionalInfo', 'salaryInfo', 'educationMatriculation', 'educationIntermediate',
+      'educationUG', 'educationPG', 'educationPhD', 'certifications', 'academicOutput',
+      'statutoryInfo', 'bankInfo', 'registrationIds', 'nomineeInfo',
+      // Legacy fields for backward compatibility
+      'personalInfo'
+    ];
 
-    // If coming back from needs_revision, keep it in pending_details until re-submitted
-    if (profile.verificationStatus.status === 'needs_revision' || 
-        profile.verificationStatus.status === 'submitted') {
-      profile.verificationStatus.status = 'pending_details';
-    }
+    // Update each section if provided in request body
+    sections.forEach(section => {
+      if (req.body[section]) {
+        const updatedSection = {
+          ...profile[section]?.toObject?.() || profile[section] || {},
+          ...req.body[section]
+        };
+        
+        // Protect HR-managed fields from employee updates
+        if (section === 'basicInfo' && profile[section]?.empId) {
+          // Preserve HR-assigned Employee ID
+          updatedSection.empId = profile[section].empId;
+        }
+        if (section === 'professionalInfo') {
+          // Preserve HR-assigned DOJ fields
+          if (profile[section]?.doj) {
+            updatedSection.doj = profile[section].doj;
+          }
+          if (profile[section]?.physicalDoj) {
+            updatedSection.physicalDoj = profile[section].physicalDoj;
+          }
+        }
+        
+        profile[section] = updatedSection;
+      }
+    });
 
     await profile.save();
 
@@ -99,15 +127,36 @@ const submitForVerification = async (req, res) => {
     }
 
     // Validate required fields before submission
-    const { personalInfo, professionalInfo } = profile;
-    const requiredPersonalFields = ['fullName', 'phone', 'email'];
     const missingFields = [];
 
-    requiredPersonalFields.forEach(field => {
-      if (!personalInfo[field] || !personalInfo[field].trim()) {
-        missingFields.push(field);
+    // Check basic info
+    if (!profile.basicInfo?.name?.trim()) {
+      missingFields.push('First Name');
+    }
+    
+    // Check contact info
+    if (!profile.contactInfo?.mobile?.trim()) {
+      missingFields.push('Mobile');
+    }
+    if (!profile.contactInfo?.personalEmail?.trim()) {
+      missingFields.push('Personal Email');
+    }
+
+    // Legacy check - also check personalInfo for backward compatibility
+    if (missingFields.length > 0 && profile.personalInfo) {
+      if (profile.personalInfo.fullName?.trim()) {
+        const idx = missingFields.indexOf('First Name');
+        if (idx > -1) missingFields.splice(idx, 1);
       }
-    });
+      if (profile.personalInfo.phone?.trim()) {
+        const idx = missingFields.indexOf('Mobile');
+        if (idx > -1) missingFields.splice(idx, 1);
+      }
+      if (profile.personalInfo.email?.trim()) {
+        const idx = missingFields.indexOf('Personal Email');
+        if (idx > -1) missingFields.splice(idx, 1);
+      }
+    }
 
     if (missingFields.length > 0) {
       return res.status(400).json({
