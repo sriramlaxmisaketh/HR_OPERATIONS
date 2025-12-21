@@ -3,28 +3,65 @@ import Institute from '../models/Institute.js';
 import User from '../models/User.js';
 import bcrypt from 'bcryptjs';
 
+// Helper function to seed demo users when institutes already exist
+const seedDemoUsers = async () => {
+  try {
+    const institutes = await Institute.find();
+    const branches = await Branch.find();
+    
+    if (institutes.length === 0 || branches.length === 0) {
+      console.log('Cannot seed demo users: No institutes or branches found');
+      return;
+    }
+
+    const demoUsers = [
+      { username: 'hr_admin', password: 'hr123456', role: 'HR' },
+      { username: 'hod_cse', password: 'hod123456', role: 'HOD', branch: branches[0]._id, institute: institutes[0]._id },
+      { username: 'employee_it', password: 'emp123456', role: 'Employee', branch: branches[1]._id, institute: institutes[0]._id },
+      { username: 'rd_user', password: 'rd123456', role: 'R&D' },
+      { username: 'director_gnitc', password: 'dir123456', role: 'Director', institute: institutes[0]._id }
+    ];
+
+    for (const userData of demoUsers) {
+      const user = new User(userData);
+      await user.save();
+    }
+    console.log('Demo users seeded successfully');
+  } catch (error) {
+    console.error('Error seeding demo users:', error);
+  }
+};
+
 const seedData = async () => {
   try {
-    // Clear existing institutes and reseed with updated names
-    console.log('Clearing existing institutes...');
-    await Institute.deleteMany({});
-    
-    // Clear existing branches and drop unique name index
-    console.log('Clearing existing branches...');
-    await Branch.deleteMany({});
+    // Check if institutes already exist - if so, skip seeding
+    const existingInstituteCount = await Institute.countDocuments();
+    if (existingInstituteCount > 0) {
+      console.log(`Seed skipped: ${existingInstituteCount} institutes already exist in database.`);
+      
+      // Still check for demo users
+      const userCount = await User.countDocuments();
+      if (userCount === 0) {
+        console.log('No users found, seeding demo users...');
+        await seedDemoUsers();
+      }
+      return;
+    }
+
+    console.log('No institutes found. Seeding initial data...');
     
     // Drop the unique indexes if they exist (allows same branch names/codes across institutes)
     try {
       await Branch.collection.dropIndex('name_1');
       console.log('Dropped name_1 index from branches');
     } catch (e) {
-      console.log('name_1 index does not exist or already dropped');
+      // Index doesn't exist, that's fine
     }
     try {
       await Branch.collection.dropIndex('code_1');
       console.log('Dropped code_1 index from branches');
     } catch (e) {
-      console.log('code_1 index does not exist or already dropped');
+      // Index doesn't exist, that's fine
     }
 
     // Seed Institutes first - GNI Institutes (all 6)
