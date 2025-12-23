@@ -91,9 +91,30 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
     }
 
     const { certificateType } = req.params;
-    const validTypes = ['matriculation', 'intermediate', 'ug', 'pg', 'phd', 'experience', 'other'];
     
-    if (!validTypes.includes(certificateType)) {
+    // Base certificate types (simple)
+    const simpleTypes = ['matriculation', 'intermediate', 'ug', 'pg', 'phd', 'experience', 'other'];
+    
+    // Dynamic certificate type patterns for education arrays and certifications
+    // Matches: ugDegree_0, ugConsolidated_1, pgDegree_0, phdCertificate_0, phdThesis_0, 
+    //          nptel_0, addCourse_1, netSetCert, gateCert, etc.
+    const dynamicPatterns = [
+      /^ugDegree_\d+$/,
+      /^ugConsolidated_\d+$/,
+      /^pgDegree_\d+$/,
+      /^pgConsolidated_\d+$/,
+      /^phdCertificate_\d+$/,
+      /^phdThesis_\d+$/,
+      /^nptel_\d+$/,
+      /^addCourse_\d+$/,
+      /^netSetCert$/,
+      /^gateCert$/
+    ];
+    
+    const isValidType = simpleTypes.includes(certificateType) || 
+                        dynamicPatterns.some(pattern => pattern.test(certificateType));
+    
+    if (!isValidType) {
       return res.status(400).json({ message: 'Invalid certificate type' });
     }
 
@@ -107,17 +128,97 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
       profile.certificates = {};
     }
 
-    // Store certificate URL
-    profile.certificates[certificateType] = {
-      url: req.file.path,
-      uploadedAt: new Date()
-    };
+    const fileUrl = req.file.path;
+
+    // Handle dynamic education certificate types - store in the education arrays
+    if (certificateType.startsWith('ugDegree_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.educationUG) profile.educationUG = [];
+      while (profile.educationUG.length <= index) {
+        profile.educationUG.push({});
+      }
+      profile.educationUG[index].degreeCertificate = fileUrl;
+      profile.markModified('educationUG');
+    } else if (certificateType.startsWith('ugConsolidated_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.educationUG) profile.educationUG = [];
+      while (profile.educationUG.length <= index) {
+        profile.educationUG.push({});
+      }
+      profile.educationUG[index].consolidatedMarks = fileUrl;
+      profile.markModified('educationUG');
+    } else if (certificateType.startsWith('pgDegree_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.educationPG) profile.educationPG = [];
+      while (profile.educationPG.length <= index) {
+        profile.educationPG.push({});
+      }
+      profile.educationPG[index].degreeCertificate = fileUrl;
+      profile.markModified('educationPG');
+    } else if (certificateType.startsWith('pgConsolidated_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.educationPG) profile.educationPG = [];
+      while (profile.educationPG.length <= index) {
+        profile.educationPG.push({});
+      }
+      profile.educationPG[index].consolidatedMarks = fileUrl;
+      profile.markModified('educationPG');
+    } else if (certificateType.startsWith('phdCertificate_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.educationPhD) profile.educationPhD = [];
+      while (profile.educationPhD.length <= index) {
+        profile.educationPhD.push({});
+      }
+      profile.educationPhD[index].phdCertificate = fileUrl;
+      profile.markModified('educationPhD');
+    } else if (certificateType.startsWith('phdThesis_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.educationPhD) profile.educationPhD = [];
+      while (profile.educationPhD.length <= index) {
+        profile.educationPhD.push({});
+      }
+      profile.educationPhD[index].thesis = fileUrl;
+      profile.markModified('educationPhD');
+    } else if (certificateType.startsWith('nptel_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.certifications) profile.certifications = {};
+      if (!profile.certifications.nptelCourses) profile.certifications.nptelCourses = [];
+      while (profile.certifications.nptelCourses.length <= index) {
+        profile.certifications.nptelCourses.push({});
+      }
+      profile.certifications.nptelCourses[index].certificate = fileUrl;
+      profile.markModified('certifications');
+    } else if (certificateType.startsWith('addCourse_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.certifications) profile.certifications = {};
+      if (!profile.certifications.additionalCourses) profile.certifications.additionalCourses = [];
+      while (profile.certifications.additionalCourses.length <= index) {
+        profile.certifications.additionalCourses.push({});
+      }
+      profile.certifications.additionalCourses[index].certificate = fileUrl;
+      profile.markModified('certifications');
+    } else if (certificateType === 'netSetCert') {
+      if (!profile.certifications) profile.certifications = {};
+      profile.certifications.netSetCertificate = fileUrl;
+      profile.markModified('certifications');
+    } else if (certificateType === 'gateCert') {
+      if (!profile.certifications) profile.certifications = {};
+      profile.certifications.gateCertificate = fileUrl;
+      profile.markModified('certifications');
+    } else {
+      // Simple certificate types (matriculation, intermediate, etc.)
+      profile.certificates[certificateType] = {
+        url: fileUrl,
+        uploadedAt: new Date()
+      };
+    }
+    
     await profile.save();
 
     res.json({
       success: true,
       message: `${certificateType} certificate uploaded successfully`,
-      url: req.file.path
+      url: fileUrl
     });
   } catch (error) {
     console.error('Upload error:', error);

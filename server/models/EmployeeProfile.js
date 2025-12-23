@@ -108,43 +108,59 @@ const employeeProfileSchema = new mongoose.Schema({
     percentage: { type: String, trim: true, default: '' }
   },
 
-  // ===== SECTION 10: EDUCATION - UG =====
-  educationUG: {
+  // ===== SECTION 10: EDUCATION - UG (Array for multiple qualifications) =====
+  educationUG: [{
     collegeName: { type: String, trim: true, default: '' },
     university: { type: String, trim: true, default: '' },
     degree: { type: String, trim: true, default: '' },
     specialization: { type: String, trim: true, default: '' },
     yearOfPassing: { type: String, trim: true, default: '' },
-    percentage: { type: String, trim: true, default: '' }
-  },
+    percentage: { type: String, trim: true, default: '' },
+    degreeCertificate: { type: String, default: '' },
+    consolidatedMarks: { type: String, default: '' }
+  }],
 
-  // ===== SECTION 11: EDUCATION - PG =====
-  educationPG: {
+  // ===== SECTION 11: EDUCATION - PG (Array for multiple qualifications) =====
+  educationPG: [{
     collegeName: { type: String, trim: true, default: '' },
     university: { type: String, trim: true, default: '' },
     degree: { type: String, trim: true, default: '' },
     specialization: { type: String, trim: true, default: '' },
     yearOfPassing: { type: String, trim: true, default: '' },
-    percentage: { type: String, trim: true, default: '' }
-  },
+    percentage: { type: String, trim: true, default: '' },
+    degreeCertificate: { type: String, default: '' },
+    consolidatedMarks: { type: String, default: '' }
+  }],
 
-  // ===== SECTION 12: EDUCATION - PHD =====
-  educationPhD: {
+  // ===== SECTION 12: EDUCATION - PHD (Array for multiple qualifications) =====
+  educationPhD: [{
     university: { type: String, trim: true, default: '' },
     topic: { type: String, trim: true, default: '' },
     yearOfCompletion: { type: String, trim: true, default: '' },
-    guideName: { type: String, trim: true, default: '' }
-  },
+    guideName: { type: String, trim: true, default: '' },
+    phdCertificate: { type: String, default: '' },
+    thesis: { type: String, default: '' }
+  }],
 
   // ===== SECTION 13: CERTIFICATIONS =====
   certifications: {
     netSetSlet: { type: String, trim: true, default: '' },
     netSetSletYear: { type: String, trim: true, default: '' },
-    nptelCourses: { type: String, trim: true, default: '' },
-    nptelCount: { type: Number, default: 0 },
-    additionalCourses: { type: String, trim: true, default: '' },
+    netSetCertificate: { type: String, default: '' },
+    gate: { type: String, trim: true, default: '' },
+    gateYear: { type: String, trim: true, default: '' },
+    gateCertificate: { type: String, default: '' },
+    nptelCourses: [{
+      name: { type: String, trim: true, default: '' },
+      certificate: { type: String, default: '' }
+    }],
+    additionalCourses: [{
+      name: { type: String, trim: true, default: '' },
+      certificate: { type: String, default: '' }
+    }],
     highestQualification: { type: String, trim: true, default: '' }
   },
+
 
   // ===== SECTION 14: ACADEMIC OUTPUT =====
   academicOutput: {

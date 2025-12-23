@@ -466,7 +466,93 @@ const EmployeeDashboard = () => {
         setDocuments(prev => ({ ...prev, [fileType]: response.data.url }));
       } else if (type === 'certificate') {
         response = await uploadAPI.certificate(fileType, file);
-        setCertificates(prev => ({ ...prev, [fileType]: response.data.url }));
+        const fileUrl = response.data.url;
+        
+        // Update certificates state
+        setCertificates(prev => ({ ...prev, [fileType]: fileUrl }));
+        
+        // Also update formData for education-specific uploads so they show immediately
+        if (fileType.startsWith('ugDegree_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            educationUG: prev.educationUG.map((item, i) => 
+              i === index ? { ...item, degreeCertificate: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('ugConsolidated_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            educationUG: prev.educationUG.map((item, i) => 
+              i === index ? { ...item, consolidatedMarks: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('pgDegree_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            educationPG: prev.educationPG.map((item, i) => 
+              i === index ? { ...item, degreeCertificate: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('pgConsolidated_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            educationPG: prev.educationPG.map((item, i) => 
+              i === index ? { ...item, consolidatedMarks: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('phdCertificate_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            educationPhD: prev.educationPhD.map((item, i) => 
+              i === index ? { ...item, phdCertificate: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('phdThesis_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            educationPhD: prev.educationPhD.map((item, i) => 
+              i === index ? { ...item, thesis: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('nptel_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            certifications: {
+              ...prev.certifications,
+              nptelCourses: prev.certifications.nptelCourses.map((item, i) => 
+                i === index ? { ...item, certificate: fileUrl } : item
+              )
+            }
+          }));
+        } else if (fileType.startsWith('addCourse_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            certifications: {
+              ...prev.certifications,
+              additionalCourses: prev.certifications.additionalCourses.map((item, i) => 
+                i === index ? { ...item, certificate: fileUrl } : item
+              )
+            }
+          }));
+        } else if (fileType === 'netSetCert') {
+          setFormData(prev => ({
+            ...prev,
+            certifications: { ...prev.certifications, netSetCertificate: fileUrl }
+          }));
+        } else if (fileType === 'gateCert') {
+          setFormData(prev => ({
+            ...prev,
+            certifications: { ...prev.certifications, gateCertificate: fileUrl }
+          }));
+        }
       } else if (type === 'profile') {
         response = await uploadAPI.profilePicture(file);
         setFormData(prev => ({
@@ -514,8 +600,11 @@ const EmployeeDashboard = () => {
     if (!certificates.matriculation) errors.push('Matriculation Certificate is required');
     if (!certificates.intermediate) errors.push('Intermediate Certificate is required');
     
-    // UG minimum required (at least consolidated or degree)
-    if (!certificates.ugDegree && !certificates.ugConsolidated) {
+    // UG minimum required (at least consolidated or degree from ANY UG entry)
+    // Check both the certificates state (backward compat) and formData.educationUG array (new structure)
+    const hasUGFromCertificates = certificates.ugDegree || certificates.ugConsolidated;
+    const hasUGFromFormData = formData.educationUG?.some(ug => ug.degreeCertificate || ug.consolidatedMarks);
+    if (!hasUGFromCertificates && !hasUGFromFormData) {
       errors.push('UG Degree or Consolidated Marks Memo is required');
     }
     

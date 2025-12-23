@@ -1,7 +1,114 @@
 import Branch from '../models/Branch.js';
 import Institute from '../models/Institute.js';
 import User from '../models/User.js';
+import EmployeeProfile from '../models/EmployeeProfile.js';
 import bcrypt from 'bcryptjs';
+
+// Migration function to fix old profile data (uses direct MongoDB operations to bypass validation)
+const migrateProfileData = async () => {
+  try {
+    const collection = EmployeeProfile.collection;
+    
+    // Fix nptelCourses that are strings (convert to array of objects)
+    const nptelResult = await collection.updateMany(
+      { 'certifications.nptelCourses': { $type: 'string' } },
+      [
+        {
+          $set: {
+            'certifications.nptelCourses': {
+              $cond: {
+                if: { $eq: ['$certifications.nptelCourses', ''] },
+                then: [],
+                else: [{ name: '$certifications.nptelCourses', certificate: '' }]
+              }
+            }
+          }
+        }
+      ]
+    );
+    
+    // Fix additionalCourses that are strings (convert to array of objects)
+    const additionalResult = await collection.updateMany(
+      { 'certifications.additionalCourses': { $type: 'string' } },
+      [
+        {
+          $set: {
+            'certifications.additionalCourses': {
+              $cond: {
+                if: { $eq: ['$certifications.additionalCourses', ''] },
+                then: [],
+                else: [{ name: '$certifications.additionalCourses', certificate: '' }]
+              }
+            }
+          }
+        }
+      ]
+    );
+    
+    // Fix educationUG that is an object (convert to array)
+    const ugResult = await collection.updateMany(
+      { educationUG: { $type: 'object', $not: { $type: 'array' } } },
+      [
+        {
+          $set: {
+            educationUG: {
+              $cond: {
+                if: { $eq: [{ $type: '$educationUG' }, 'object'] },
+                then: ['$educationUG'],
+                else: []
+              }
+            }
+          }
+        }
+      ]
+    );
+    
+    // Fix educationPG that is an object (convert to array)
+    const pgResult = await collection.updateMany(
+      { educationPG: { $type: 'object', $not: { $type: 'array' } } },
+      [
+        {
+          $set: {
+            educationPG: {
+              $cond: {
+                if: { $eq: [{ $type: '$educationPG' }, 'object'] },
+                then: ['$educationPG'],
+                else: []
+              }
+            }
+          }
+        }
+      ]
+    );
+    
+    // Fix educationPhD that is an object (convert to array)
+    const phdResult = await collection.updateMany(
+      { educationPhD: { $type: 'object', $not: { $type: 'array' } } },
+      [
+        {
+          $set: {
+            educationPhD: {
+              $cond: {
+                if: { $eq: [{ $type: '$educationPhD' }, 'object'] },
+                then: ['$educationPhD'],
+                else: []
+              }
+            }
+          }
+        }
+      ]
+    );
+    
+    const totalMigrated = nptelResult.modifiedCount + additionalResult.modifiedCount + 
+                          ugResult.modifiedCount + pgResult.modifiedCount + phdResult.modifiedCount;
+    
+    if (totalMigrated > 0) {
+      console.log(`Migrated ${totalMigrated} profile fields to new schema format.`);
+    }
+  } catch (error) {
+    console.error('Profile migration error:', error.message);
+  }
+};
 
 // Helper function to seed demo users when institutes already exist
 const seedDemoUsers = async () => {
@@ -34,6 +141,9 @@ const seedDemoUsers = async () => {
 
 const seedData = async () => {
   try {
+    // Migrate any existing profiles to new schema format
+    await migrateProfileData();
+    
     // Check if institutes already exist - if so, ensure they have the type field
     const existingInstituteCount = await Institute.countDocuments();
     if (existingInstituteCount > 0) {
