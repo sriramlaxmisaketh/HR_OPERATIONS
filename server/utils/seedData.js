@@ -34,10 +34,141 @@ const seedDemoUsers = async () => {
 
 const seedData = async () => {
   try {
-    // Check if institutes already exist - if so, skip seeding
+    // Check if institutes already exist - if so, ensure they have the type field
     const existingInstituteCount = await Institute.countDocuments();
     if (existingInstituteCount > 0) {
-      console.log(`Seed skipped: ${existingInstituteCount} institutes already exist in database.`);
+      console.log(`${existingInstituteCount} institutes already exist in database.`);
+      
+      // Check if any institutes are missing the 'type' field and update them
+      const institutesWithoutType = await Institute.countDocuments({ type: { $exists: false } });
+      if (institutesWithoutType > 0) {
+        console.log(`Updating ${institutesWithoutType} institutes with missing 'type' field...`);
+        // Update all institutes to have type 'GNI' (since we only have GNI institutes)
+        await Institute.updateMany(
+          { type: { $exists: false } },
+          { $set: { type: 'GNI' } }
+        );
+        console.log('Institutes updated with type field!');
+      }
+      
+      // Fix branch-institute relationships if branches have invalid institute references
+      const allInstitutes = await Institute.find();
+      const allBranches = await Branch.find();
+      
+      // Map branch codes to their institute codes
+      const branchToInstitute = {
+        // GNITC branches
+        'CSE': 'GNITC', 'CSE(CS)': 'GNITC', 'CSE(AIML)': 'GNITC', 'CSE(IOT)': 'GNITC', 
+        'CSE(DS)': 'GNITC', 'AI&DS': 'GNITC', 'IT': 'GNITC', 'ECE': 'GNITC', 
+        'EEE': 'GNITC', 'ME': 'GNITC', 'CE': 'GNITC', 'H&S': 'GNITC',
+        // GNIT branches
+        'CSE(AI&ML)': 'GNIT', 'MBA': 'GNIT',
+        // GNHMC branches
+        'HOM-PHARM': 'GNHMC', 'MAT-MED': 'GNHMC', 'ORG-PHIL': 'GNHMC', 
+        'ANATOMY': 'GNHMC', 'PHYS-BIO': 'GNHMC', 'YOGA': 'GNHMC',
+        // GNIPS branches
+        'B-PHARM': 'GNIPS', 'M-PHARM': 'GNIPS', 'PHARM-ANAL': 'GNIPS', 
+        'PHARMACEUTICS': 'GNIPS', 'PHARMACOLOGY': 'GNIPS',
+        // PIDSRC branches
+        'ORAL-MED': 'PIDSRC', 'ORAL-SURG': 'PIDSRC', 'CONS-DENT': 'PIDSRC', 
+        'ORTHO': 'PIDSRC', 'PROSTHO': 'PIDSRC', 'PERIO': 'PIDSRC', 
+        'PEDO': 'PIDSRC', 'ORAL-PATH': 'PIDSRC',
+        // GNIET branches
+        'EE': 'GNIET'
+      };
+      
+      let branchUpdates = 0;
+      for (const branch of allBranches) {
+        // Check if branch's institute reference is valid
+        const instituteExists = allInstitutes.find(i => i._id.toString() === branch.institute?.toString());
+        if (!instituteExists) {
+          // Find correct institute based on branch code
+          let targetInstituteCode = branchToInstitute[branch.code];
+          
+          // For common codes like CSE, ME, CE etc. that exist in multiple institutes, default to GNITC
+          if (!targetInstituteCode && ['CSE', 'ME', 'CE', 'ECE', 'EEE', 'IT', 'H&S'].includes(branch.code)) {
+            targetInstituteCode = 'GNITC';
+          }
+          
+          if (targetInstituteCode) {
+            const targetInstitute = allInstitutes.find(i => i.code === targetInstituteCode);
+            if (targetInstitute) {
+              await Branch.updateOne(
+                { _id: branch._id },
+                { $set: { institute: targetInstitute._id } }
+              );
+              branchUpdates++;
+            }
+          }
+        }
+      }
+      
+      if (branchUpdates > 0) {
+        console.log(`Fixed ${branchUpdates} branch-institute references!`);
+      }
+      
+      // Remove duplicate branches (keep only one per code+institute combination)
+      console.log('Checking for duplicate branches...');
+      const duplicateCheck = await Branch.aggregate([
+        { $group: { _id: { code: "$code", institute: "$institute" }, count: { $sum: 1 }, ids: { $push: "$_id" } } },
+        { $match: { count: { $gt: 1 } } }
+      ]);
+      
+      if (duplicateCheck.length > 0) {
+        let removedCount = 0;
+        for (const dup of duplicateCheck) {
+          // Keep the first one, remove the rest
+          const idsToRemove = dup.ids.slice(1);
+          await Branch.deleteMany({ _id: { $in: idsToRemove } });
+          removedCount += idsToRemove.length;
+        }
+        console.log(`Removed ${removedCount} duplicate branches!`);
+      }
+      
+      // Ensure CSE(ET) branch exists for GNITC
+      const gnitcInst = allInstitutes.find(i => i.code === 'GNITC');
+      if (gnitcInst) {
+        const cseETExists = await Branch.findOne({ code: 'CSE(ET)', institute: gnitcInst._id });
+        if (!cseETExists) {
+          await Branch.create({
+            name: 'Computer Science and Engineering (ET)',
+            code: 'CSE(ET)',
+            institute: gnitcInst._id
+          });
+          console.log('Added CSE(ET) branch to GNITC!');
+        }
+      }
+      
+      // Ensure GNIT has all its branches including CSE(ET)
+      const gnitInst = allInstitutes.find(i => i.code === 'GNIT');
+      if (gnitInst) {
+        const gnitBranchDefs = [
+          { name: 'Computer Science and Engineering', code: 'CSE' },
+          { name: 'Computer Science and Engineering (Artificial Intelligence & Machine Learning)', code: 'CSE(AI&ML)' },
+          { name: 'Computer Science and Engineering (Cyber Security)', code: 'CSE(CS)' },
+          { name: 'Computer Science and Engineering (ET)', code: 'CSE(ET)' },
+          { name: 'Artificial Intelligence and Data Science', code: 'AI&DS' },
+          { name: 'Information Technology', code: 'IT' },
+          { name: 'Electronics and Communication Engineering', code: 'ECE' },
+          { name: 'Electrical and Electronics Engineering', code: 'EEE' },
+          { name: 'Mechanical Engineering', code: 'ME' },
+          { name: 'Civil Engineering', code: 'CE' },
+          { name: 'Master of Business Administration', code: 'MBA' },
+          { name: 'Humanities and Sciences', code: 'H&S' }
+        ];
+        
+        let addedCount = 0;
+        for (const branchDef of gnitBranchDefs) {
+          const exists = await Branch.findOne({ code: branchDef.code, institute: gnitInst._id });
+          if (!exists) {
+            await Branch.create({ ...branchDef, institute: gnitInst._id });
+            addedCount++;
+          }
+        }
+        if (addedCount > 0) {
+          console.log(`Added ${addedCount} missing branches to GNIT!`);
+        }
+      }
       
       // Still check for demo users
       const userCount = await User.countDocuments();
