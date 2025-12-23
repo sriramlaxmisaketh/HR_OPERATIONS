@@ -33,17 +33,17 @@ const EmployeeDashboard = () => {
   const [success, setSuccess] = useState('');
   const [activeTab, setActiveTab] = useState('profile');
   const [validationErrors, setValidationErrors] = useState({});
-  
+
   // Profile state
   const [profile, setProfile] = useState(null);
   const [comments, setComments] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  
+
   // Documents and certificates state
   const [documents, setDocuments] = useState({ aadhar: null, pan: null, voterId: null, passport: null, passbook: null });
-  const [certificates, setCertificates] = useState({ 
-    matriculation: null, 
-    intermediate: null, 
+  const [certificates, setCertificates] = useState({
+    matriculation: null,
+    intermediate: null,
     // UG semester-wise + degree
     ugSem1: null, ugSem2: null, ugSem3: null, ugSem4: null, ugSem5: null, ugSem6: null, ugSem7: null, ugSem8: null,
     ugDegree: null, ugConsolidated: null,
@@ -54,9 +54,9 @@ const EmployeeDashboard = () => {
     phdCertificate: null, phdThesis: null,
     // Certifications
     netSet: null, gate: null, otherCert: null,
-    experience: null 
+    experience: null
   });
-  
+
   // Preview modal state
   const [showPreview, setShowPreview] = useState(false);
   const [viewingFile, setViewingFile] = useState(null); // State for file viewer
@@ -81,7 +81,7 @@ const EmployeeDashboard = () => {
           {uploading[`${type}_${fileType}`] ? '⏳ Uploading...' : currentUrl ? '✅ Re-upload' : '📤 Upload'}
         </label>
         {currentUrl && (
-          <button 
+          <button
             type="button"
             onClick={() => setViewingFile(currentUrl)}
             className="view-file-btn"
@@ -92,7 +92,7 @@ const EmployeeDashboard = () => {
       </div>
     </div>
   );
-  
+
   // Collapsible sections state
   const [expandedSections, setExpandedSections] = useState({
     basicInfo: true,
@@ -114,19 +114,17 @@ const EmployeeDashboard = () => {
     registrationIds: false,
     nomineeInfo: false
   });
-  
+
   // Wizard Step Configuration
   const [currentStep, setCurrentStep] = useState(1);
   const wizardSteps = [
-    { step: 1, title: 'Personal Info', icon: '👤', sections: ['basicInfo', 'familyInfo', 'identityInfo'] },
-    { step: 2, title: 'Contact & Address', icon: '📞', sections: ['contactInfo', 'addressInfo'] },
-    { step: 3, title: 'Professional', icon: '💼', sections: ['professionalInfo', 'salaryInfo'] },
-    { step: 4, title: 'Education', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD'] },
-    { step: 5, title: 'Certifications & Output', icon: '📜', sections: ['certifications', 'academicOutput', 'registrationIds'] },
-    { step: 6, title: 'Bank & Nominee', icon: '🏦', sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
+    { step: 1, title: 'Personal Info', icon: '👤', sections: ['basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo'] },
+    { step: 2, title: 'Professional', icon: '💼', sections: ['professionalInfo', 'salaryInfo'] },
+    { step: 3, title: 'Education & Certifications', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'certifications', 'academicOutput', 'registrationIds'] },
+    { step: 4, title: 'Bank & Nominee', icon: '🏦', sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
   ];
   const totalSteps = wizardSteps.length;
-  
+
   const goToStep = (step) => {
     if (step >= 1 && step <= totalSteps) {
       setCurrentStep(step);
@@ -140,17 +138,17 @@ const EmployeeDashboard = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
-  
+
   const nextStep = () => goToStep(currentStep + 1);
   const prevStep = () => goToStep(currentStep - 1);
   const getStepProgress = () => Math.round((currentStep / totalSteps) * 100);
-  
+
   // Check if a section should be shown based on current step
   const shouldShowSection = (sectionId) => {
     const currentStepConfig = wizardSteps.find(s => s.step === currentStep);
     return currentStepConfig?.sections.includes(sectionId) || false;
   };
-  
+
   // Form state - all 18 sections
   const [formData, setFormData] = useState({
     basicInfo: {
@@ -180,19 +178,25 @@ const EmployeeDashboard = () => {
       hasAccommodation: false, accommodationDetails: ''
     },
     educationMatriculation: {
-      schoolName: '', board: '', yearOfPassing: '', percentage: '', subjects: ''
+      schoolName: '', board: '', yearOfPassing: '',
+      gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '',
+      hallTicketNo: '', subjects: ''
     },
     educationIntermediate: {
-      educationType: '', collegeName: '', board: '', stream: '', yearOfPassing: '', percentage: ''
+      educationType: '', collegeName: '', board: '', stream: '', yearOfPassing: '',
+      gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '',
+      hallTicketNo: ''
     },
     // Array-based education - allows multiple entries
     educationUG: [{
-      collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', percentage: '',
-      degreeCertificate: null, consolidatedMarks: null
+      collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '',
+      gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '',
+      hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null
     }],
     educationPG: [{
-      collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', percentage: '',
-      degreeCertificate: null, consolidatedMarks: null
+      collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '',
+      gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '',
+      hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null
     }],
     educationPhD: [{
       university: '', topic: '', yearOfCompletion: '', guideName: '',
@@ -218,7 +222,8 @@ const EmployeeDashboard = () => {
       bankName: '', branchName: '', accountNo: '', ifscCode: ''
     },
     registrationIds: {
-      jntuhRegId: '', aicteRegId: ''
+      showJntuh: false, jntuhRegId: '', jntuhProof: null,
+      showAicte: false, aicteRegId: '', aicteProof: null
     },
     nomineeInfo: {
       nomineeName: '', nomineeRelationship: '', nomineeContact: '', dependentsData: ''
@@ -227,7 +232,7 @@ const EmployeeDashboard = () => {
 
   // Get current user
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  
+
   // State to hold user account info (institute, branch, role from User model)
   const [userAccountInfo, setUserAccountInfo] = useState(null);
 
@@ -245,7 +250,7 @@ const EmployeeDashboard = () => {
       setLoading(true);
       const res = await profileAPI.getMe();
       setProfile(res.data);
-      
+
       // Store user account info (institute, branch, role from User model)
       if (res.data.userId) {
         setUserAccountInfo({
@@ -254,7 +259,7 @@ const EmployeeDashboard = () => {
           role: res.data.userId.role
         });
       }
-      
+
       // Helper to ensure education fields are arrays (backward compatibility)
       const ensureArray = (data, defaultTemplate) => {
         if (!data) return [defaultTemplate];
@@ -265,7 +270,7 @@ const EmployeeDashboard = () => {
         }
         return [defaultTemplate];
       };
-      
+
       // Helper for certifications backward compatibility
       const ensureCertifications = (data, defaultCerts) => {
         if (!data) return defaultCerts;
@@ -276,13 +281,13 @@ const EmployeeDashboard = () => {
           additionalCourses: Array.isArray(data.additionalCourses) ? data.additionalCourses : [{ name: '', certificate: null }]
         };
       };
-      
+
       // Map API response to form data
       const data = res.data;
-      const ugTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', percentage: '', degreeCertificate: null, consolidatedMarks: null };
-      const pgTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', percentage: '', degreeCertificate: null, consolidatedMarks: null };
+      const ugTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null };
+      const pgTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null };
       const phdTemplate = { university: '', topic: '', yearOfCompletion: '', guideName: '', phdCertificate: null, thesis: null };
-      
+
       setFormData(prev => ({
         ...prev,
         basicInfo: { ...prev.basicInfo, ...formatDates(data.basicInfo || {}) },
@@ -344,7 +349,7 @@ const EmployeeDashboard = () => {
         [field]: value
       }
     }));
-    
+
     // Only run validation for specific validated fields to avoid unnecessary processing
     const key = `${section}.${field}`;
     const fieldValidators = {
@@ -360,7 +365,7 @@ const EmployeeDashboard = () => {
       'bankInfo.accountNo': validators.accountNo,
       'basicInfo.dateOfBirth': validators.dateOfBirth
     };
-    
+
     if (fieldValidators[key] && value) {
       const result = fieldValidators[key](value);
       setValidationErrors(prev => ({
@@ -387,7 +392,7 @@ const EmployeeDashboard = () => {
   const handleArrayInputChange = (section, index, field, value) => {
     setFormData(prev => ({
       ...prev,
-      [section]: prev[section].map((item, i) => 
+      [section]: prev[section].map((item, i) =>
         i === index ? { ...item, [field]: value } : item
       )
     }));
@@ -396,8 +401,8 @@ const EmployeeDashboard = () => {
   // Add new entry to education array
   const addEducationEntry = (section) => {
     const templates = {
-      educationUG: { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', percentage: '', degreeCertificate: null, consolidatedMarks: null },
-      educationPG: { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', percentage: '', degreeCertificate: null, consolidatedMarks: null },
+      educationUG: { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null },
+      educationPG: { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null },
       educationPhD: { university: '', topic: '', yearOfCompletion: '', guideName: '', phdCertificate: null, thesis: null }
     };
     setFormData(prev => ({
@@ -421,7 +426,7 @@ const EmployeeDashboard = () => {
       ...prev,
       certifications: {
         ...prev.certifications,
-        [courseType]: prev.certifications[courseType].map((item, i) => 
+        [courseType]: prev.certifications[courseType].map((item, i) =>
           i === index ? { ...item, [field]: value } : item
         )
       }
@@ -454,11 +459,11 @@ const EmployeeDashboard = () => {
   // File upload handlers
   const handleFileUpload = async (type, fileType, file) => {
     if (!file) return;
-    
+
     const uploadKey = `${type}_${fileType}`;
     setUploading(prev => ({ ...prev, [uploadKey]: true }));
     setError('');
-    
+
     try {
       let response;
       if (type === 'document') {
@@ -467,16 +472,16 @@ const EmployeeDashboard = () => {
       } else if (type === 'certificate') {
         response = await uploadAPI.certificate(fileType, file);
         const fileUrl = response.data.url;
-        
+
         // Update certificates state
         setCertificates(prev => ({ ...prev, [fileType]: fileUrl }));
-        
+
         // Also update formData for education-specific uploads so they show immediately
         if (fileType.startsWith('ugDegree_')) {
           const index = parseInt(fileType.split('_')[1]);
           setFormData(prev => ({
             ...prev,
-            educationUG: prev.educationUG.map((item, i) => 
+            educationUG: prev.educationUG.map((item, i) =>
               i === index ? { ...item, degreeCertificate: fileUrl } : item
             )
           }));
@@ -484,7 +489,7 @@ const EmployeeDashboard = () => {
           const index = parseInt(fileType.split('_')[1]);
           setFormData(prev => ({
             ...prev,
-            educationUG: prev.educationUG.map((item, i) => 
+            educationUG: prev.educationUG.map((item, i) =>
               i === index ? { ...item, consolidatedMarks: fileUrl } : item
             )
           }));
@@ -492,7 +497,7 @@ const EmployeeDashboard = () => {
           const index = parseInt(fileType.split('_')[1]);
           setFormData(prev => ({
             ...prev,
-            educationPG: prev.educationPG.map((item, i) => 
+            educationPG: prev.educationPG.map((item, i) =>
               i === index ? { ...item, degreeCertificate: fileUrl } : item
             )
           }));
@@ -500,7 +505,7 @@ const EmployeeDashboard = () => {
           const index = parseInt(fileType.split('_')[1]);
           setFormData(prev => ({
             ...prev,
-            educationPG: prev.educationPG.map((item, i) => 
+            educationPG: prev.educationPG.map((item, i) =>
               i === index ? { ...item, consolidatedMarks: fileUrl } : item
             )
           }));
@@ -508,7 +513,7 @@ const EmployeeDashboard = () => {
           const index = parseInt(fileType.split('_')[1]);
           setFormData(prev => ({
             ...prev,
-            educationPhD: prev.educationPhD.map((item, i) => 
+            educationPhD: prev.educationPhD.map((item, i) =>
               i === index ? { ...item, phdCertificate: fileUrl } : item
             )
           }));
@@ -516,7 +521,7 @@ const EmployeeDashboard = () => {
           const index = parseInt(fileType.split('_')[1]);
           setFormData(prev => ({
             ...prev,
-            educationPhD: prev.educationPhD.map((item, i) => 
+            educationPhD: prev.educationPhD.map((item, i) =>
               i === index ? { ...item, thesis: fileUrl } : item
             )
           }));
@@ -526,7 +531,7 @@ const EmployeeDashboard = () => {
             ...prev,
             certifications: {
               ...prev.certifications,
-              nptelCourses: prev.certifications.nptelCourses.map((item, i) => 
+              nptelCourses: prev.certifications.nptelCourses.map((item, i) =>
                 i === index ? { ...item, certificate: fileUrl } : item
               )
             }
@@ -537,7 +542,7 @@ const EmployeeDashboard = () => {
             ...prev,
             certifications: {
               ...prev.certifications,
-              additionalCourses: prev.certifications.additionalCourses.map((item, i) => 
+              additionalCourses: prev.certifications.additionalCourses.map((item, i) =>
                 i === index ? { ...item, certificate: fileUrl } : item
               )
             }
@@ -574,32 +579,32 @@ const EmployeeDashboard = () => {
   // Validation function for required fields
   const validateForm = () => {
     const errors = [];
-    
+
     // Basic Info - Required
     if (!formData.basicInfo.name?.trim()) errors.push('First Name is required');
     if (!formData.basicInfo.surname?.trim()) errors.push('Surname is required');
     if (!formData.basicInfo.dateOfBirth) errors.push('Date of Birth is required');
     if (!formData.basicInfo.gender) errors.push('Gender is required');
-    
+
     // Contact Info - Required
     if (!formData.contactInfo.mobile?.trim()) errors.push('Mobile number is required');
     if (!formData.contactInfo.personalEmail?.trim()) errors.push('Personal Email is required');
-    
+
     // Professional Info - Required
     if (!formData.professionalInfo.doj) errors.push('Date of Joining is required');
     if (!formData.professionalInfo.departmentName?.trim()) errors.push('Department is required');
     if (!formData.professionalInfo.designation?.trim()) errors.push('Designation is required');
-    
+
     // Identity Proof - At least one required
     const hasIdentityProof = documents.aadhar || documents.pan || documents.voterId || documents.passport ||
-      formData.identityInfo.aadhar?.trim() || formData.identityInfo.pan?.trim() || 
+      formData.identityInfo.aadhar?.trim() || formData.identityInfo.pan?.trim() ||
       formData.identityInfo.voterId?.trim() || formData.identityInfo.passport?.trim();
     if (!hasIdentityProof) errors.push('At least one Identity Proof (Aadhar/PAN/Voter ID/Passport) is required');
-    
+
     // Education Files - Required
     if (!certificates.matriculation) errors.push('Matriculation Certificate is required');
     if (!certificates.intermediate) errors.push('Intermediate Certificate is required');
-    
+
     // UG minimum required (at least consolidated or degree from ANY UG entry)
     // Check both the certificates state (backward compat) and formData.educationUG array (new structure)
     const hasUGFromCertificates = certificates.ugDegree || certificates.ugConsolidated;
@@ -607,7 +612,7 @@ const EmployeeDashboard = () => {
     if (!hasUGFromCertificates && !hasUGFromFormData) {
       errors.push('UG Degree or Consolidated Marks Memo is required');
     }
-    
+
     return errors;
   };
 
@@ -615,12 +620,12 @@ const EmployeeDashboard = () => {
   const handlePreviewSubmit = () => {
     const errors = validateForm();
     setFormErrors(errors);
-    
+
     if (errors.length > 0) {
       setError(`Please fix ${errors.length} validation error(s) before submitting`);
       return;
     }
-    
+
     setShowPreview(true);
   };
 
@@ -824,24 +829,24 @@ const EmployeeDashboard = () => {
         <FormSection id="basicInfo" title="Basic Information" icon="👤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('basicInfo')}>
           <div className="form-group">
             <label>
-              Employee ID 
+              Employee ID
               <span style={{ marginLeft: '6px', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
                 🔒 HR-Assigned
               </span>
             </label>
-            <input 
-              type="text" 
-              value={formData.basicInfo.empId || 'Not assigned yet'} 
-              readOnly 
-              placeholder="Will be assigned by HR" 
-              style={{ 
-                backgroundColor: '#eff6ff', 
+            <input
+              type="text"
+              value={formData.basicInfo.empId || 'Not assigned yet'}
+              readOnly
+              placeholder="Will be assigned by HR"
+              style={{
+                backgroundColor: '#eff6ff',
                 border: '2px solid #bae6fd',
                 cursor: 'default',
                 color: '#1e40af',
                 fontWeight: 600,
                 fontSize: '1rem'
-              }} 
+              }}
             />
           </div>
           <div className="form-group">
@@ -941,14 +946,14 @@ const EmployeeDashboard = () => {
 
         {/* Section 3: Identity */}
         <FormSection id="identityInfo" title="Identity Documents" icon="🪪" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('identityInfo')}>
-          
+
           {/* Identity Proof Required Notice */}
           <div className="form-group full-width">
             <div className="info-notice">
               ⚠️ <strong>At least one identity proof required</strong> (Aadhar OR PAN OR Voter ID OR Passport)
             </div>
           </div>
-          
+
           <div className="form-group">
             <label>Aadhar Number</label>
             <input type="text" value={formData.identityInfo.aadhar || ''} onChange={(e) => handleInputChange('identityInfo', 'aadhar', e.target.value)} disabled={disabled} placeholder="XXXX XXXX XXXX" />
@@ -969,7 +974,7 @@ const EmployeeDashboard = () => {
             <label>Passport Expiry</label>
             <input type="date" value={formData.identityInfo.passportExpiry || ''} onChange={(e) => handleInputChange('identityInfo', 'passportExpiry', e.target.value)} disabled={disabled} />
           </div>
-          
+
           {/* Document Uploads */}
           <div className="form-group full-width">
             <h4 style={{ margin: '1rem 0 0.5rem', color: '#374151', fontSize: '0.95rem' }}>📄 Upload Identity Documents</h4>
@@ -1136,16 +1141,16 @@ const EmployeeDashboard = () => {
         <FormSection id="professionalInfo" title="Professional Information" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalInfo')}>
           {/* HR-Provided Information Section */}
           {userAccountInfo && (
-            <div className="form-group full-width" style={{ 
-              backgroundColor: '#f0f9ff', 
+            <div className="form-group full-width" style={{
+              backgroundColor: '#f0f9ff',
               border: '1px solid #bae6fd',
               borderRadius: '8px',
               padding: '1rem',
               marginBottom: '1rem'
             }}>
-              <h4 style={{ 
-                fontSize: '0.9rem', 
-                fontWeight: 600, 
+              <h4 style={{
+                fontSize: '0.9rem',
+                fontWeight: 600,
                 color: '#0369a1',
                 marginBottom: '0.75rem',
                 display: 'flex',
@@ -1154,8 +1159,8 @@ const EmployeeDashboard = () => {
               }}>
                 🏢 HR-Provided Information (Read-Only)
               </h4>
-              <div style={{ 
-                display: 'grid', 
+              <div style={{
+                display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
                 gap: '0.75rem',
                 fontSize: '0.85rem'
@@ -1181,7 +1186,7 @@ const EmployeeDashboard = () => {
               </div>
             </div>
           )}
-          
+
           <div className="form-group">
             <label>
               Date of Joining
@@ -1189,12 +1194,12 @@ const EmployeeDashboard = () => {
                 🔒 HR-Assigned
               </span>
             </label>
-            <input 
-              type="date" 
-              value={formData.professionalInfo.doj || ''} 
-              readOnly 
-              style={{ 
-                backgroundColor: '#eff6ff', 
+            <input
+              type="date"
+              value={formData.professionalInfo.doj || ''}
+              readOnly
+              style={{
+                backgroundColor: '#eff6ff',
                 border: '2px solid #bae6fd',
                 cursor: 'default',
                 color: '#1e40af',
@@ -1209,12 +1214,12 @@ const EmployeeDashboard = () => {
                 🔒 HR-Assigned
               </span>
             </label>
-            <input 
-              type="date" 
-              value={formData.professionalInfo.physicalDoj || ''} 
-              readOnly 
-              style={{ 
-                backgroundColor: '#eff6ff', 
+            <input
+              type="date"
+              value={formData.professionalInfo.physicalDoj || ''}
+              readOnly
+              style={{
+                backgroundColor: '#eff6ff',
                 border: '2px solid #bae6fd',
                 cursor: 'default',
                 color: '#1e40af',
@@ -1306,9 +1311,41 @@ const EmployeeDashboard = () => {
             <input type="text" value={formData.educationMatriculation.yearOfPassing || ''} onChange={(e) => handleInputChange('educationMatriculation', 'yearOfPassing', e.target.value)} disabled={disabled} />
           </div>
           <div className="form-group">
-            <label>Percentage/CGPA</label>
-            <input type="text" value={formData.educationMatriculation.percentage || ''} onChange={(e) => handleInputChange('educationMatriculation', 'percentage', e.target.value)} disabled={disabled} />
+            <label>Hall Ticket Number</label>
+            <input type="text" value={formData.educationMatriculation.hallTicketNo || ''} onChange={(e) => handleInputChange('educationMatriculation', 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
           </div>
+          <div className="form-group">
+            <label>Grading Type</label>
+            <select value={formData.educationMatriculation.gradingType || ''} onChange={(e) => handleInputChange('educationMatriculation', 'gradingType', e.target.value)} disabled={disabled}>
+              <option value="">Select Type</option>
+              <option value="Percentage">Percentage</option>
+              <option value="CGPA">CGPA</option>
+            </select>
+          </div>
+          {formData.educationMatriculation.gradingType === 'Percentage' && (
+            <>
+              <div className="form-group">
+                <label>Max Percentage</label>
+                <input type="number" value={formData.educationMatriculation.maxPercentage || ''} onChange={(e) => handleInputChange('educationMatriculation', 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+              </div>
+              <div className="form-group">
+                <label>Obtained Percentage</label>
+                <input type="number" value={formData.educationMatriculation.obtainedPercentage || ''} onChange={(e) => handleInputChange('educationMatriculation', 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+              </div>
+            </>
+          )}
+          {formData.educationMatriculation.gradingType === 'CGPA' && (
+            <>
+              <div className="form-group">
+                <label>Max CGPA</label>
+                <input type="number" value={formData.educationMatriculation.maxCgpa || ''} onChange={(e) => handleInputChange('educationMatriculation', 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+              </div>
+              <div className="form-group">
+                <label>Obtained CGPA</label>
+                <input type="number" value={formData.educationMatriculation.obtainedCgpa || ''} onChange={(e) => handleInputChange('educationMatriculation', 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+              </div>
+            </>
+          )}
           <div className="form-group full-width">
             <label>Matriculation Certificate <span className="required">*</span></label>
             <div className="file-upload-container">
@@ -1359,9 +1396,41 @@ const EmployeeDashboard = () => {
             <input type="text" value={formData.educationIntermediate.yearOfPassing || ''} onChange={(e) => handleInputChange('educationIntermediate', 'yearOfPassing', e.target.value)} disabled={disabled} />
           </div>
           <div className="form-group">
-            <label>Percentage</label>
-            <input type="text" value={formData.educationIntermediate.percentage || ''} onChange={(e) => handleInputChange('educationIntermediate', 'percentage', e.target.value)} disabled={disabled} />
+            <label>Hall Ticket Number</label>
+            <input type="text" value={formData.educationIntermediate.hallTicketNo || ''} onChange={(e) => handleInputChange('educationIntermediate', 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
           </div>
+          <div className="form-group">
+            <label>Grading Type</label>
+            <select value={formData.educationIntermediate.gradingType || ''} onChange={(e) => handleInputChange('educationIntermediate', 'gradingType', e.target.value)} disabled={disabled}>
+              <option value="">Select Type</option>
+              <option value="Percentage">Percentage</option>
+              <option value="CGPA">CGPA</option>
+            </select>
+          </div>
+          {formData.educationIntermediate.gradingType === 'Percentage' && (
+            <>
+              <div className="form-group">
+                <label>Max Percentage</label>
+                <input type="number" value={formData.educationIntermediate.maxPercentage || ''} onChange={(e) => handleInputChange('educationIntermediate', 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+              </div>
+              <div className="form-group">
+                <label>Obtained Percentage</label>
+                <input type="number" value={formData.educationIntermediate.obtainedPercentage || ''} onChange={(e) => handleInputChange('educationIntermediate', 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+              </div>
+            </>
+          )}
+          {formData.educationIntermediate.gradingType === 'CGPA' && (
+            <>
+              <div className="form-group">
+                <label>Max CGPA</label>
+                <input type="number" value={formData.educationIntermediate.maxCgpa || ''} onChange={(e) => handleInputChange('educationIntermediate', 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+              </div>
+              <div className="form-group">
+                <label>Obtained CGPA</label>
+                <input type="number" value={formData.educationIntermediate.obtainedCgpa || ''} onChange={(e) => handleInputChange('educationIntermediate', 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+              </div>
+            </>
+          )}
           <div className="form-group full-width">
             <label>Intermediate Certificate <span className="required">*</span></label>
             <div className="file-upload-container">
@@ -1419,9 +1488,41 @@ const EmployeeDashboard = () => {
                   <input type="text" value={ug.yearOfPassing || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'yearOfPassing', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
-                  <label>Percentage/CGPA</label>
-                  <input type="text" value={ug.percentage || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'percentage', e.target.value)} disabled={disabled} />
+                  <label>Hall Ticket Number</label>
+                  <input type="text" value={ug.hallTicketNo || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
                 </div>
+                <div className="form-group">
+                  <label>Grading Type</label>
+                  <select value={ug.gradingType || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'gradingType', e.target.value)} disabled={disabled}>
+                    <option value="">Select Type</option>
+                    <option value="Percentage">Percentage</option>
+                    <option value="CGPA">CGPA</option>
+                  </select>
+                </div>
+                {ug.gradingType === 'Percentage' && (
+                  <>
+                    <div className="form-group">
+                      <label>Max Percentage</label>
+                      <input type="number" value={ug.maxPercentage || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+                    </div>
+                    <div className="form-group">
+                      <label>Obtained Percentage</label>
+                      <input type="number" value={ug.obtainedPercentage || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+                    </div>
+                  </>
+                )}
+                {ug.gradingType === 'CGPA' && (
+                  <>
+                    <div className="form-group">
+                      <label>Max CGPA</label>
+                      <input type="number" value={ug.maxCgpa || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+                    </div>
+                    <div className="form-group">
+                      <label>Obtained CGPA</label>
+                      <input type="number" value={ug.obtainedCgpa || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+                    </div>
+                  </>
+                )}
               </div>
               {/* Inline uploads */}
               <div className="upload-grid inline-uploads">
@@ -1430,7 +1531,7 @@ const EmployeeDashboard = () => {
               </div>
             </div>
           ))}
-          
+
           {/* Add More Button */}
           {isEditable() && (
             <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationUG')}>
@@ -1473,9 +1574,41 @@ const EmployeeDashboard = () => {
                   <input type="text" value={pg.yearOfPassing || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'yearOfPassing', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
-                  <label>Percentage/CGPA</label>
-                  <input type="text" value={pg.percentage || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'percentage', e.target.value)} disabled={disabled} />
+                  <label>Hall Ticket Number</label>
+                  <input type="text" value={pg.hallTicketNo || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
                 </div>
+                <div className="form-group">
+                  <label>Grading Type</label>
+                  <select value={pg.gradingType || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'gradingType', e.target.value)} disabled={disabled}>
+                    <option value="">Select Type</option>
+                    <option value="Percentage">Percentage</option>
+                    <option value="CGPA">CGPA</option>
+                  </select>
+                </div>
+                {pg.gradingType === 'Percentage' && (
+                  <>
+                    <div className="form-group">
+                      <label>Max Percentage</label>
+                      <input type="number" value={pg.maxPercentage || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+                    </div>
+                    <div className="form-group">
+                      <label>Obtained Percentage</label>
+                      <input type="number" value={pg.obtainedPercentage || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+                    </div>
+                  </>
+                )}
+                {pg.gradingType === 'CGPA' && (
+                  <>
+                    <div className="form-group">
+                      <label>Max CGPA</label>
+                      <input type="number" value={pg.maxCgpa || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+                    </div>
+                    <div className="form-group">
+                      <label>Obtained CGPA</label>
+                      <input type="number" value={pg.obtainedCgpa || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+                    </div>
+                  </>
+                )}
               </div>
               <div className="upload-grid inline-uploads">
                 <FileUploadField type="certificate" fileType={`pgDegree_${index}`} label="🎓 PG Degree Certificate" currentUrl={pg.degreeCertificate} />
@@ -1483,7 +1616,7 @@ const EmployeeDashboard = () => {
               </div>
             </div>
           ))}
-          
+
           {isEditable() && (
             <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationPG')}>
               ➕ Add Another PG Qualification
@@ -1527,7 +1660,7 @@ const EmployeeDashboard = () => {
               </div>
             </div>
           ))}
-          
+
           {isEditable() && (
             <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationPhD')}>
               ➕ Add Another PhD
@@ -1537,14 +1670,14 @@ const EmployeeDashboard = () => {
 
         {/* Section 13: Certifications (Dynamic) */}
         <FormSection id="certifications" title="Certifications & Qualifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('certifications')}>
-          
+
           {/* Competitive Exams Subsection */}
           <div className="cert-subsection">
             <div className="cert-subsection-header">
               <span className="cert-subsection-icon">🏆</span>
               <h4 className="cert-subsection-title">Competitive Exams</h4>
             </div>
-            
+
             <div className="cert-cards-grid">
               {/* NET/SET Card */}
               <div className="cert-card">
@@ -1598,17 +1731,17 @@ const EmployeeDashboard = () => {
               <span className="cert-subsection-icon">🎓</span>
               <h4 className="cert-subsection-title">NPTEL / Online Courses</h4>
             </div>
-            
+
             <div className="cert-course-list">
               {formData.certifications.nptelCourses.map((course, index) => (
                 <div key={index} className="cert-course-item">
                   <span className="cert-course-number">{index + 1}</span>
-                  <input 
-                    type="text" 
-                    value={course.name || ''} 
-                    onChange={(e) => handleCourseChange('nptelCourses', index, 'name', e.target.value)} 
-                    disabled={disabled} 
-                    placeholder="Enter course name (e.g., Machine Learning - IIT Madras)" 
+                  <input
+                    type="text"
+                    value={course.name || ''}
+                    onChange={(e) => handleCourseChange('nptelCourses', index, 'name', e.target.value)}
+                    disabled={disabled}
+                    placeholder="Enter course name (e.g., Machine Learning - IIT Madras)"
                     className="cert-course-input"
                   />
                   <div className="cert-course-upload">
@@ -1616,14 +1749,14 @@ const EmployeeDashboard = () => {
                   </div>
                   {formData.certifications.nptelCourses.length > 1 && (
                     <button type="button" className="cert-remove-btn" onClick={() => removeCourseEntry('nptelCourses', index)} disabled={disabled} title="Remove">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
                     </button>
                   )}
                 </div>
               ))}
             </div>
             <button type="button" className="cert-add-btn" onClick={() => addCourseEntry('nptelCourses')} disabled={disabled}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
               Add NPTEL Course
             </button>
           </div>
@@ -1634,17 +1767,17 @@ const EmployeeDashboard = () => {
               <span className="cert-subsection-icon">💼</span>
               <h4 className="cert-subsection-title">Professional Certifications</h4>
             </div>
-            
+
             <div className="cert-course-list">
               {formData.certifications.additionalCourses.map((course, index) => (
                 <div key={index} className="cert-course-item">
                   <span className="cert-course-number">{index + 1}</span>
-                  <input 
-                    type="text" 
-                    value={course.name || ''} 
-                    onChange={(e) => handleCourseChange('additionalCourses', index, 'name', e.target.value)} 
-                    disabled={disabled} 
-                    placeholder="e.g., AWS Solutions Architect, Python Professional" 
+                  <input
+                    type="text"
+                    value={course.name || ''}
+                    onChange={(e) => handleCourseChange('additionalCourses', index, 'name', e.target.value)}
+                    disabled={disabled}
+                    placeholder="e.g., AWS Solutions Architect, Python Professional"
                     className="cert-course-input"
                   />
                   <div className="cert-course-upload">
@@ -1652,14 +1785,14 @@ const EmployeeDashboard = () => {
                   </div>
                   {formData.certifications.additionalCourses.length > 1 && (
                     <button type="button" className="cert-remove-btn" onClick={() => removeCourseEntry('additionalCourses', index)} disabled={disabled} title="Remove">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
                     </button>
                   )}
                 </div>
               ))}
             </div>
             <button type="button" className="cert-add-btn" onClick={() => addCourseEntry('additionalCourses')} disabled={disabled}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
               Add Certification
             </button>
           </div>
@@ -1739,7 +1872,7 @@ const EmployeeDashboard = () => {
             <label>IFSC Code</label>
             <input type="text" value={formData.bankInfo.ifscCode || ''} onChange={(e) => handleInputChange('bankInfo', 'ifscCode', e.target.value)} disabled={disabled} />
           </div>
-          
+
           {/* Bank Passbook Upload */}
           <div className="form-group full-width">
             <label>Bank Passbook Photo</label>
@@ -1764,15 +1897,94 @@ const EmployeeDashboard = () => {
           </div>
         </FormSection>
 
-        {/* Section 17: Registration IDs */}
-        <FormSection id="registrationIds" title="Registration IDs" icon="🔖" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
-          <div className="form-group">
-            <label>JNTUH Registration ID</label>
-            <input type="text" value={formData.registrationIds.jntuhRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'jntuhRegId', e.target.value)} disabled={disabled} />
+        {/* Section 17: Registration IDs (Dynamic) */}
+        <FormSection id="registrationIds" title="Registration IDs" icon="🆔" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
+          <div className="form-group full-width">
+            <div className="info-notice">
+              Click the ➕ button next to each registration type if you have that ID to add the details.
+            </div>
           </div>
-          <div className="form-group">
-            <label>AICTE Registration ID</label>
-            <input type="text" value={formData.registrationIds.aicteRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'aicteRegId', e.target.value)} disabled={disabled} />
+
+          {/* JNTUH Registration */}
+          <div className="form-group full-width">
+            <div className="registration-toggle-header">
+              <span className="registration-label">JNTUH Registration ID</span>
+              {!formData.registrationIds.showJntuh ? (
+                <button
+                  type="button"
+                  className="add-registration-btn"
+                  onClick={() => handleInputChange('registrationIds', 'showJntuh', true)}
+                  disabled={disabled}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                  Add
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="remove-registration-btn"
+                  onClick={() => {
+                    handleInputChange('registrationIds', 'showJntuh', false);
+                    handleInputChange('registrationIds', 'jntuhRegId', '');
+                    handleInputChange('registrationIds', 'jntuhProof', null);
+                  }}
+                  disabled={disabled}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                  Remove
+                </button>
+              )}
+            </div>
+            {formData.registrationIds.showJntuh && (
+              <div className="registration-fields">
+                <div className="form-group">
+                  <label>JNTUH ID</label>
+                  <input type="text" value={formData.registrationIds.jntuhRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'jntuhRegId', e.target.value)} disabled={disabled} placeholder="Enter JNTUH Registration ID" />
+                </div>
+                <FileUploadField type="certificate" fileType="jntuhProof" label="📤 Upload Proof" currentUrl={formData.registrationIds.jntuhProof} />
+              </div>
+            )}
+          </div>
+
+          {/* AICTE Registration */}
+          <div className="form-group full-width">
+            <div className="registration-toggle-header">
+              <span className="registration-label">AICTE Registration ID</span>
+              {!formData.registrationIds.showAicte ? (
+                <button
+                  type="button"
+                  className="add-registration-btn"
+                  onClick={() => handleInputChange('registrationIds', 'showAicte', true)}
+                  disabled={disabled}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                  Add
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="remove-registration-btn"
+                  onClick={() => {
+                    handleInputChange('registrationIds', 'showAicte', false);
+                    handleInputChange('registrationIds', 'aicteRegId', '');
+                    handleInputChange('registrationIds', 'aicteProof', null);
+                  }}
+                  disabled={disabled}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                  Remove
+                </button>
+              )}
+            </div>
+            {formData.registrationIds.showAicte && (
+              <div className="registration-fields">
+                <div className="form-group">
+                  <label>AICTE ID</label>
+                  <input type="text" value={formData.registrationIds.aicteRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'aicteRegId', e.target.value)} disabled={disabled} placeholder="Enter AICTE Registration ID" />
+                </div>
+                <FileUploadField type="certificate" fileType="aicteProof" label="📤 Upload Proof" currentUrl={formData.registrationIds.aicteProof} />
+              </div>
+            )}
           </div>
         </FormSection>
 
@@ -1798,19 +2010,19 @@ const EmployeeDashboard = () => {
 
         {/* Wizard Navigation */}
         <div className="wizard-navigation">
-          <button 
-            className="wizard-nav-btn prev-btn" 
-            onClick={prevStep} 
+          <button
+            className="wizard-nav-btn prev-btn"
+            onClick={prevStep}
             disabled={currentStep === 1}
           >
             ← Previous
           </button>
-          
+
           <div className="wizard-step-info">
             <span>Step {currentStep} of {totalSteps}</span>
             <strong>{wizardSteps.find(s => s.step === currentStep)?.title}</strong>
           </div>
-          
+
           {currentStep < totalSteps ? (
             <button className="wizard-nav-btn next-btn" onClick={nextStep}>
               Next Step →
@@ -1830,7 +2042,7 @@ const EmployeeDashboard = () => {
             </div>
           )}
         </div>
-        
+
         {/* Validation Errors Display */}
         {formErrors.length > 0 && (
           <div className="validation-errors-panel">
@@ -1843,7 +2055,7 @@ const EmployeeDashboard = () => {
           </div>
         )}
       </main>
-      
+
       {/* File Preview Modal */}
       {viewingFile && (
         <div className="file-viewer-modal" onClick={() => setViewingFile(null)}>
@@ -1853,28 +2065,28 @@ const EmployeeDashboard = () => {
             {viewingFile.toLowerCase().includes('.pdf') ? (
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 {/* Direct iframe for PDF viewing */}
-                <iframe 
+                <iframe
                   src={viewingFile}
-                  width="100%" 
+                  width="100%"
                   style={{ flex: 1, border: 'none', borderRadius: '8px 8px 0 0', minHeight: '500px' }}
                   title="PDF Viewer"
                 />
                 {/* Action buttons */}
-                <div style={{ 
+                <div style={{
                   display: 'flex',
                   justifyContent: 'center',
                   gap: '16px',
-                  padding: '12px', 
+                  padding: '12px',
                   background: '#f8fafc',
                   borderTop: '1px solid #e2e8f0',
                   borderRadius: '0 0 8px 8px'
                 }}>
-                  <a 
-                    href={viewingFile} 
-                    target="_blank" 
+                  <a
+                    href={viewingFile}
+                    target="_blank"
                     rel="noopener noreferrer"
-                    style={{ 
-                      color: '#4f46e5', 
+                    style={{
+                      color: '#4f46e5',
                       textDecoration: 'none',
                       fontWeight: 600,
                       padding: '10px 20px',
@@ -1887,11 +2099,11 @@ const EmployeeDashboard = () => {
                   >
                     🔗 Open in New Tab
                   </a>
-                  <a 
-                    href={viewingFile} 
+                  <a
+                    href={viewingFile}
                     download
-                    style={{ 
-                      color: '#16a34a', 
+                    style={{
+                      color: '#16a34a',
                       textDecoration: 'none',
                       fontWeight: 600,
                       padding: '10px 20px',
@@ -1919,7 +2131,7 @@ const EmployeeDashboard = () => {
               <h2>📋 Review Your Profile Before Submitting</h2>
               <button className="close-preview-btn" onClick={closePreview}>✕</button>
             </div>
-            
+
             <div className="preview-content">
               {/* Basic Info Summary */}
               <div className="preview-section">
@@ -1931,7 +2143,7 @@ const EmployeeDashboard = () => {
                   <div><strong>Blood Group:</strong> {formData.identityInfo.bloodGroup}</div>
                 </div>
               </div>
-              
+
               {/* Contact Summary */}
               <div className="preview-section">
                 <h3>📞 Contact Details</h3>
@@ -1941,7 +2153,7 @@ const EmployeeDashboard = () => {
                   <div><strong>Emergency:</strong> {formData.contactInfo.emergencyContact}</div>
                 </div>
               </div>
-              
+
               {/* Professional Summary */}
               <div className="preview-section">
                 <h3>💼 Professional Details</h3>
@@ -1951,7 +2163,7 @@ const EmployeeDashboard = () => {
                   <div><strong>DOJ:</strong> {formData.professionalInfo.doj}</div>
                 </div>
               </div>
-              
+
               {/* Documents Summary */}
               <div className="preview-section">
                 <h3>📄 Uploaded Documents</h3>
@@ -1974,13 +2186,13 @@ const EmployeeDashboard = () => {
                 </div>
               </div>
             </div>
-            
+
             <div className="preview-actions">
               <button className="preview-cancel-btn" onClick={closePreview}>
                 ← Go Back to Edit
               </button>
-              <button 
-                className="preview-submit-btn" 
+              <button
+                className="preview-submit-btn"
                 onClick={() => { closePreview(); handleSubmitForVerification(); }}
                 disabled={saving}
               >

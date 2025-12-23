@@ -95,17 +95,28 @@ const employeeProfileSchema = new mongoose.Schema({
     schoolName: { type: String, trim: true, default: '' },
     board: { type: String, trim: true, default: '' },
     yearOfPassing: { type: String, trim: true, default: '' },
-    percentage: { type: String, trim: true, default: '' },
+    gradingType: { type: String, enum: ['', 'Percentage', 'CGPA'], default: '' },
+    maxPercentage: { type: Number },
+    obtainedPercentage: { type: Number },
+    maxCgpa: { type: Number },
+    obtainedCgpa: { type: Number },
+    hallTicketNo: { type: String, trim: true, default: '' },
     subjects: { type: String, trim: true, default: '' }
   },
 
   // ===== SECTION 9: EDUCATION - INTERMEDIATE =====
   educationIntermediate: {
+    educationType: { type: String, trim: true, default: '' },
     collegeName: { type: String, trim: true, default: '' },
     board: { type: String, trim: true, default: '' },
     stream: { type: String, trim: true, default: '' },
     yearOfPassing: { type: String, trim: true, default: '' },
-    percentage: { type: String, trim: true, default: '' }
+    gradingType: { type: String, enum: ['', 'Percentage', 'CGPA'], default: '' },
+    maxPercentage: { type: Number },
+    obtainedPercentage: { type: Number },
+    maxCgpa: { type: Number },
+    obtainedCgpa: { type: Number },
+    hallTicketNo: { type: String, trim: true, default: '' }
   },
 
   // ===== SECTION 10: EDUCATION - UG (Array for multiple qualifications) =====
@@ -115,7 +126,12 @@ const employeeProfileSchema = new mongoose.Schema({
     degree: { type: String, trim: true, default: '' },
     specialization: { type: String, trim: true, default: '' },
     yearOfPassing: { type: String, trim: true, default: '' },
-    percentage: { type: String, trim: true, default: '' },
+    gradingType: { type: String, enum: ['', 'Percentage', 'CGPA'], default: '' },
+    maxPercentage: { type: Number },
+    obtainedPercentage: { type: Number },
+    maxCgpa: { type: Number },
+    obtainedCgpa: { type: Number },
+    hallTicketNo: { type: String, trim: true, default: '' },
     degreeCertificate: { type: String, default: '' },
     consolidatedMarks: { type: String, default: '' }
   }],
@@ -127,7 +143,12 @@ const employeeProfileSchema = new mongoose.Schema({
     degree: { type: String, trim: true, default: '' },
     specialization: { type: String, trim: true, default: '' },
     yearOfPassing: { type: String, trim: true, default: '' },
-    percentage: { type: String, trim: true, default: '' },
+    gradingType: { type: String, enum: ['', 'Percentage', 'CGPA'], default: '' },
+    maxPercentage: { type: Number },
+    obtainedPercentage: { type: Number },
+    maxCgpa: { type: Number },
+    obtainedCgpa: { type: Number },
+    hallTicketNo: { type: String, trim: true, default: '' },
     degreeCertificate: { type: String, default: '' },
     consolidatedMarks: { type: String, default: '' }
   }],
@@ -192,8 +213,12 @@ const employeeProfileSchema = new mongoose.Schema({
 
   // ===== SECTION 17: REGISTRATION IDs =====
   registrationIds: {
+    showJntuh: { type: Boolean, default: false },
     jntuhRegId: { type: String, trim: true, default: '' },
-    aicteRegId: { type: String, trim: true, default: '' }
+    jntuhProof: { type: String, default: '' },
+    showAicte: { type: Boolean, default: false },
+    aicteRegId: { type: String, trim: true, default: '' },
+    aicteProof: { type: String, default: '' }
   },
 
   // ===== SECTION 18: NOMINEE & DEPENDENTS =====
