@@ -24,6 +24,34 @@ const FormSection = ({ id, title, icon, children, expandedSections, toggleSectio
   );
 };
 
+const FileUploadFieldComponent = ({ id, label, currentUrl, onUpload, onView, isUploading, disabled }) => (
+  <div className="form-group">
+    <label>{label}</label>
+    <div className="file-upload-container">
+      <input
+        type="file"
+        id={id}
+        accept="image/*,.pdf"
+        onChange={(e) => onUpload(e.target.files[0])}
+        disabled={disabled}
+        style={{ display: 'none' }}
+      />
+      <label htmlFor={id} className={`file-upload-btn ${currentUrl ? 'has-file' : ''}`}>
+        {isUploading ? '⏳ Uploading...' : currentUrl ? '✅ Re-upload' : '📤 Upload'}
+      </label>
+      {currentUrl && (
+        <button
+          type="button"
+          onClick={() => onView(currentUrl)}
+          className="view-file-btn"
+        >
+          👁️ View
+        </button>
+      )}
+    </div>
+  </div>
+);
+
 const EmployeeDashboard = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -64,33 +92,17 @@ const EmployeeDashboard = () => {
 
 
 
-  // File Upload Component
+  // File Upload Component Wrapper
   const FileUploadField = ({ type, fileType, label, currentUrl }) => (
-    <div className="form-group">
-      <label>{label}</label>
-      <div className="file-upload-container">
-        <input
-          type="file"
-          id={`${type}_${fileType}`}
-          accept="image/*,.pdf"
-          onChange={(e) => handleFileUpload(type, fileType, e.target.files[0])}
-          disabled={!isEditable() || uploading[`${type}_${fileType}`]}
-          style={{ display: 'none' }}
-        />
-        <label htmlFor={`${type}_${fileType}`} className={`file-upload-btn ${currentUrl ? 'has-file' : ''}`}>
-          {uploading[`${type}_${fileType}`] ? '⏳ Uploading...' : currentUrl ? '✅ Re-upload' : '📤 Upload'}
-        </label>
-        {currentUrl && (
-          <button
-            type="button"
-            onClick={() => setViewingFile(currentUrl)}
-            className="view-file-btn"
-          >
-            👁️ View
-          </button>
-        )}
-      </div>
-    </div>
+    <FileUploadFieldComponent
+      id={`${type}_${fileType}`}
+      label={label}
+      currentUrl={currentUrl}
+      onUpload={(file) => handleFileUpload(type, fileType, file)}
+      onView={setViewingFile}
+      isUploading={uploading[`${type}_${fileType}`]}
+      disabled={!isEditable() || uploading[`${type}_${fileType}`]}
+    />
   );
 
   // Collapsible sections state
@@ -100,18 +112,24 @@ const EmployeeDashboard = () => {
     identityInfo: false,
     contactInfo: true,
     addressInfo: false,
-    professionalInfo: true,
-    salaryInfo: false,
     educationMatriculation: false,
     educationIntermediate: false,
     educationUG: false,
     educationPG: false,
     educationPhD: false,
     certifications: false,
-    academicOutput: false,
+    professionalInfo: false,
+    salaryInfo: false,
+    professionalExperience: false,
+    journalArticles: false,
+    patents: false,
+    books: false,
+    grants: false,
+    consultancy: false,
+    moocsCertifications: false,
+    participations: false,
     statutoryInfo: false,
     bankInfo: false,
-    registrationIds: false,
     nomineeInfo: false
   });
 
@@ -119,9 +137,10 @@ const EmployeeDashboard = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const wizardSteps = [
     { step: 1, title: 'Personal Info', icon: '👤', sections: ['basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo'] },
-    { step: 2, title: 'Professional', icon: '💼', sections: ['professionalInfo', 'salaryInfo'] },
-    { step: 3, title: 'Education & Certifications', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'certifications', 'academicOutput', 'registrationIds'] },
-    { step: 4, title: 'Bank & Nominee', icon: '🏦', sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
+    { step: 2, title: 'Education', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'certifications'] },
+    { step: 3, title: 'Professional & Experience', icon: '💼', sections: ['professionalInfo', 'salaryInfo', 'professionalExperience'] },
+    { step: 4, title: 'R&D Contributions', icon: '🔬', sections: ['journalArticles', 'patents', 'books', 'grants', 'consultancy', 'moocsCertifications', 'participations'] },
+    { step: 5, title: 'Bank & Nominee', icon: '🏦', sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
   ];
   const totalSteps = wizardSteps.length;
 
@@ -211,7 +230,40 @@ const EmployeeDashboard = () => {
       additionalCourses: [{ name: '', certificate: null }],
       highestQualification: ''
     },
-    academicOutput: {
+    // Professional Experience
+    professionalExperience: [{
+      organizationName: '', designation: '', fromDate: '', toDate: '', totalYears: '',
+      experienceType: '', responsibilities: '', experienceCertificate: null
+    }],
+    // R&D Sections
+    journalArticles: [{
+      typeOfPublication: '', articleType: '', journalName: '', indexing: '', publicationYear: '',
+      issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '',
+      articleLink: '', proofOfPublication: null, additionalInfo: ''
+    }],
+    patents: [{
+      patentTitle: '', patentType: '', countryName: '', applicationNumber: '', filingDate: '',
+      publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null
+    }],
+    books: [{
+      bookTitle: '', authorRole: '', publisherName: '', isbnNumber: '', publicationYear: '',
+      bookLink: '', proofDocument: null
+    }],
+    grants: [{
+      projectTitle: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '',
+      projectDurationTo: '', role: '', projectStatus: '', proofDocument: null
+    }],
+    consultancy: [{
+      projectTitle: '', organizationName: '', consultancyAmount: '', durationFrom: '',
+      durationTo: '', proofDocument: null
+    }],
+    moocsCertifications: [{
+      courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null
+    }],
+    participations: [{
+      eventType: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null
+    }],
+    academicOutput: { // Keeping for legacy safety
       noOfPublications: '', publicationDetails: '', noOfBooksPublished: '', bookDetails: '',
       noOfPatents: '', patentDetails: '', noOfUGProjectsGuided: '', noOfPGProjectsGuided: '', noOfPhDScholars: ''
     },
@@ -287,6 +339,16 @@ const EmployeeDashboard = () => {
       const ugTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null };
       const pgTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null };
       const phdTemplate = { university: '', topic: '', yearOfCompletion: '', guideName: '', phdCertificate: null, thesis: null };
+      
+      // Templates for new sections
+      const expTemplate = { organizationName: '', designation: '', fromDate: '', toDate: '', totalYears: '', experienceType: '', responsibilities: '', experienceCertificate: null };
+      const journalTemplate = { typeOfPublication: '', articleType: '', journalName: '', indexing: '', publicationYear: '', issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '', articleLink: '', proofOfPublication: null, additionalInfo: '' };
+      const patentTemplate = { patentTitle: '', patentType: '', countryName: '', applicationNumber: '', filingDate: '', publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null };
+      const bookTemplate = { bookTitle: '', authorRole: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null };
+      const grantTemplate = { projectTitle: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '', projectDurationTo: '', role: '', projectStatus: '', proofDocument: null };
+      const consultancyTemplate = { projectTitle: '', organizationName: '', consultancyAmount: '', durationFrom: '', durationTo: '', proofDocument: null };
+      const moocsTemplate = { courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null };
+      const participationTemplate = { eventType: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null };
 
       setFormData(prev => ({
         ...prev,
@@ -303,6 +365,17 @@ const EmployeeDashboard = () => {
         educationPG: ensureArray(data.educationPG, pgTemplate),
         educationPhD: ensureArray(data.educationPhD, phdTemplate),
         certifications: ensureCertifications(data.certifications, prev.certifications),
+        
+        // New Sections
+        professionalExperience: ensureArray(data.professionalExperience, expTemplate).map(item => formatDates(item)),
+        journalArticles: ensureArray(data.journalArticles, journalTemplate),
+        patents: ensureArray(data.patents, patentTemplate).map(item => formatDates(item)),
+        books: ensureArray(data.books, bookTemplate),
+        grants: ensureArray(data.grants, grantTemplate).map(item => formatDates(item)),
+        consultancy: ensureArray(data.consultancy, consultancyTemplate).map(item => formatDates(item)),
+        moocsCertifications: ensureArray(data.moocsCertifications, moocsTemplate).map(item => formatDates(item)),
+        participations: ensureArray(data.participations, participationTemplate).map(item => formatDates(item)),
+
         academicOutput: { ...prev.academicOutput, ...data.academicOutput },
         statutoryInfo: { ...prev.statutoryInfo, ...data.statutoryInfo },
         bankInfo: { ...prev.bankInfo, ...data.bankInfo },
@@ -319,7 +392,11 @@ const EmployeeDashboard = () => {
 
   const formatDates = (obj) => {
     const result = { ...obj };
-    const dateFields = ['dateOfBirth', 'weddingDate', 'passportExpiry', 'doj', 'physicalDoj'];
+    const dateFields = [
+      'dateOfBirth', 'weddingDate', 'passportExpiry', 'doj', 'physicalDoj', 
+      'fromDate', 'toDate', 'filingDate', 'publicationDate', 'projectDurationFrom', 
+      'projectDurationTo', 'durationFrom', 'durationTo', 'completionDate', 'eventDate'
+    ];
     dateFields.forEach(field => {
       if (result[field]) {
         result[field] = new Date(result[field]).toISOString().split('T')[0];
@@ -456,6 +533,46 @@ const EmployeeDashboard = () => {
     }));
   };
 
+  // Generic Handler for Dynamic Sections (Experience, R&D)
+  const handleDynamicInputChange = (section, index, field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [section]: prev[section].map((item, i) =>
+        i === index ? { ...item, [field]: value } : item
+      )
+    }));
+  };
+
+  // Add generic dynamic entry
+  const addDynamicEntry = (section) => {
+    const templates = {
+      professionalExperience: { organizationName: '', designation: '', fromDate: '', toDate: '', totalYears: '', experienceType: '', responsibilities: '', experienceCertificate: null },
+      journalArticles: { typeOfPublication: '', articleType: '', journalName: '', indexing: '', publicationYear: '', issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '', articleLink: '', proofOfPublication: null, additionalInfo: '' },
+      patents: { patentTitle: '', patentType: '', countryName: '', applicationNumber: '', filingDate: '', publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null },
+      books: { bookTitle: '', authorRole: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null },
+      grants: { projectTitle: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '', projectDurationTo: '', role: '', projectStatus: '', proofDocument: null },
+      consultancy: { projectTitle: '', organizationName: '', consultancyAmount: '', durationFrom: '', durationTo: '', proofDocument: null },
+      moocsCertifications: { courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null },
+      participations: { eventType: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null }
+    };
+    
+    if (templates[section]) {
+      setFormData(prev => ({
+        ...prev,
+        [section]: [...prev[section], templates[section]]
+      }));
+    }
+  };
+
+  // Remove generic dynamic entry
+  const removeDynamicEntry = (section, index) => {
+    if (formData[section].length <= 1) return;
+    setFormData(prev => ({
+      ...prev,
+      [section]: prev[section].filter((_, i) => i !== index)
+    }));
+  };
+
   // File upload handlers
   const handleFileUpload = async (type, fileType, file) => {
     if (!file) return;
@@ -556,6 +673,70 @@ const EmployeeDashboard = () => {
           setFormData(prev => ({
             ...prev,
             certifications: { ...prev.certifications, gateCertificate: fileUrl }
+          }));
+        } else if (fileType.startsWith('experienceCertificate_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            professionalExperience: prev.professionalExperience.map((item, i) =>
+              i === index ? { ...item, experienceCertificate: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('journalProof_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            journalArticles: prev.journalArticles.map((item, i) =>
+              i === index ? { ...item, proofOfPublication: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('patentProof_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            patents: prev.patents.map((item, i) =>
+              i === index ? { ...item, proofDocument: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('bookProof_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            books: prev.books.map((item, i) =>
+              i === index ? { ...item, proofDocument: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('grantProof_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            grants: prev.grants.map((item, i) =>
+              i === index ? { ...item, proofDocument: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('consultancyProof_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            consultancy: prev.consultancy.map((item, i) =>
+              i === index ? { ...item, proofDocument: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('moocsCertificate_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            moocsCertifications: prev.moocsCertifications.map((item, i) =>
+              i === index ? { ...item, certificate: fileUrl } : item
+            )
+          }));
+        } else if (fileType.startsWith('participationCertificate_')) {
+          const index = parseInt(fileType.split('_')[1]);
+          setFormData(prev => ({
+            ...prev,
+            participations: prev.participations.map((item, i) =>
+              i === index ? { ...item, certificate: fileUrl } : item
+            )
           }));
         }
       } else if (type === 'profile') {
@@ -1296,6 +1477,66 @@ const EmployeeDashboard = () => {
           </div>
         </FormSection>
 
+        {/* Section 7.1: Professional Experience (New) */}
+        <FormSection id="professionalExperience" title="Professional Experience" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalExperience')}>
+          {formData.professionalExperience.map((exp, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Experience {index + 1}</span>
+                {formData.professionalExperience.length > 1 && (
+                  <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('professionalExperience', index)} disabled={disabled}>
+                    ✕ Remove
+                  </button>
+                )}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group">
+                  <label>Organization Name</label>
+                  <input type="text" value={exp.organizationName || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'organizationName', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Designation</label>
+                  <input type="text" value={exp.designation || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'designation', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>From Date</label>
+                  <input type="date" value={exp.fromDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'fromDate', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>To Date</label>
+                  <input type="date" value={exp.toDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'toDate', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Total Years</label>
+                  <input type="number" value={exp.totalYears || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'totalYears', e.target.value)} disabled={disabled} step="0.1" />
+                </div>
+                <div className="form-group">
+                  <label>Experience Type</label>
+                  <select value={exp.experienceType || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'experienceType', e.target.value)} disabled={disabled}>
+                    <option value="">Select Type</option>
+                    <option value="Industry">Industry</option>
+                    <option value="Teaching">Teaching</option>
+                    <option value="Research">Research</option>
+                  </select>
+                </div>
+                <div className="form-group full-width">
+                  <label>Responsibilities</label>
+                  <textarea value={exp.responsibilities || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'responsibilities', e.target.value)} disabled={disabled} rows="2" />
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`experienceCertificate_${index}`} label="📄 Experience Certificate" currentUrl={exp.experienceCertificate} />
+              </div>
+            </div>
+          ))}
+          
+          {isEditable() && (
+            <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('professionalExperience')}>
+              ➕ Add Another Experience
+            </button>
+          )}
+        </FormSection>
+
         {/* Section 8: Education - Matriculation */}
         <FormSection id="educationMatriculation" title="Education - Matriculation (10th)" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationMatriculation')}>
           <div className="form-group">
@@ -1810,32 +2051,365 @@ const EmployeeDashboard = () => {
           </div>
         </FormSection>
 
-        {/* Section 14: Academic Output */}
-        <FormSection id="academicOutput" title="Academic Output" icon="📊" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('academicOutput')}>
-          <div className="form-group">
-            <label>No. of Publications</label>
-            <input type="number" value={formData.academicOutput.noOfPublications || ''} onChange={(e) => handleInputChange('academicOutput', 'noOfPublications', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group">
-            <label>No. of Books Published</label>
-            <input type="number" value={formData.academicOutput.noOfBooksPublished || ''} onChange={(e) => handleInputChange('academicOutput', 'noOfBooksPublished', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group">
-            <label>No. of Patents</label>
-            <input type="number" value={formData.academicOutput.noOfPatents || ''} onChange={(e) => handleInputChange('academicOutput', 'noOfPatents', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group">
-            <label>UG Projects Guided</label>
-            <input type="number" value={formData.academicOutput.noOfUGProjectsGuided || ''} onChange={(e) => handleInputChange('academicOutput', 'noOfUGProjectsGuided', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group">
-            <label>PG Projects Guided</label>
-            <input type="number" value={formData.academicOutput.noOfPGProjectsGuided || ''} onChange={(e) => handleInputChange('academicOutput', 'noOfPGProjectsGuided', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group">
-            <label>PhD Scholars</label>
-            <input type="number" value={formData.academicOutput.noOfPhDScholars || ''} onChange={(e) => handleInputChange('academicOutput', 'noOfPhDScholars', e.target.value)} disabled={disabled} min="0" />
-          </div>
+        {/* Step 4: R&D Contributions Section */}
+        
+        {/* 1. Journal Articles */}
+        <FormSection id="journalArticles" title="Journal Articles" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
+          {formData.journalArticles.map((item, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Journal Article {index + 1}</span>
+                {formData.journalArticles.length > 1 && (
+                  <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={disabled}>✕ Remove</button>
+                )}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group">
+                  <label>Type of Publication</label>
+                  <select value={item.typeOfPublication || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'typeOfPublication', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Journal Article">Journal Article</option>
+                    <option value="Conference Proceeding">Conference Proceeding</option>
+                    <option value="Book Chapter">Book Chapter</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Article Type</label>
+                  <select value={item.articleType || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleType', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="National">National</option>
+                    <option value="International">International</option>
+                  </select>
+                </div>
+                <div className="form-group full-width">
+                  <label>Journal Name</label>
+                  <input type="text" value={item.journalName || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'journalName', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Indexing</label>
+                  <select value={item.indexing || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'indexing', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="SCI">SCI</option>
+                    <option value="SCIE">SCIE</option>
+                    <option value="ESCI">ESCI</option>
+                    <option value="WOS">WOS</option>
+                    <option value="Scopus">Scopus</option>
+                    <option value="Peer Reviewed">Peer Reviewed</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Publication Year</label>
+                  <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'publicationYear', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>ISSN No.</label>
+                  <input type="text" value={item.issnNo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issnNo', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Volume Number</label>
+                  <input type="text" value={item.volumeNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'volumeNumber', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Issue Number</label>
+                  <input type="text" value={item.issueNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issueNumber', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Pages From</label>
+                  <input type="number" value={item.pagesFrom || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesFrom', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Pages To</label>
+                  <input type="number" value={item.pagesTo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesTo', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group full-width">
+                  <label>Article Link</label>
+                  <input type="text" value={item.articleLink || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleLink', e.target.value)} disabled={disabled} />
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`journalProof_${index}`} label="📄 Proof of Publication (1MB Limit)" currentUrl={item.proofOfPublication} />
+              </div>
+            </div>
+          ))}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Journal Article</button>}
+        </FormSection>
+
+        {/* 2. Patents */}
+        <FormSection id="patents" title="Patents" icon="💡" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('patents')}>
+          {formData.patents.map((item, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Patent {index + 1}</span>
+                {formData.patents.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={disabled}>✕ Remove</button>)}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group full-width">
+                  <label>Title of Patent</label>
+                  <input type="text" value={item.patentTitle || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentTitle', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Patent Type</label>
+                  <select value={item.patentType || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentType', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="National">National</option>
+                    <option value="International">International</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Country Name</label>
+                  <input type="text" value={item.countryName || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'countryName', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>App. Number</label>
+                  <input type="text" value={item.applicationNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'applicationNumber', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Filing Date</label>
+                  <input type="date" value={item.filingDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'filingDate', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Publication Date</label>
+                  <input type="date" value={item.publicationDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publicationDate', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Journal Number</label>
+                  <input type="text" value={item.publishedJournalNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publishedJournalNumber', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group full-width">
+                  <label>Patent Web Link</label>
+                  <input type="text" value={item.patentWebLink || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentWebLink', e.target.value)} disabled={disabled} />
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`patentProof_${index}`} label="📄 Patent Document" currentUrl={item.proofDocument} />
+              </div>
+            </div>
+          ))}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('patents')}>➕ Add Patent</button>}
+        </FormSection>
+
+        {/* 3. Books */}
+        <FormSection id="books" title="Books" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('books')}>
+          {formData.books.map((item, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Book {index + 1}</span>
+                {formData.books.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={disabled}>✕ Remove</button>)}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group full-width">
+                  <label>Book Title</label>
+                  <input type="text" value={item.bookTitle || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookTitle', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Author Role</label>
+                  <select value={item.authorRole || ''} onChange={(e) => handleDynamicInputChange('books', index, 'authorRole', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Author">Author</option>
+                    <option value="Co-Author">Co-Author</option>
+                    <option value="Editor">Editor</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Publisher</label>
+                  <input type="text" value={item.publisherName || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publisherName', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>ISBN Number</label>
+                  <input type="text" value={item.isbnNumber || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isbnNumber', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Publication Year</label>
+                  <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publicationYear', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group full-width">
+                  <label>Book Link</label>
+                  <input type="text" value={item.bookLink || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookLink', e.target.value)} disabled={disabled} />
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`bookProof_${index}`} label="📄 Book Proof" currentUrl={item.proofDocument} />
+              </div>
+            </div>
+          ))}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('books')}>➕ Add Book</button>}
+        </FormSection>
+
+        {/* 4. Grants */}
+        <FormSection id="grants" title="Grants & Funded Projects" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('grants')}>
+          {formData.grants.map((item, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Project {index + 1}</span>
+                {formData.grants.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={disabled}>✕ Remove</button>)}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group full-width">
+                  <label>Project Title</label>
+                  <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectTitle', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Funding Agency</label>
+                  <input type="text" value={item.fundingAgency || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'fundingAgency', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Amount (₹)</label>
+                  <input type="number" value={item.sanctionedAmount || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'sanctionedAmount', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Start Date</label>
+                  <input type="date" value={item.projectDurationFrom || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationFrom', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>End Date</label>
+                  <input type="date" value={item.projectDurationTo || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationTo', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Role</label>
+                  <select value={item.role || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'role', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Principal Investigator">Principal Investigator</option>
+                    <option value="Co-Investigator">Co-Investigator</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Status</label>
+                  <select value={item.projectStatus || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectStatus', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Completed">Completed</option>
+                  </select>
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`grantProof_${index}`} label="📄 Grant Letter" currentUrl={item.proofDocument} />
+              </div>
+            </div>
+          ))}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('grants')}>➕ Add Grant</button>}
+        </FormSection>
+
+        {/* 5. Consultancy */}
+        <FormSection id="consultancy" title="Consultancy" icon="🤝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('consultancy')}>
+          {formData.consultancy.map((item, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Consultancy {index + 1}</span>
+                {formData.consultancy.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={disabled}>✕ Remove</button>)}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group full-width">
+                  <label>Project Title</label>
+                  <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'projectTitle', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Organization Name</label>
+                  <input type="text" value={item.organizationName || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'organizationName', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Amount (₹)</label>
+                  <input type="number" value={item.consultancyAmount || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'consultancyAmount', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>From Date</label>
+                  <input type="date" value={item.durationFrom || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationFrom', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>To Date</label>
+                  <input type="date" value={item.durationTo || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationTo', e.target.value)} disabled={disabled} />
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`consultancyProof_${index}`} label="📄 Proof Document" currentUrl={item.proofDocument} />
+              </div>
+            </div>
+          ))}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('consultancy')}>➕ Add Consultancy</button>}
+        </FormSection>
+
+        {/* 6. MOOCs/Certifications */}
+        <FormSection id="moocsCertifications" title="MOOCs & Certifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('moocsCertifications')}>
+          {formData.moocsCertifications.map((item, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Certification {index + 1}</span>
+                {formData.moocsCertifications.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={disabled}>✕ Remove</button>)}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group full-width">
+                  <label>Course Name</label>
+                  <input type="text" value={item.courseName || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'courseName', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Platform (NPTEL/Coursera)</label>
+                  <input type="text" value={item.platform || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'platform', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Completion Date</label>
+                  <input type="date" value={item.completionDate || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'completionDate', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Certificate Link</label>
+                  <input type="text" value={item.certificateLink || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'certificateLink', e.target.value)} disabled={disabled} />
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`moocsCertificate_${index}`} label="📄 Certificate" currentUrl={item.certificate} />
+              </div>
+            </div>
+          ))}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('moocsCertifications')}>➕ Add Certification</button>}
+        </FormSection>
+
+        {/* 7. Participations */}
+        <FormSection id="participations" title="Participations (Conferences/FDPs)" icon="🎤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('participations')}>
+          {formData.participations.map((item, index) => (
+            <div key={index} className="dynamic-entry">
+              <div className="entry-header">
+                <span className="entry-title">Event {index + 1}</span>
+                {formData.participations.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={disabled}>✕ Remove</button>)}
+              </div>
+              <div className="entry-fields">
+                <div className="form-group">
+                  <label>Event Type</label>
+                  <select value={item.eventType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventType', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Conference">Conference</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="FDP">FDP</option>
+                    <option value="Seminar">Seminar</option>
+                    <option value="Webinar">Webinar</option>
+                  </select>
+                </div>
+                <div className="form-group full-width">
+                  <label>Event Title</label>
+                  <input type="text" value={item.eventTitle || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventTitle', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Organizer</label>
+                  <input type="text" value={item.organizerName || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'organizerName', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Date</label>
+                  <input type="date" value={item.eventDate || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventDate', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Role</label>
+                  <select value={item.roleInEvent || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'roleInEvent', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="participant">Participant</option>
+                    <option value="presenter">Presenter</option>
+                    <option value="organizer">Organizer</option>
+                  </select>
+                </div>
+              </div>
+              <div className="upload-grid inline-uploads">
+                <FileUploadField type="certificate" fileType={`participationCertificate_${index}`} label="📄 Participation Certificate" currentUrl={item.certificate} />
+              </div>
+            </div>
+          ))}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('participations')}>➕ Add Participation</button>}
         </FormSection>
 
         {/* Section 15: Statutory Info */}

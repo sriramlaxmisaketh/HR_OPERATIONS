@@ -108,7 +108,17 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
       /^nptel_\d+$/,
       /^addCourse_\d+$/,
       /^netSetCert$/,
-      /^gateCert$/
+      /^gateCert$/,
+      /^experienceCertificate_\d+$/,
+      /^journalProof_\d+$/,
+      /^patentProof_\d+$/,
+      /^bookProof_\d+$/,
+      /^grantProof_\d+$/,
+      /^consultancyProof_\d+$/,
+      /^moocsCertificate_\d+$/,
+      /^participationCertificate_\d+$/,
+      /^jntuhProof$/,
+      /^aicteProof$/
     ];
     
     const isValidType = simpleTypes.includes(certificateType) || 
@@ -205,6 +215,78 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
       if (!profile.certifications) profile.certifications = {};
       profile.certifications.gateCertificate = fileUrl;
       profile.markModified('certifications');
+    } else if (certificateType.startsWith('experienceCertificate_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.professionalExperience) profile.professionalExperience = [];
+      while (profile.professionalExperience.length <= index) {
+        profile.professionalExperience.push({});
+      }
+      profile.professionalExperience[index].experienceCertificate = fileUrl;
+      profile.markModified('professionalExperience');
+    } else if (certificateType.startsWith('journalProof_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.journalArticles) profile.journalArticles = [];
+      while (profile.journalArticles.length <= index) {
+        profile.journalArticles.push({});
+      }
+      profile.journalArticles[index].proofOfPublication = fileUrl;
+      profile.markModified('journalArticles');
+    } else if (certificateType.startsWith('patentProof_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.patents) profile.patents = [];
+      while (profile.patents.length <= index) {
+        profile.patents.push({});
+      }
+      profile.patents[index].proofDocument = fileUrl;
+      profile.markModified('patents');
+    } else if (certificateType.startsWith('bookProof_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.books) profile.books = [];
+      while (profile.books.length <= index) {
+        profile.books.push({});
+      }
+      profile.books[index].proofDocument = fileUrl;
+      profile.markModified('books');
+    } else if (certificateType.startsWith('grantProof_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.grants) profile.grants = [];
+      while (profile.grants.length <= index) {
+        profile.grants.push({});
+      }
+      profile.grants[index].proofDocument = fileUrl;
+      profile.markModified('grants');
+    } else if (certificateType.startsWith('consultancyProof_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.consultancy) profile.consultancy = [];
+      while (profile.consultancy.length <= index) {
+        profile.consultancy.push({});
+      }
+      profile.consultancy[index].proofDocument = fileUrl;
+      profile.markModified('consultancy');
+    } else if (certificateType.startsWith('moocsCertificate_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.moocsCertifications) profile.moocsCertifications = [];
+      while (profile.moocsCertifications.length <= index) {
+        profile.moocsCertifications.push({});
+      }
+      profile.moocsCertifications[index].certificate = fileUrl;
+      profile.markModified('moocsCertifications');
+    } else if (certificateType.startsWith('participationCertificate_')) {
+      const index = parseInt(certificateType.split('_')[1]);
+      if (!profile.participations) profile.participations = [];
+      while (profile.participations.length <= index) {
+        profile.participations.push({});
+      }
+      profile.participations[index].certificate = fileUrl;
+      profile.markModified('participations');
+    } else if (certificateType === 'jntuhProof') {
+      if (!profile.registrationIds) profile.registrationIds = {};
+      profile.registrationIds.jntuhProof = fileUrl;
+      profile.markModified('registrationIds');
+    } else if (certificateType === 'aicteProof') {
+      if (!profile.registrationIds) profile.registrationIds = {};
+      profile.registrationIds.aicteProof = fileUrl;
+      profile.markModified('registrationIds');
     } else {
       // Simple certificate types (matriculation, intermediate, etc.)
       profile.certificates[certificateType] = {

@@ -90,6 +90,18 @@ const employeeProfileSchema = new mongoose.Schema({
     accommodationDetails: { type: String, trim: true, default: '' }
   },
 
+  // ===== SECTION 7.1: PROFESSIONAL EXPERIENCE (New) =====
+  professionalExperience: [{
+    organizationName: { type: String, trim: true, default: '' },
+    designation: { type: String, trim: true, default: '' },
+    fromDate: { type: Date },
+    toDate: { type: Date },
+    totalYears: { type: Number, default: 0 },
+    experienceType: { type: String, enum: ['Industry', 'Teaching', 'Research', ''], default: '' },
+    responsibilities: { type: String, trim: true, default: '' },
+    experienceCertificate: { type: String, default: '' }
+  }],
+
   // ===== SECTION 8: EDUCATION - MATRICULATION =====
   educationMatriculation: {
     schoolName: { type: String, trim: true, default: '' },
@@ -183,7 +195,93 @@ const employeeProfileSchema = new mongoose.Schema({
   },
 
 
-  // ===== SECTION 14: ACADEMIC OUTPUT =====
+  // ===== SECTION 14: R&D CONTRIBUTIONS (New) =====
+  
+  // 1. Journal Articles
+  journalArticles: [{
+    typeOfPublication: { type: String, enum: ['Journal Article', 'Conference Proceeding', 'Book Chapter', ''], default: '' },
+    articleType: { type: String, enum: ['National', 'International', ''], default: '' },
+    journalName: { type: String, trim: true, default: '' },
+    indexing: { type: String, enum: ['SCI', 'SCIE', 'ESCI', 'WOS', 'Scopus', 'Peer Reviewed', 'Other', ''], default: '' },
+    publicationYear: { type: String, trim: true, default: '' },
+    issnNo: { type: String, trim: true, default: '' },
+    volumeNumber: { type: String, trim: true, default: '' },
+    issueNumber: { type: String, trim: true, default: '' },
+    pagesFrom: { type: Number },
+    pagesTo: { type: Number },
+    articleLink: { type: String, trim: true, default: '' },
+    proofOfPublication: { type: String, default: '' },
+    additionalInfo: { type: String, trim: true, default: '' }
+  }],
+
+  // 2. Patents
+  patents: [{
+    patentTitle: { type: String, trim: true, default: '' },
+    patentType: { type: String, enum: ['National', 'International', ''], default: '' },
+    countryName: { type: String, trim: true, default: '' },
+    applicationNumber: { type: String, trim: true, default: '' },
+    filingDate: { type: Date },
+    publicationDate: { type: Date },
+    publishedJournalNumber: { type: String, trim: true, default: '' },
+    patentWebLink: { type: String, trim: true, default: '' },
+    additionalInfo: { type: String, trim: true, default: '' },
+    proofDocument: { type: String, default: '' }
+  }],
+
+  // 3. Books
+  books: [{
+    bookTitle: { type: String, trim: true, default: '' },
+    authorRole: { type: String, enum: ['Author', 'Co-Author', 'Editor', ''], default: '' },
+    publisherName: { type: String, trim: true, default: '' },
+    isbnNumber: { type: String, trim: true, default: '' },
+    publicationYear: { type: String, trim: true, default: '' },
+    bookLink: { type: String, trim: true, default: '' },
+    proofDocument: { type: String, default: '' }
+  }],
+
+  // 4. Grants & Funded Projects
+  grants: [{
+    projectTitle: { type: String, trim: true, default: '' },
+    fundingAgency: { type: String, trim: true, default: '' },
+    sanctionedAmount: { type: Number, default: 0 },
+    projectDurationFrom: { type: Date },
+    projectDurationTo: { type: Date },
+    role: { type: String, enum: ['Principal Investigator', 'Co-Investigator', ''], default: '' },
+    projectStatus: { type: String, enum: ['Ongoing', 'Completed', ''], default: '' },
+    proofDocument: { type: String, default: '' }
+  }],
+
+  // 5. Consultancy
+  consultancy: [{
+    projectTitle: { type: String, trim: true, default: '' },
+    organizationName: { type: String, trim: true, default: '' },
+    consultancyAmount: { type: Number, default: 0 },
+    durationFrom: { type: Date },
+    durationTo: { type: Date },
+    proofDocument: { type: String, default: '' }
+  }],
+
+  // 6. MOOCs/Certifications
+  moocsCertifications: [{
+    courseName: { type: String, trim: true, default: '' },
+    platform: { type: String, trim: true, default: '' },
+    completionDate: { type: Date },
+    certificateLink: { type: String, trim: true, default: '' },
+    certificate: { type: String, default: '' }
+  }],
+
+  // 7. Participations (Conferences, Workshops, FDPs)
+  participations: [{
+    eventType: { type: String, enum: ['Conference', 'Workshop', 'FDP', 'Seminar', 'Webinar', ''], default: '' },
+    eventTitle: { type: String, trim: true, default: '' },
+    organizerName: { type: String, trim: true, default: '' },
+    eventDate: { type: Date },
+    roleInEvent: { type: String, enum: ['Presenter', 'Participant', 'Organizer', ''], default: '' },
+    certificate: { type: String, default: '' }
+  }],
+
+
+  // ===== SECTION 15 (Old 14): ACADEMIC OUTPUT (Legacy - Keeping for compatibility but deprecated) =====
   academicOutput: {
     noOfPublications: { type: Number, default: 0 },
     publicationDetails: { type: String, trim: true, default: '' },
@@ -196,7 +294,7 @@ const employeeProfileSchema = new mongoose.Schema({
     noOfPhDScholars: { type: Number, default: 0 }
   },
 
-  // ===== SECTION 15: STATUTORY INFO =====
+  // ===== SECTION 16 (Old 15): STATUTORY INFO =====
   statutoryInfo: {
     pfNo: { type: String, trim: true, default: '' },
     pfUanNo: { type: String, trim: true, default: '' },
