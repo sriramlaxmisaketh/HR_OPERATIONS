@@ -15,11 +15,20 @@ cloudinary.config({
 // Create storage engine for different document types
 const createStorage = (folder) => new CloudinaryStorage({
   cloudinary: cloudinary,
-  params: {
-    folder: `hr-application/${folder}`,
-    allowed_formats: ['jpg', 'jpeg', 'png', 'pdf', 'doc', 'docx'],
-    resource_type: 'auto',
-    transformation: [{ quality: 'auto' }]
+  params: async (req, file) => {
+    const isImage = file.mimetype.startsWith('image/');
+    
+    return {
+      folder: `hr-application/${folder}`,
+      allowed_formats: ['jpg', 'jpeg', 'png', 'pdf', 'doc', 'docx'],
+      
+      // FIX: Use 'auto' so Cloudinary handles PDFs correctly
+      // This allows browser to view PDFs instead of forcing download
+      resource_type: 'auto', 
+      
+      // Only apply transformation for images
+      ...(isImage && { transformation: [{ quality: 'auto' }] })
+    };
   }
 });
 
@@ -63,9 +72,11 @@ export const uploadCertificate = multer({
 });
 
 // Delete file from Cloudinary
-export const deleteFromCloudinary = async (publicId) => {
+// Note: When using resource_type: 'auto', you may need to specify the resource_type when deleting
+export const deleteFromCloudinary = async (publicId, resourceType = 'image') => {
   try {
-    await cloudinary.uploader.destroy(publicId);
+    // Pass resource_type to handle PDFs and other file types correctly
+    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
     return { success: true };
   } catch (error) {
     console.error('Error deleting from Cloudinary:', error);
