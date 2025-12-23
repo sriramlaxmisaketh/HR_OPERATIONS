@@ -1,5 +1,6 @@
 import EmployeeProfile from '../models/EmployeeProfile.js';
 import VerificationComment from '../models/VerificationComment.js';
+import { sendHRNotification } from '../utils/emailService.js';
 
 // @desc    Get current employee's profile
 // @route   GET /api/profile/me
@@ -43,15 +44,15 @@ const updateProfile = async (req, res) => {
 
     // Check if profile is already verified
     if (profile.verificationStatus.status === 'verified') {
-      return res.status(400).json({ 
-        message: 'Cannot update verified profile. Contact HR for changes.' 
+      return res.status(400).json({
+        message: 'Cannot update verified profile. Contact HR for changes.'
       });
     }
 
     // Check if profile is submitted (no updates allowed while under review)
     if (profile.verificationStatus.status === 'submitted') {
-      return res.status(400).json({ 
-        message: 'Profile is under review. Cannot make changes.' 
+      return res.status(400).json({
+        message: 'Profile is under review. Cannot make changes.'
       });
     }
 
@@ -72,7 +73,7 @@ const updateProfile = async (req, res) => {
           ...profile[section]?.toObject?.() || profile[section] || {},
           ...req.body[section]
         };
-        
+
         // Protect HR-managed fields from employee updates
         if (section === 'basicInfo' && profile[section]?.empId) {
           // Preserve HR-assigned Employee ID
@@ -87,7 +88,7 @@ const updateProfile = async (req, res) => {
             updatedSection.physicalDoj = profile[section].physicalDoj;
           }
         }
-        
+
         profile[section] = updatedSection;
       }
     });
@@ -133,7 +134,7 @@ const submitForVerification = async (req, res) => {
     if (!profile.basicInfo?.name?.trim()) {
       missingFields.push('First Name');
     }
-    
+
     // Check contact info
     if (!profile.contactInfo?.mobile?.trim()) {
       missingFields.push('Mobile');
@@ -167,6 +168,24 @@ const submitForVerification = async (req, res) => {
     profile.verificationStatus.status = 'submitted';
     profile.verificationStatus.lastSubmittedAt = new Date();
     await profile.save();
+
+    // Send email notification to HR
+    try {
+      const emailData = {
+        empId: profile.basicInfo?.empId,
+        fullName: `${profile.basicInfo?.name} ${profile.basicInfo?.surname}`.trim(),
+        department: profile.professionalInfo?.departmentName || profile.professionalInfo?.workingDepartment,
+        designation: profile.professionalInfo?.designation || profile.professionalInfo?.workingDesignation,
+        email: profile.contactInfo?.officialEmail || profile.contactInfo?.personalEmail,
+        phone: profile.contactInfo?.mobile,
+        dateOfJoining: profile.professionalInfo?.doj
+      };
+
+      await sendHRNotification(emailData);
+    } catch (emailError) {
+      console.error('Failed to send HR notification email:', emailError);
+      // Proceed without failing the request
+    }
 
     res.json({
       message: 'Profile submitted for verification',
@@ -218,9 +237,9 @@ const getUnreadCommentsCount = async (req, res) => {
       return res.status(404).json({ message: 'Profile not found' });
     }
 
-    const count = await VerificationComment.countDocuments({ 
-      employeeProfile: profile._id, 
-      isRead: false 
+    const count = await VerificationComment.countDocuments({
+      employeeProfile: profile._id,
+      isRead: false
     });
 
     res.json({ unreadCount: count });
