@@ -196,11 +196,12 @@ const employeeProfileSchema = new mongoose.Schema({
 
 
   // ===== SECTION 14: R&D CONTRIBUTIONS (New) =====
-  
+
   // 1. Journal Articles
   journalArticles: [{
     typeOfPublication: { type: String, enum: ['Journal Article', 'Conference Proceeding', 'Book Chapter', ''], default: '' },
     articleType: { type: String, enum: ['National', 'International', ''], default: '' },
+    authorPosition: { type: String, enum: ['1st Author', '2nd Author', '3rd Author', 'Corresponding Author', 'Co-Author', ''], default: '' },
     journalName: { type: String, trim: true, default: '' },
     indexing: { type: String, enum: ['SCI', 'SCIE', 'ESCI', 'WOS', 'Scopus', 'Peer Reviewed', 'Other', ''], default: '' },
     publicationYear: { type: String, trim: true, default: '' },
@@ -231,7 +232,7 @@ const employeeProfileSchema = new mongoose.Schema({
   // 3. Books
   books: [{
     bookTitle: { type: String, trim: true, default: '' },
-    authorRole: { type: String, enum: ['Author', 'Co-Author', 'Editor', ''], default: '' },
+    publishType: { type: String, enum: ['National', 'International', ''], default: '' },
     publisherName: { type: String, trim: true, default: '' },
     isbnNumber: { type: String, trim: true, default: '' },
     publicationYear: { type: String, trim: true, default: '' },
@@ -242,6 +243,7 @@ const employeeProfileSchema = new mongoose.Schema({
   // 4. Grants & Funded Projects
   grants: [{
     projectTitle: { type: String, trim: true, default: '' },
+    grantType: { type: String, enum: ['Government', 'Industry', 'Internal', ''], default: '' },
     fundingAgency: { type: String, trim: true, default: '' },
     sanctionedAmount: { type: Number, default: 0 },
     projectDurationFrom: { type: Date },
@@ -273,6 +275,7 @@ const employeeProfileSchema = new mongoose.Schema({
   // 7. Participations (Conferences, Workshops, FDPs)
   participations: [{
     eventType: { type: String, enum: ['Conference', 'Workshop', 'FDP', 'Seminar', 'Webinar', ''], default: '' },
+    eventScope: { type: String, enum: ['National', 'International', ''], default: '' },
     eventTitle: { type: String, trim: true, default: '' },
     organizerName: { type: String, trim: true, default: '' },
     eventDate: { type: Date },
