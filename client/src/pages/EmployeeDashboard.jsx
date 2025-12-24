@@ -139,7 +139,7 @@ const EmployeeDashboard = () => {
     { step: 1, title: 'Personal Info', icon: '👤', sections: ['basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo'] },
     { step: 2, title: 'Education', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'certifications'] },
     { step: 3, title: 'Professional & Experience', icon: '💼', sections: ['professionalInfo', 'salaryInfo', 'professionalExperience'] },
-    { step: 4, title: 'R&D Contributions', icon: '🔬', sections: ['journalArticles', 'patents', 'books', 'grants', 'consultancy', 'moocsCertifications', 'participations'] },
+    { step: 4, title: 'R&D Contributions', icon: '🔬', sections: ['journalArticles', 'patents', 'books', 'grants', 'consultancy', 'participations'] },
     { step: 5, title: 'Bank & Nominee', icon: '🏦', sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
   ];
   const totalSteps = wizardSteps.length;
@@ -237,7 +237,7 @@ const EmployeeDashboard = () => {
     }],
     // R&D Sections
     journalArticles: [{
-      typeOfPublication: '', articleType: '', journalName: '', indexing: '', publicationYear: '',
+      typeOfPublication: '', articleType: '', authorPosition: '', journalName: '', indexing: '', publicationYear: '',
       issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '',
       articleLink: '', proofOfPublication: null, additionalInfo: ''
     }],
@@ -246,11 +246,11 @@ const EmployeeDashboard = () => {
       publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null
     }],
     books: [{
-      bookTitle: '', authorRole: '', publisherName: '', isbnNumber: '', publicationYear: '',
+      bookTitle: '', publishType: '', publisherName: '', isbnNumber: '', publicationYear: '',
       bookLink: '', proofDocument: null
     }],
     grants: [{
-      projectTitle: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '',
+      projectTitle: '', grantType: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '',
       projectDurationTo: '', role: '', projectStatus: '', proofDocument: null
     }],
     consultancy: [{
@@ -261,7 +261,7 @@ const EmployeeDashboard = () => {
       courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null
     }],
     participations: [{
-      eventType: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null
+      eventType: '', eventScope: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null
     }],
     academicOutput: { // Keeping for legacy safety
       noOfPublications: '', publicationDetails: '', noOfBooksPublished: '', bookDetails: '',
@@ -339,16 +339,16 @@ const EmployeeDashboard = () => {
       const ugTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null };
       const pgTemplate = { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null };
       const phdTemplate = { university: '', topic: '', yearOfCompletion: '', guideName: '', phdCertificate: null, thesis: null };
-      
+
       // Templates for new sections
       const expTemplate = { organizationName: '', designation: '', fromDate: '', toDate: '', totalYears: '', experienceType: '', responsibilities: '', experienceCertificate: null };
-      const journalTemplate = { typeOfPublication: '', articleType: '', journalName: '', indexing: '', publicationYear: '', issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '', articleLink: '', proofOfPublication: null, additionalInfo: '' };
+      const journalTemplate = { typeOfPublication: '', articleType: '', authorPosition: '', journalName: '', indexing: '', publicationYear: '', issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '', articleLink: '', proofOfPublication: null, additionalInfo: '' };
       const patentTemplate = { patentTitle: '', patentType: '', countryName: '', applicationNumber: '', filingDate: '', publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null };
-      const bookTemplate = { bookTitle: '', authorRole: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null };
-      const grantTemplate = { projectTitle: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '', projectDurationTo: '', role: '', projectStatus: '', proofDocument: null };
+      const bookTemplate = { bookTitle: '', publishType: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null };
+      const grantTemplate = { projectTitle: '', grantType: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '', projectDurationTo: '', role: '', projectStatus: '', proofDocument: null };
       const consultancyTemplate = { projectTitle: '', organizationName: '', consultancyAmount: '', durationFrom: '', durationTo: '', proofDocument: null };
       const moocsTemplate = { courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null };
-      const participationTemplate = { eventType: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null };
+      const participationTemplate = { eventType: '', eventScope: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null };
 
       setFormData(prev => ({
         ...prev,
@@ -365,7 +365,7 @@ const EmployeeDashboard = () => {
         educationPG: ensureArray(data.educationPG, pgTemplate),
         educationPhD: ensureArray(data.educationPhD, phdTemplate),
         certifications: ensureCertifications(data.certifications, prev.certifications),
-        
+
         // New Sections
         professionalExperience: ensureArray(data.professionalExperience, expTemplate).map(item => formatDates(item)),
         journalArticles: ensureArray(data.journalArticles, journalTemplate),
@@ -393,8 +393,8 @@ const EmployeeDashboard = () => {
   const formatDates = (obj) => {
     const result = { ...obj };
     const dateFields = [
-      'dateOfBirth', 'weddingDate', 'passportExpiry', 'doj', 'physicalDoj', 
-      'fromDate', 'toDate', 'filingDate', 'publicationDate', 'projectDurationFrom', 
+      'dateOfBirth', 'weddingDate', 'passportExpiry', 'doj', 'physicalDoj',
+      'fromDate', 'toDate', 'filingDate', 'publicationDate', 'projectDurationFrom',
       'projectDurationTo', 'durationFrom', 'durationTo', 'completionDate', 'eventDate'
     ];
     dateFields.forEach(field => {
@@ -547,15 +547,15 @@ const EmployeeDashboard = () => {
   const addDynamicEntry = (section) => {
     const templates = {
       professionalExperience: { organizationName: '', designation: '', fromDate: '', toDate: '', totalYears: '', experienceType: '', responsibilities: '', experienceCertificate: null },
-      journalArticles: { typeOfPublication: '', articleType: '', journalName: '', indexing: '', publicationYear: '', issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '', articleLink: '', proofOfPublication: null, additionalInfo: '' },
+      journalArticles: { typeOfPublication: '', articleType: '', authorPosition: '', journalName: '', indexing: '', publicationYear: '', issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '', articleLink: '', proofOfPublication: null, additionalInfo: '' },
       patents: { patentTitle: '', patentType: '', countryName: '', applicationNumber: '', filingDate: '', publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null },
-      books: { bookTitle: '', authorRole: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null },
-      grants: { projectTitle: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '', projectDurationTo: '', role: '', projectStatus: '', proofDocument: null },
+      books: { bookTitle: '', publishType: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null },
+      grants: { projectTitle: '', grantType: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '', projectDurationTo: '', role: '', projectStatus: '', proofDocument: null },
       consultancy: { projectTitle: '', organizationName: '', consultancyAmount: '', durationFrom: '', durationTo: '', proofDocument: null },
       moocsCertifications: { courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null },
-      participations: { eventType: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null }
+      participations: { eventType: '', eventScope: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null }
     };
-    
+
     if (templates[section]) {
       setFormData(prev => ({
         ...prev,
@@ -1529,7 +1529,7 @@ const EmployeeDashboard = () => {
               </div>
             </div>
           ))}
-          
+
           {isEditable() && (
             <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('professionalExperience')}>
               ➕ Add Another Experience
@@ -2052,7 +2052,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Step 4: R&D Contributions Section */}
-        
+
         {/* 1. Journal Articles */}
         <FormSection id="journalArticles" title="Journal Articles" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
           {formData.journalArticles.map((item, index) => (
@@ -2079,6 +2079,17 @@ const EmployeeDashboard = () => {
                     <option value="">Select</option>
                     <option value="National">National</option>
                     <option value="International">International</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Author Position</label>
+                  <select value={item.authorPosition || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'authorPosition', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="1st Author">1st Author</option>
+                    <option value="2nd Author">2nd Author</option>
+                    <option value="3rd Author">3rd Author</option>
+                    <option value="Corresponding Author">Corresponding Author</option>
+                    <option value="Co-Author">Co-Author</option>
                   </select>
                 </div>
                 <div className="form-group full-width">
@@ -2203,12 +2214,11 @@ const EmployeeDashboard = () => {
                   <input type="text" value={item.bookTitle || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookTitle', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
-                  <label>Author Role</label>
-                  <select value={item.authorRole || ''} onChange={(e) => handleDynamicInputChange('books', index, 'authorRole', e.target.value)} disabled={disabled}>
+                  <label>Publish Type</label>
+                  <select value={item.publishType || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publishType', e.target.value)} disabled={disabled}>
                     <option value="">Select</option>
-                    <option value="Author">Author</option>
-                    <option value="Co-Author">Co-Author</option>
-                    <option value="Editor">Editor</option>
+                    <option value="National">National</option>
+                    <option value="International">International</option>
                   </select>
                 </div>
                 <div className="form-group">
@@ -2216,7 +2226,7 @@ const EmployeeDashboard = () => {
                   <input type="text" value={item.publisherName || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publisherName', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
-                  <label>ISBN Number</label>
+                  <label>ISBN/ISSN Number</label>
                   <input type="text" value={item.isbnNumber || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isbnNumber', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
@@ -2248,6 +2258,15 @@ const EmployeeDashboard = () => {
                 <div className="form-group full-width">
                   <label>Project Title</label>
                   <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectTitle', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Grant Type</label>
+                  <select value={item.grantType || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'grantType', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Government">Government</option>
+                    <option value="Industry">Industry</option>
+                    <option value="Internal">Internal</option>
+                  </select>
                 </div>
                 <div className="form-group">
                   <label>Funding Agency</label>
@@ -2380,6 +2399,14 @@ const EmployeeDashboard = () => {
                     <option value="FDP">FDP</option>
                     <option value="Seminar">Seminar</option>
                     <option value="Webinar">Webinar</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Event Scope</label>
+                  <select value={item.eventScope || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventScope', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="National">National</option>
+                    <option value="International">International</option>
                   </select>
                 </div>
                 <div className="form-group full-width">
