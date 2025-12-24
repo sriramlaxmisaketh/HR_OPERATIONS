@@ -342,6 +342,16 @@ const employeeProfileSchema = new mongoose.Schema({
     lastSubmittedAt: { type: Date }
   },
 
+  // ===== APPRAISAL STATUS =====
+  appraisalStatus: {
+    isActive: { type: Boolean, default: false },
+    activatedAt: { type: Date },
+    activatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    }
+  },
+
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

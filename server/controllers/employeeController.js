@@ -323,6 +323,146 @@ const sendComment = async (req, res) => {
   }
 };
 
+// @desc    Update employee credentials (username, password, role, institute, branch)
+// @route   PUT /api/employees/:id/credentials
+// @access  Private (HR only)
+const updateCredentials = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { username, password, role, institute, branch } = req.body;
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+
+    // Update fields if provided
+    if (username && username !== user.username) {
+      // Check if new username is already taken
+      const existingUser = await User.findOne({ username: username.toLowerCase(), _id: { $ne: id } });
+      if (existingUser) {
+        return res.status(400).json({ message: 'Username already exists' });
+      }
+      user.username = username.toLowerCase();
+    }
+
+    if (password) {
+      user.password = password; // Will be hashed by pre-save hook
+    }
+
+    if (role) {
+      user.role = role;
+    }
+
+    if (institute) {
+      user.institute = institute;
+    }
+
+    // Handle branch based on role
+    const requiresBranch = ['Employee', 'HOD'].includes(role || user.role);
+    if (requiresBranch && branch) {
+      user.branch = branch;
+    } else if (!requiresBranch) {
+      user.branch = undefined;
+    }
+
+    await user.save();
+
+    // Log the update
+    await EmployeeCreationLog.create({
+      employeeUserId: user._id,
+      createdBy: req.user._id,
+      createdByName: req.user.username,
+      username: user.username,
+      action: 'updated'
+    });
+
+    res.json({
+      message: 'Employee credentials updated successfully',
+      employee: {
+        _id: user._id,
+        username: user.username,
+        role: user.role,
+        institute: user.institute,
+        branch: user.branch
+      }
+    });
+
+  } catch (error) {
+    console.error('Update credentials error:', error);
+    res.status(500).json({ message: 'Server error while updating credentials' });
+  }
+};
+
+// @desc    Toggle appraisal status for employee
+// @route   POST /api/employees/:id/toggle-appraisal
+// @access  Private (HR only)
+const toggleAppraisal = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const profile = await EmployeeProfile.findOne({ userId: id });
+    if (!profile) {
+      return res.status(404).json({ message: 'Employee profile not found' });
+    }
+
+    // Toggle the appraisal status
+    const newStatus = !profile.appraisalStatus?.isActive;
+    profile.appraisalStatus = {
+      isActive: newStatus,
+      activatedAt: newStatus ? new Date() : profile.appraisalStatus?.activatedAt,
+      activatedBy: newStatus ? req.user._id : profile.appraisalStatus?.activatedBy
+    };
+
+    await profile.save();
+
+    res.json({
+      message: `Appraisal ${newStatus ? 'activated' : 'deactivated'} successfully`,
+      appraisalStatus: profile.appraisalStatus
+    });
+
+  } catch (error) {
+    console.error('Toggle appraisal error:', error);
+    res.status(500).json({ message: 'Server error while toggling appraisal' });
+  }
+};
+
+// @desc    Reactivate a deactivated employee
+// @route   POST /api/employees/:id/reactivate
+// @access  Private (HR only)
+const reactivateEmployee = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+
+    if (user.isActive) {
+      return res.status(400).json({ message: 'Employee is already active' });
+    }
+
+    user.isActive = true;
+    await user.save();
+
+    // Log the reactivation
+    await EmployeeCreationLog.create({
+      employeeUserId: user._id,
+      createdBy: req.user._id,
+      createdByName: req.user.username,
+      username: user.username,
+      action: 'reactivated'
+    });
+
+    res.json({ message: 'Employee reactivated successfully' });
+
+  } catch (error) {
+    console.error('Reactivate employee error:', error);
+    res.status(500).json({ message: 'Server error while reactivating employee' });
+  }
+};
+
 export {
   createEmployee,
   getAllEmployees,
@@ -330,5 +470,8 @@ export {
   getPendingVerifications,
   getEmployeeById,
   verifyEmployee,
-  sendComment
+  sendComment,
+  updateCredentials,
+  toggleAppraisal,
+  reactivateEmployee
 };

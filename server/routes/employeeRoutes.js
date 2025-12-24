@@ -7,7 +7,10 @@ import {
   getPendingVerifications,
   getEmployeeById,
   verifyEmployee,
-  sendComment
+  sendComment,
+  updateCredentials,
+  toggleAppraisal,
+  reactivateEmployee
 } from '../controllers/employeeController.js';
 
 const router = express.Router();
@@ -24,5 +27,8 @@ router.get('/:id', getEmployeeById);
 router.delete('/:id', deleteEmployee);
 router.post('/:id/verify', verifyEmployee);
 router.post('/:id/comment', sendComment);
+router.put('/:id/credentials', updateCredentials);
+router.post('/:id/toggle-appraisal', toggleAppraisal);
+router.post('/:id/reactivate', reactivateEmployee);
 
 export default router;

@@ -54,7 +54,10 @@ export const employeeAPI = {
   delete: (id) => api.delete(`/employees/${id}`),
   getPending: () => api.get('/employees/pending'),
   verify: (id) => api.post(`/employees/${id}/verify`),
-  sendComment: (id, comment) => api.post(`/employees/${id}/comment`, { comment })
+  sendComment: (id, comment) => api.post(`/employees/${id}/comment`, { comment }),
+  updateCredentials: (id, data) => api.put(`/employees/${id}/credentials`, data),
+  toggleAppraisal: (id) => api.post(`/employees/${id}/toggle-appraisal`),
+  reactivate: (id) => api.post(`/employees/${id}/reactivate`)
 };
 
 // Profile API (Employee only)

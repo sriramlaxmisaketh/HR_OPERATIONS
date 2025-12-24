@@ -42,6 +42,20 @@ const HRDashboard = () => {
   const [employeeDetail, setEmployeeDetail] = useState(null);
   const [commentText, setCommentText] = useState("");
 
+  // Action menu state
+  const [openActionMenu, setOpenActionMenu] = useState(null);
+
+  // Credentials modal state
+  const [showCredentialsModal, setShowCredentialsModal] = useState(false);
+  const [credentialsForm, setCredentialsForm] = useState({
+    userId: "",
+    username: "",
+    password: "",
+    role: "",
+    institute: "",
+    branch: "",
+  });
+
   // Get current user
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
@@ -197,6 +211,72 @@ const HRDashboard = () => {
       fetchInitialData();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to deactivate employee");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReactivateEmployee = async (userId) => {
+    if (!window.confirm("Are you sure you want to reactivate this employee?"))
+      return;
+
+    try {
+      setLoading(true);
+      await employeeAPI.reactivate(userId);
+      setSuccess("Employee reactivated successfully!");
+      fetchInitialData();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to reactivate employee");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleAppraisal = async (userId) => {
+    try {
+      setLoading(true);
+      const res = await employeeAPI.toggleAppraisal(userId);
+      setSuccess(res.data.message);
+      fetchInitialData();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to toggle appraisal");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openCredentialsModal = (emp) => {
+    setCredentialsForm({
+      userId: emp._id,
+      username: emp.username,
+      password: "",
+      role: emp.role,
+      institute: emp.institute?._id || "",
+      branch: emp.branch?._id || "",
+    });
+    setShowCredentialsModal(true);
+    setOpenActionMenu(null);
+  };
+
+  const handleUpdateCredentials = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      const dataToSend = {
+        username: credentialsForm.username,
+        role: credentialsForm.role,
+        institute: credentialsForm.institute,
+        branch: credentialsForm.branch,
+      };
+      if (credentialsForm.password) {
+        dataToSend.password = credentialsForm.password;
+      }
+      await employeeAPI.updateCredentials(credentialsForm.userId, dataToSend);
+      setSuccess("Employee credentials updated successfully!");
+      setShowCredentialsModal(false);
+      fetchInitialData();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to update credentials");
     } finally {
       setLoading(false);
     }
@@ -922,20 +1002,75 @@ const HRDashboard = () => {
                         )}
                       </td>
                       <td>
-                        <button
-                          className="action-btn view-btn"
-                          onClick={() => handleViewEmployee(emp._id)}
-                        >
-                          View
-                        </button>
-                        {emp.isActive && (
+                        <div className="action-menu-container">
                           <button
-                            className="action-btn delete-btn"
-                            onClick={() => handleDeleteEmployee(emp._id)}
+                            className="action-menu-trigger"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenActionMenu(openActionMenu === emp._id ? null : emp._id);
+                            }}
                           >
-                            Deactivate
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                              <circle cx="12" cy="5" r="2"/>
+                              <circle cx="12" cy="12" r="2"/>
+                              <circle cx="12" cy="19" r="2"/>
+                            </svg>
                           </button>
-                        )}
+                          {openActionMenu === emp._id && (
+                            <div className="action-menu-dropdown">
+                              <button
+                                className="action-menu-item"
+                                onClick={() => {
+                                  handleViewEmployee(emp._id);
+                                  setOpenActionMenu(null);
+                                }}
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                View
+                              </button>
+                              <button
+                                className="action-menu-item"
+                                onClick={() => openCredentialsModal(emp)}
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                Update Credentials
+                              </button>
+                              {emp.isActive ? (
+                                <button
+                                  className="action-menu-item action-menu-danger"
+                                  onClick={() => {
+                                    handleDeleteEmployee(emp._id);
+                                    setOpenActionMenu(null);
+                                  }}
+                                >
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                                  Deactivate
+                                </button>
+                              ) : (
+                                <button
+                                  className="action-menu-item action-menu-success"
+                                  onClick={() => {
+                                    handleReactivateEmployee(emp._id);
+                                    setOpenActionMenu(null);
+                                  }}
+                                >
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                  Reactivate
+                                </button>
+                              )}
+                              <button
+                                className="action-menu-item"
+                                onClick={() => {
+                                  handleToggleAppraisal(emp._id);
+                                  setOpenActionMenu(null);
+                                }}
+                              >
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                                {emp.profile?.appraisalStatus?.isActive ? 'Deactivate Appraisal' : 'Activate Appraisal'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1219,6 +1354,97 @@ const HRDashboard = () => {
           </div>
         )}
       </main>
+
+      {/* Credentials Update Modal */}
+      {showCredentialsModal && (
+        <div className="modal-overlay" onClick={() => setShowCredentialsModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Update Employee Credentials</h2>
+              <button className="modal-close" onClick={() => setShowCredentialsModal(false)}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+            <form onSubmit={handleUpdateCredentials} className="modal-form">
+              <div className="form-group">
+                <label>Username</label>
+                <input
+                  className="glass-input"
+                  type="text"
+                  value={credentialsForm.username}
+                  onChange={(e) => setCredentialsForm({ ...credentialsForm, username: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>New Password (leave blank to keep current)</label>
+                <input
+                  className="glass-input"
+                  type="password"
+                  value={credentialsForm.password}
+                  onChange={(e) => setCredentialsForm({ ...credentialsForm, password: e.target.value })}
+                  placeholder="Enter new password..."
+                />
+              </div>
+              <div className="form-group">
+                <label>Role</label>
+                <select
+                  className="glass-input"
+                  value={credentialsForm.role}
+                  onChange={(e) => setCredentialsForm({ ...credentialsForm, role: e.target.value })}
+                  required
+                >
+                  {roles.map((role) => (
+                    <option key={role} value={role}>{role}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Institute</label>
+                <select
+                  className="glass-input"
+                  value={credentialsForm.institute}
+                  onChange={(e) => setCredentialsForm({ ...credentialsForm, institute: e.target.value, branch: "" })}
+                  required
+                >
+                  <option value="">Select Institute</option>
+                  {institutes.map((i) => (
+                    <option key={i._id} value={i._id}>{i.name}</option>
+                  ))}
+                </select>
+              </div>
+              {(credentialsForm.role === "Employee" || credentialsForm.role === "HOD") && (
+                <div className="form-group">
+                  <label>Branch</label>
+                  <select
+                    className="glass-input"
+                    value={credentialsForm.branch}
+                    onChange={(e) => setCredentialsForm({ ...credentialsForm, branch: e.target.value })}
+                    required
+                  >
+                    <option value="">Select Branch</option>
+                    {branches
+                      .filter((b) => b.institute === credentialsForm.institute || b.institute?._id === credentialsForm.institute)
+                      .map((b) => (
+                        <option key={b._id} value={b._id}>{b.name}</option>
+                      ))}
+                  </select>
+                </div>
+              )}
+              <div className="modal-actions">
+                <button type="button" className="action-btn" onClick={() => setShowCredentialsModal(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="submit-btn-glass" disabled={loading}>
+                  {loading ? "Updating..." : "Update Credentials"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
