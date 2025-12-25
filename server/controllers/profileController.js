@@ -62,6 +62,9 @@ const updateProfile = async (req, res) => {
       'professionalInfo', 'salaryInfo', 'educationMatriculation', 'educationIntermediate',
       'educationUG', 'educationPG', 'educationPhD', 'certifications', 'academicOutput',
       'statutoryInfo', 'bankInfo', 'registrationIds', 'nomineeInfo',
+      // New Sections
+      'professionalExperience', 'journalArticles', 'patents', 'books', 'grants',
+      'consultancy', 'moocsCertifications', 'participations',
       // Legacy fields for backward compatibility
       'personalInfo'
     ];

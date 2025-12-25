@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import Login from './pages/Login';
 import HRDashboard from './pages/HRDashboard';
 import HrProfile from './pages/HrProfile';
+import EmployeeHome from './pages/EmployeeHome';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 
 // Protected Route component
@@ -61,8 +62,18 @@ function App() {
               </ProtectedRoute>
             }
           />
+          {/* Employee Dashboard - Overview/Home page */}
           <Route
             path="/employee-dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['Employee']}>
+                <EmployeeHome />
+              </ProtectedRoute>
+            }
+          />
+          {/* Employee Profile - Form page */}
+          <Route
+            path="/employee-profile"
             element={
               <ProtectedRoute allowedRoles={['Employee']}>
                 <EmployeeDashboard />

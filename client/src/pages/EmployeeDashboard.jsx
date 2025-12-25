@@ -1,21 +1,57 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { profileAPI, uploadAPI, validators } from '../services/api';
 import './EmployeeDashboard.css';
 
+// Debounce helper function
+const useDebounce = (value, delay) => {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debouncedValue;
+};
+
 // Define FormSection outside main component to prevent recreation on every render
 // This is CRITICAL for input focus stability
-const FormSection = ({ id, title, icon, children, expandedSections, toggleSection, visible = true }) => {
+const FormSection = ({ id, title, icon, children, expandedSections, toggleSection, visible = true, onSave, isSaving }) => {
   if (!visible) return null;
   return (
     <section className="form-section">
       <div className="section-header" onClick={(e) => { e.preventDefault(); toggleSection(id); }}>
         <h2><span className="section-icon">{icon}</span> {title}</h2>
-        <button type="button" className={`section-toggle ${expandedSections[id] ? 'open' : ''}`}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </button>
+        <div className="section-controls" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {onSave && (
+            <button
+              type="button"
+              className="section-save-btn"
+              onClick={onSave}
+              disabled={isSaving}
+              title="Save changes"
+              style={{
+                padding: '4px 12px',
+                fontSize: '0.85rem',
+                backgroundColor: '#e0f2fe',
+                color: '#0284c7',
+                border: '1px solid #bae6fd',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontWeight: '500'
+              }}
+            >
+              {isSaving ? '⏳' : '💾 Save'}
+            </button>
+          )}
+          <button type="button" className={`section-toggle ${expandedSections[id] ? 'open' : ''}`}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+        </div>
       </div>
       <div className={`section-content ${expandedSections[id] ? '' : 'collapsed'}`}>
         {expandedSections[id] && <div className="form-grid">{children}</div>}
@@ -61,6 +97,12 @@ const EmployeeDashboard = () => {
   const [success, setSuccess] = useState('');
   const [activeTab, setActiveTab] = useState('profile');
   const [validationErrors, setValidationErrors] = useState({});
+
+  // Auto-save state
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [autoSaving, setAutoSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState(null);
+  const [formDataVersion, setFormDataVersion] = useState(0); // Tracks changes for auto-save trigger
 
   // Profile state
   const [profile, setProfile] = useState(null);
@@ -297,6 +339,33 @@ const EmployeeDashboard = () => {
     fetchComments();
   }, []);
 
+  // Debounced auto-save
+  const debouncedFormVersion = useDebounce(formDataVersion, 3000); // 3 second delay
+
+  // Auto-save effect - triggers 3 seconds after user stops making changes
+  useEffect(() => {
+    const performAutoSave = async () => {
+      if (!hasUnsavedChanges || loading || saving || autoSaving) return;
+
+      try {
+        setAutoSaving(true);
+        await profileAPI.update(formData);
+        setLastSaved(new Date());
+        setHasUnsavedChanges(false);
+        console.log('Auto-saved at', new Date().toLocaleTimeString());
+      } catch (err) {
+        console.error('Auto-save failed:', err);
+        // Don't show error for auto-save failures to avoid disrupting user
+      } finally {
+        setAutoSaving(false);
+      }
+    };
+
+    if (debouncedFormVersion > 0 && hasUnsavedChanges) {
+      performAutoSave();
+    }
+  }, [debouncedFormVersion]);
+
   const fetchProfile = async () => {
     try {
       setLoading(true);
@@ -427,6 +496,10 @@ const EmployeeDashboard = () => {
       }
     }));
 
+    // Trigger auto-save
+    setHasUnsavedChanges(true);
+    setFormDataVersion(prev => prev + 1);
+
     // Only run validation for specific validated fields to avoid unnecessary processing
     const key = `${section}.${field}`;
     const fieldValidators = {
@@ -473,6 +546,10 @@ const EmployeeDashboard = () => {
         i === index ? { ...item, [field]: value } : item
       )
     }));
+
+    // Trigger auto-save
+    setHasUnsavedChanges(true);
+    setFormDataVersion(prev => prev + 1);
   };
 
   // Add new entry to education array
@@ -777,6 +854,7 @@ const EmployeeDashboard = () => {
     if (!formData.professionalInfo.designation?.trim()) errors.push('Designation is required');
 
     // Identity Proof - At least one required
+    if (!formData.identityInfo.bloodGroup) errors.push('Blood Group is required');
     const hasIdentityProof = documents.aadhar || documents.pan || documents.voterId || documents.passport ||
       formData.identityInfo.aadhar?.trim() || formData.identityInfo.pan?.trim() ||
       formData.identityInfo.voterId?.trim() || formData.identityInfo.passport?.trim();
@@ -878,6 +956,43 @@ const EmployeeDashboard = () => {
     });
   };
 
+  // Check if a step's required fields are complete
+  const isStepComplete = (stepNumber) => {
+    switch (stepNumber) {
+      case 1: // Personal Info
+        return !!(
+          formData.basicInfo.name?.trim() &&
+          formData.basicInfo.surname?.trim() &&
+          formData.basicInfo.dateOfBirth &&
+          formData.basicInfo.gender &&
+          formData.contactInfo.mobile?.trim() &&
+          formData.contactInfo.personalEmail?.trim()
+        );
+      case 2: // Education
+        return !!(
+          formData.educationMatriculation.schoolName?.trim() &&
+          formData.educationIntermediate.collegeName?.trim() &&
+          formData.educationUG.some(ug => ug.collegeName?.trim() && ug.degree?.trim())
+        );
+      case 3: // Professional & Experience
+        return !!(
+          formData.professionalInfo.doj &&
+          formData.professionalInfo.departmentName?.trim() &&
+          formData.professionalInfo.designation?.trim()
+        );
+      case 4: // R&D Contributions - Optional, just check if any entry exists with data
+        return true; // R&D is optional for teaching employees
+      case 5: // Bank & Nominee
+        return !!(
+          formData.bankInfo.bankName?.trim() &&
+          formData.bankInfo.accountNo?.trim() &&
+          formData.bankInfo.ifscCode?.trim()
+        );
+      default:
+        return false;
+    }
+  };
+
   const statusInfo = getStatusInfo();
   const disabled = !isEditable() || saving;
 
@@ -893,8 +1008,21 @@ const EmployeeDashboard = () => {
           </div>
         </div>
 
+        {/* Auto-save Status Indicator */}
+        <div className="autosave-status" style={{ marginRight: 'auto', marginLeft: '2rem', display: 'flex', alignItems: 'center', fontWeight: '500', fontSize: '0.9rem' }}>
+          {autoSaving && <span className="saving" style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '5px' }}>⏳ Saving...</span>}
+          {!autoSaving && hasUnsavedChanges && <span className="unsaved" style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: '5px' }}>📝 Unsaved changes...</span>}
+          {!autoSaving && !hasUnsavedChanges && lastSaved && <span className="saved" style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '5px' }}>✅ Saved at {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
+        </div>
+
         <div className="nav-pills-container">
-          <button className={`nav-pill ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
+          <button className="nav-pill" onClick={() => navigate('/employee-dashboard')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+            <span>Dashboard</span>
+          </button>
+          <button className="nav-pill active">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
             </svg>
@@ -905,12 +1033,6 @@ const EmployeeDashboard = () => {
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
             </svg>
             <span>Documents</span>
-          </button>
-          <button className={`nav-pill`} disabled>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4" />
-            </svg>
-            <span>Settings</span>
           </button>
         </div>
 
@@ -929,7 +1051,13 @@ const EmployeeDashboard = () => {
 
       {/* Mobile Bottom Navigation */}
       <div className="mobile-bottom-nav">
-        <button className={`mobile-nav-item ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
+        <button className="mobile-nav-item" onClick={() => navigate('/employee-dashboard')}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          Dashboard
+        </button>
+        <button className="mobile-nav-item active">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
           </svg>
@@ -941,12 +1069,6 @@ const EmployeeDashboard = () => {
           </svg>
           Documents
         </button>
-        <button className="mobile-nav-item" disabled>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82" />
-          </svg>
-          Settings
-        </button>
       </div>
 
       {/* Status Banner */}
@@ -955,6 +1077,12 @@ const EmployeeDashboard = () => {
         <div className="status-content">
           <strong>{statusInfo.label}</strong>
           <p>{statusInfo.message}</p>
+        </div>
+        {/* Auto-save Indicator */}
+        <div className="autosave-status">
+          {autoSaving && <span className="saving">⏳ Saving...</span>}
+          {!autoSaving && lastSaved && <span className="saved">Last saved: {lastSaved.toLocaleTimeString()}</span>}
+          {!autoSaving && hasUnsavedChanges && <span className="unsaved">📝 Unsaved changes</span>}
         </div>
       </div>
 
@@ -965,17 +1093,25 @@ const EmployeeDashboard = () => {
           <span className="progress-percentage">{getStepProgress()}% Complete</span>
         </div>
         <div className="wizard-steps">
-          {wizardSteps.map((step) => (
-            <button
-              key={step.step}
-              className={`wizard-step ${currentStep === step.step ? 'active' : ''} ${currentStep > step.step ? 'completed' : ''}`}
-              onClick={() => goToStep(step.step)}
-            >
-              <span className="step-icon">{currentStep > step.step ? '✓' : step.icon}</span>
-              <span className="step-title">{step.title}</span>
-              <span className="step-number">Step {step.step}</span>
-            </button>
-          ))}
+          {wizardSteps.map((step) => {
+            const isVisited = currentStep > step.step;
+            const isComplete = isStepComplete(step.step);
+            const showError = isVisited && !isComplete;
+
+            return (
+              <button
+                key={step.step}
+                className={`wizard-step ${currentStep === step.step ? 'active' : ''} ${isVisited ? (isComplete ? 'completed' : 'incomplete') : ''}`}
+                onClick={() => goToStep(step.step)}
+              >
+                <span className={`step-icon ${showError ? 'error' : ''}`}>
+                  {isVisited ? (isComplete ? '✅' : '❌') : step.icon}
+                </span>
+                <span className="step-title">{step.title}</span>
+                <span className="step-number">Step {step.step}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="wizard-progress-bar">
           <div className="progress-fill" style={{ width: `${getStepProgress()}%` }}></div>
@@ -1007,7 +1143,7 @@ const EmployeeDashboard = () => {
       {/* Main Form */}
       <main className="dashboard-main">
         {/* Section 1: Basic Info */}
-        <FormSection id="basicInfo" title="Basic Information" icon="👤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('basicInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="basicInfo" title="Basic Information" icon="👤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('basicInfo')}>
           <div className="form-group">
             <label>
               Employee ID
@@ -1096,7 +1232,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 2: Family Details */}
-        <FormSection id="familyInfo" title="Family Details" icon="👨‍👩‍👧" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('familyInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="familyInfo" title="Family Details" icon="👨‍👩‍👧" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('familyInfo')}>
           <div className="form-group">
             <label>Father's Name</label>
             <input type="text" value={formData.familyInfo.fatherName || ''} onChange={(e) => handleInputChange('familyInfo', 'fatherName', e.target.value)} disabled={disabled} />
@@ -1126,7 +1262,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 3: Identity */}
-        <FormSection id="identityInfo" title="Identity Documents" icon="🪪" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('identityInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="identityInfo" title="Identity Documents" icon="🪪" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('identityInfo')}>
 
           {/* Identity Proof Required Notice */}
           <div className="form-group full-width">
@@ -1136,11 +1272,21 @@ const EmployeeDashboard = () => {
           </div>
 
           <div className="form-group">
-            <label>Aadhar Number</label>
+            <label>Blood Group <span className="required">*</span></label>
+            <select value={formData.identityInfo.bloodGroup || ''} onChange={(e) => handleInputChange('identityInfo', 'bloodGroup', e.target.value)} disabled={disabled}>
+              <option value="">Select Blood Group</option>
+              {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
+                <option key={bg} value={bg}>{bg}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Aadhar Number <span className="required">*</span></label>
             <input type="text" value={formData.identityInfo.aadhar || ''} onChange={(e) => handleInputChange('identityInfo', 'aadhar', e.target.value)} disabled={disabled} placeholder="XXXX XXXX XXXX" />
           </div>
           <div className="form-group">
-            <label>PAN Number</label>
+            <label>PAN Number <span className="required">*</span></label>
             <input type="text" value={formData.identityInfo.pan || ''} onChange={(e) => handleInputChange('identityInfo', 'pan', e.target.value)} disabled={disabled} placeholder="ABCDE1234F" />
           </div>
           <div className="form-group">
@@ -1247,7 +1393,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 4: Contact Info */}
-        <FormSection id="contactInfo" title="Contact Information" icon="📞" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('contactInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="contactInfo" title="Contact Information" icon="📞" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('contactInfo')}>
           <div className="form-group">
             <label>Mobile <span className="required">*</span></label>
             <input type="tel" value={formData.contactInfo.mobile || ''} onChange={(e) => handleInputChange('contactInfo', 'mobile', e.target.value)} disabled={disabled} placeholder="+91 XXXXX XXXXX" />
@@ -1275,7 +1421,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 5: Address */}
-        <FormSection id="addressInfo" title="Address Details" icon="🏠" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('addressInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="addressInfo" title="Address Details" icon="🏠" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('addressInfo')}>
           <div className="form-group full-width">
             <label>Present Address</label>
             <textarea value={formData.addressInfo.presentAddress || ''} onChange={(e) => handleInputChange('addressInfo', 'presentAddress', e.target.value)} disabled={disabled} rows="2" />
@@ -1289,7 +1435,7 @@ const EmployeeDashboard = () => {
             <input type="text" value={formData.addressInfo.presentState || ''} onChange={(e) => handleInputChange('addressInfo', 'presentState', e.target.value)} disabled={disabled} />
           </div>
           <div className="form-group">
-            <label>Pincode</label>
+            <label>Pincode <span className="required">*</span></label>
             <input type="text" value={formData.addressInfo.presentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'presentPincode', e.target.value)} disabled={disabled} />
           </div>
           <div className="form-group full-width checkbox-group">
@@ -1311,15 +1457,56 @@ const EmployeeDashboard = () => {
                 <input type="text" value={formData.addressInfo.permanentState || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentState', e.target.value)} disabled={disabled} />
               </div>
               <div className="form-group">
-                <label>Pincode</label>
+                <label>Pincode <span className="required">*</span></label>
                 <input type="text" value={formData.addressInfo.permanentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentPincode', e.target.value)} disabled={disabled} />
               </div>
             </>
           )}
         </FormSection>
 
+        {/* Section 6: Bank Info */}
+        <FormSection onSave={handleSave} isSaving={saving} id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
+          <div className="form-group">
+            <label>Bank Name <span className="required">*</span></label>
+            <input type="text" value={formData.bankInfo.bankName || ''} onChange={(e) => handleInputChange('bankInfo', 'bankName', e.target.value)} disabled={disabled} />
+          </div>
+          <div className="form-group">
+            <label>Branch Name</label>
+            <input type="text" value={formData.bankInfo.branchName || ''} onChange={(e) => handleInputChange('bankInfo', 'branchName', e.target.value)} disabled={disabled} />
+          </div>
+          <div className="form-group">
+            <label>Account Number <span className="required">*</span></label>
+            <input type="text" value={formData.bankInfo.accountNo || ''} onChange={(e) => handleInputChange('bankInfo', 'accountNo', e.target.value)} disabled={disabled} />
+          </div>
+          <div className="form-group">
+            <label>IFSC Code <span className="required">*</span></label>
+            <input type="text" value={formData.bankInfo.ifscCode || ''} onChange={(e) => handleInputChange('bankInfo', 'ifscCode', e.target.value)} disabled={disabled} style={{ textTransform: 'uppercase' }} />
+          </div>
+          <div className="form-group full-width">
+            <label>Bank Passbook / Cheque</label>
+            <div className="file-upload-container">
+              <input
+                type="file"
+                id="document_passbook"
+                accept="image/*,.pdf"
+                onChange={(e) => handleFileUpload('document', 'passbook', e.target.files[0])}
+                disabled={!isEditable() || uploading['document_passbook']}
+                style={{ display: 'none' }}
+              />
+              <label htmlFor="document_passbook" className={`file-upload-btn ${documents.passbook ? 'has-file' : ''}`}>
+                {uploading['document_passbook'] ? '⏳ Uploading...' : documents.passbook ? '✅ Re-upload' : '📤 Upload Passbook'}
+              </label>
+              {documents.passbook && (
+                <a href={documents.passbook} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                  👁️ View
+                </a>
+              )}
+            </div>
+          </div>
+        </FormSection>
+
         {/* Section 6: Professional Info */}
-        <FormSection id="professionalInfo" title="Professional Information" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="professionalInfo" title="Professional Information" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalInfo')}>
           {/* HR-Provided Information Section */}
           {userAccountInfo && (
             <div className="form-group full-width" style={{
@@ -1458,7 +1645,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 7: Salary */}
-        <FormSection id="salaryInfo" title="Salary & Benefits" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('salaryInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="salaryInfo" title="Salary & Benefits" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('salaryInfo')}>
           <div className="form-group">
             <label>Gross Salary (₹)</label>
             <input type="number" value={formData.salaryInfo.grossSalary || ''} onChange={(e) => handleInputChange('salaryInfo', 'grossSalary', e.target.value)} disabled={disabled} min="0" />
@@ -1478,7 +1665,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 7.1: Professional Experience (New) */}
-        <FormSection id="professionalExperience" title="Professional Experience" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalExperience')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="professionalExperience" title="Professional Experience" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalExperience')}>
           {formData.professionalExperience.map((exp, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -1538,7 +1725,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 8: Education - Matriculation */}
-        <FormSection id="educationMatriculation" title="Education - Matriculation (10th)" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationMatriculation')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="educationMatriculation" title="Education - Matriculation (10th)" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationMatriculation')}>
           <div className="form-group">
             <label>School Name</label>
             <input type="text" value={formData.educationMatriculation.schoolName || ''} onChange={(e) => handleInputChange('educationMatriculation', 'schoolName', e.target.value)} disabled={disabled} />
@@ -1611,7 +1798,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 9: Education - Intermediate */}
-        <FormSection id="educationIntermediate" title="Education - Intermediate (12th/Diploma)" icon="📖" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationIntermediate')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="educationIntermediate" title="Education - Intermediate (12th/Diploma)" icon="📖" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationIntermediate')}>
           <div className="form-group">
             <label>Education Type <span className="required">*</span></label>
             <select value={formData.educationIntermediate.educationType || ''} onChange={(e) => handleInputChange('educationIntermediate', 'educationType', e.target.value)} disabled={disabled}>
@@ -1696,7 +1883,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 10: Education - UG (Dynamic Array) */}
-        <FormSection id="educationUG" title="Education - Undergraduate (UG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationUG')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="educationUG" title="Education - Undergraduate (UG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationUG')}>
           {formData.educationUG.map((ug, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -1782,7 +1969,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 11: Education - PG (Dynamic Array) */}
-        <FormSection id="educationPG" title="Education - Postgraduate (PG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPG')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="educationPG" title="Education - Postgraduate (PG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPG')}>
           {formData.educationPG.map((pg, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -1866,7 +2053,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 12: Education - PhD (Dynamic Array) */}
-        <FormSection id="educationPhD" title="Education - PhD" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPhD')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="educationPhD" title="Education - PhD" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPhD')}>
           {formData.educationPhD.map((phd, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -1910,7 +2097,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 13: Certifications (Dynamic) */}
-        <FormSection id="certifications" title="Certifications & Qualifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('certifications')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="certifications" title="Certifications & Qualifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('certifications')}>
 
           {/* Competitive Exams Subsection */}
           <div className="cert-subsection">
@@ -2054,7 +2241,7 @@ const EmployeeDashboard = () => {
         {/* Step 4: R&D Contributions Section */}
 
         {/* 1. Journal Articles */}
-        <FormSection id="journalArticles" title="Journal Articles" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="journalArticles" title="Journal Articles" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
           {formData.journalArticles.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2147,7 +2334,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 2. Patents */}
-        <FormSection id="patents" title="Patents" icon="💡" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('patents')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="patents" title="Patents" icon="💡" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('patents')}>
           {formData.patents.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2201,7 +2388,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 3. Books */}
-        <FormSection id="books" title="Books" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('books')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="books" title="Books" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('books')}>
           {formData.books.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2247,7 +2434,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 4. Grants */}
-        <FormSection id="grants" title="Grants & Funded Projects" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('grants')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="grants" title="Grants & Funded Projects" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('grants')}>
           {formData.grants.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2310,7 +2497,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 5. Consultancy */}
-        <FormSection id="consultancy" title="Consultancy" icon="🤝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('consultancy')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="consultancy" title="Consultancy" icon="🤝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('consultancy')}>
           {formData.consultancy.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2348,7 +2535,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 6. MOOCs/Certifications */}
-        <FormSection id="moocsCertifications" title="MOOCs & Certifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('moocsCertifications')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="moocsCertifications" title="MOOCs & Certifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('moocsCertifications')}>
           {formData.moocsCertifications.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2382,7 +2569,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 7. Participations */}
-        <FormSection id="participations" title="Participations (Conferences/FDPs)" icon="🎤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('participations')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="participations" title="Participations (Conferences/FDPs)" icon="🎤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('participations')}>
           {formData.participations.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2440,7 +2627,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 15: Statutory Info */}
-        <FormSection id="statutoryInfo" title="Statutory Information" icon="📋" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('statutoryInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="statutoryInfo" title="Statutory Information" icon="📋" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('statutoryInfo')}>
           <div className="form-group">
             <label>PF Number</label>
             <input type="text" value={formData.statutoryInfo.pfNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'pfNo', e.target.value)} disabled={disabled} />
@@ -2456,7 +2643,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 16: Bank Details */}
-        <FormSection id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
           <div className="form-group">
             <label>Bank Name</label>
             <input type="text" value={formData.bankInfo.bankName || ''} onChange={(e) => handleInputChange('bankInfo', 'bankName', e.target.value)} disabled={disabled} />
@@ -2499,7 +2686,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 17: Registration IDs (Dynamic) */}
-        <FormSection id="registrationIds" title="Registration IDs" icon="🆔" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="registrationIds" title="Registration IDs" icon="🆔" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
           <div className="form-group full-width">
             <div className="info-notice">
               Click the ➕ button next to each registration type if you have that ID to add the details.
@@ -2590,7 +2777,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 18: Nominee Info */}
-        <FormSection id="nomineeInfo" title="Nominee & Dependents" icon="👥" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('nomineeInfo')}>
+        <FormSection onSave={handleSave} isSaving={saving} id="nomineeInfo" title="Nominee & Dependents" icon="👥" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('nomineeInfo')}>
           <div className="form-group">
             <label>Nominee Name</label>
             <input type="text" value={formData.nomineeInfo.nomineeName || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeName', e.target.value)} disabled={disabled} />
