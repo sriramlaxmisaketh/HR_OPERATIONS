@@ -1,57 +1,21 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { profileAPI, uploadAPI, validators } from '../services/api';
 import './EmployeeDashboard.css';
 
-// Debounce helper function
-const useDebounce = (value, delay) => {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-  useEffect(() => {
-    const handler = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-};
-
 // Define FormSection outside main component to prevent recreation on every render
 // This is CRITICAL for input focus stability
-const FormSection = ({ id, title, icon, children, expandedSections, toggleSection, visible = true, onSave, isSaving }) => {
+const FormSection = ({ id, title, icon, children, expandedSections, toggleSection, visible = true }) => {
   if (!visible) return null;
   return (
     <section className="form-section">
       <div className="section-header" onClick={(e) => { e.preventDefault(); toggleSection(id); }}>
         <h2><span className="section-icon">{icon}</span> {title}</h2>
-        <div className="section-controls" onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {onSave && (
-            <button
-              type="button"
-              className="section-save-btn"
-              onClick={onSave}
-              disabled={isSaving}
-              title="Save changes"
-              style={{
-                padding: '4px 12px',
-                fontSize: '0.85rem',
-                backgroundColor: '#e0f2fe',
-                color: '#0284c7',
-                border: '1px solid #bae6fd',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontWeight: '500'
-              }}
-            >
-              {isSaving ? '⏳' : '💾 Save'}
-            </button>
-          )}
-          <button type="button" className={`section-toggle ${expandedSections[id] ? 'open' : ''}`}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
-        </div>
+        <button type="button" className={`section-toggle ${expandedSections[id] ? 'open' : ''}`}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
       </div>
       <div className={`section-content ${expandedSections[id] ? '' : 'collapsed'}`}>
         {expandedSections[id] && <div className="form-grid">{children}</div>}
@@ -97,12 +61,9 @@ const EmployeeDashboard = () => {
   const [success, setSuccess] = useState('');
   const [activeTab, setActiveTab] = useState('profile');
   const [validationErrors, setValidationErrors] = useState({});
-
-  // Auto-save state
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [autoSaving, setAutoSaving] = useState(false);
-  const [lastSaved, setLastSaved] = useState(null);
-  const [formDataVersion, setFormDataVersion] = useState(0); // Tracks changes for auto-save trigger
+  const [autoSaveStatus, setAutoSaveStatus] = useState(''); // 'saving', 'saved', 'error'
+  const autoSaveTimeoutRef = useRef(null);
+  const isInitialLoad = useRef(true);
 
   // Profile state
   const [profile, setProfile] = useState(null);
@@ -213,7 +174,7 @@ const EmployeeDashboard = () => {
   // Form state - all 18 sections
   const [formData, setFormData] = useState({
     basicInfo: {
-      empId: '', salutation: '', name: '', surname: '', dateOfBirth: '', gender: '', bloodGroup: '', profilePicture: ''
+      empId: '', salutation: '', name: '', surname: '', dateOfBirth: '', gender: '', profilePicture: ''
     },
     familyInfo: {
       fatherName: '', motherName: '', maritalStatus: '', spouseName: '', weddingDate: ''
@@ -277,34 +238,14 @@ const EmployeeDashboard = () => {
       organizationName: '', designation: '', fromDate: '', toDate: '', totalYears: '',
       experienceType: '', responsibilities: '', experienceCertificate: null
     }],
-    // R&D Sections
-    journalArticles: [{
-      typeOfPublication: '', articleType: '', authorPosition: '', journalName: '', indexing: '', publicationYear: '',
-      issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '',
-      articleLink: '', proofOfPublication: null, additionalInfo: ''
-    }],
-    patents: [{
-      patentTitle: '', patentType: '', countryName: '', applicationNumber: '', filingDate: '',
-      publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null
-    }],
-    books: [{
-      bookTitle: '', publishType: '', publisherName: '', isbnNumber: '', publicationYear: '',
-      bookLink: '', proofDocument: null
-    }],
-    grants: [{
-      projectTitle: '', grantType: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '',
-      projectDurationTo: '', role: '', projectStatus: '', proofDocument: null
-    }],
-    consultancy: [{
-      projectTitle: '', organizationName: '', consultancyAmount: '', durationFrom: '',
-      durationTo: '', proofDocument: null
-    }],
-    moocsCertifications: [{
-      courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null
-    }],
-    participations: [{
-      eventType: '', eventScope: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null
-    }],
+    // R&D Sections - Start empty, user adds entries via Add button
+    journalArticles: [],
+    patents: [],
+    books: [],
+    grants: [],
+    consultancy: [],
+    moocsCertifications: [],
+    participations: [],
     academicOutput: { // Keeping for legacy safety
       noOfPublications: '', publicationDetails: '', noOfBooksPublished: '', bookDetails: '',
       noOfPatents: '', patentDetails: '', noOfUGProjectsGuided: '', noOfPGProjectsGuided: '', noOfPhDScholars: ''
@@ -339,33 +280,6 @@ const EmployeeDashboard = () => {
     fetchComments();
   }, []);
 
-  // Debounced auto-save
-  const debouncedFormVersion = useDebounce(formDataVersion, 3000); // 3 second delay
-
-  // Auto-save effect - triggers 3 seconds after user stops making changes
-  useEffect(() => {
-    const performAutoSave = async () => {
-      if (!hasUnsavedChanges || loading || saving || autoSaving) return;
-
-      try {
-        setAutoSaving(true);
-        await profileAPI.update(formData);
-        setLastSaved(new Date());
-        setHasUnsavedChanges(false);
-        console.log('Auto-saved at', new Date().toLocaleTimeString());
-      } catch (err) {
-        console.error('Auto-save failed:', err);
-        // Don't show error for auto-save failures to avoid disrupting user
-      } finally {
-        setAutoSaving(false);
-      }
-    };
-
-    if (debouncedFormVersion > 0 && hasUnsavedChanges) {
-      performAutoSave();
-    }
-  }, [debouncedFormVersion]);
-
   const fetchProfile = async () => {
     try {
       setLoading(true);
@@ -382,6 +296,7 @@ const EmployeeDashboard = () => {
       }
 
       // Helper to ensure education fields are arrays (backward compatibility)
+      // Returns at least one entry for education sections
       const ensureArray = (data, defaultTemplate) => {
         if (!data) return [defaultTemplate];
         if (Array.isArray(data)) return data.length > 0 ? data : [defaultTemplate];
@@ -390,6 +305,37 @@ const EmployeeDashboard = () => {
           return [{ ...defaultTemplate, ...data }];
         }
         return [defaultTemplate];
+      };
+
+      // Helper for R&D sections - filters out completely empty entries
+      // Keeps entries that have at least ONE non-empty text field
+      const ensureRdArray = (data) => {
+        if (!data) return [];
+        if (!Array.isArray(data)) {
+          // Convert old object format to array
+          if (typeof data === 'object' && Object.keys(data).length > 0) {
+            return [data];
+          }
+          return [];
+        }
+        // Filter out entries where ALL user-editable fields are empty
+        return data.filter(entry => {
+          if (!entry) return false;
+          // Check all fields except internal ones
+          const userFields = Object.entries(entry).filter(([key]) =>
+            !key.startsWith('_') && key !== '__v' &&
+            !['proofDocument', 'certificate', 'proofOfPublication', 'experienceCertificate'].includes(key)
+          );
+          // Keep if ANY field has a real value
+          return userFields.some(([, val]) => {
+            if (val === null || val === undefined) return false;
+            if (typeof val === 'string') return val.trim().length > 0;
+            if (typeof val === 'number') return true; // Numbers are considered values
+            if (val instanceof Date || (typeof val === 'string' && !isNaN(Date.parse(val)) && val.includes('-'))) return true;
+            if (Array.isArray(val)) return val.length > 0 && val.some(v => v && v.toString().trim());
+            return !!val;
+          });
+        });
       };
 
       // Helper for certifications backward compatibility
@@ -437,13 +383,15 @@ const EmployeeDashboard = () => {
 
         // New Sections
         professionalExperience: ensureArray(data.professionalExperience, expTemplate).map(item => formatDates(item)),
-        journalArticles: ensureArray(data.journalArticles, journalTemplate),
-        patents: ensureArray(data.patents, patentTemplate).map(item => formatDates(item)),
-        books: ensureArray(data.books, bookTemplate),
-        grants: ensureArray(data.grants, grantTemplate).map(item => formatDates(item)),
-        consultancy: ensureArray(data.consultancy, consultancyTemplate).map(item => formatDates(item)),
-        moocsCertifications: ensureArray(data.moocsCertifications, moocsTemplate).map(item => formatDates(item)),
-        participations: ensureArray(data.participations, participationTemplate).map(item => formatDates(item)),
+
+        // R&D Sections - start empty, user adds via button
+        journalArticles: ensureRdArray(data.journalArticles),
+        patents: ensureRdArray(data.patents).map(item => formatDates(item)),
+        books: ensureRdArray(data.books),
+        grants: ensureRdArray(data.grants).map(item => formatDates(item)),
+        consultancy: ensureRdArray(data.consultancy).map(item => formatDates(item)),
+        moocsCertifications: ensureRdArray(data.moocsCertifications).map(item => formatDates(item)),
+        participations: ensureRdArray(data.participations).map(item => formatDates(item)),
 
         academicOutput: { ...prev.academicOutput, ...data.academicOutput },
         statutoryInfo: { ...prev.statutoryInfo, ...data.statutoryInfo },
@@ -487,6 +435,78 @@ const EmployeeDashboard = () => {
     }
   };
 
+  // Auto-save effect - debounced save when formData changes
+  useEffect(() => {
+    // Skip auto-save on initial load
+    if (isInitialLoad.current) {
+      isInitialLoad.current = false;
+      return;
+    }
+
+    // Skip if profile is not editable
+    if (!isEditable()) return;
+
+    // Clear existing timeout
+    if (autoSaveTimeoutRef.current) {
+      clearTimeout(autoSaveTimeoutRef.current);
+    }
+
+    // Set new timeout for debounced save
+    autoSaveTimeoutRef.current = setTimeout(async () => {
+      try {
+        setAutoSaveStatus('saving');
+        await profileAPI.update(formData);
+        setAutoSaveStatus('saved');
+        // Clear saved status after 2 seconds
+        setTimeout(() => setAutoSaveStatus(''), 2000);
+      } catch (err) {
+        console.error('Auto-save error:', err);
+        setAutoSaveStatus('error');
+      }
+    }, 1000); // 1 second debounce
+
+    // Cleanup
+    return () => {
+      if (autoSaveTimeoutRef.current) {
+        clearTimeout(autoSaveTimeoutRef.current);
+      }
+    };
+  }, [formData]);
+
+  // Check if last entry in a dynamic section has ALL required fields filled
+  // Returns true only if ALL fields are filled in the last entry
+  const isLastEntryFilled = (section) => {
+    const entries = formData[section];
+    if (!entries || entries.length === 0) return true;
+
+    const lastEntry = entries[entries.length - 1];
+
+    // Define ALL required fields for each section
+    const requiredFields = {
+      journalArticles: ['typeOfPublication', 'articleType', 'authorPosition', 'journalName', 'indexing', 'publicationYear', 'issnNo', 'volumeNumber', 'issueNumber', 'pagesFrom', 'pagesTo', 'articleLink'],
+      patents: ['patentTitle', 'patentType', 'countryName', 'applicationNumber', 'filingDate', 'publicationDate', 'publishedJournalNumber', 'patentWebLink'],
+      books: ['bookTitle', 'isCorrespondingAuthor', 'numberOfAuthors', 'publishType', 'publisherName', 'isbnNumber', 'publicationYear', 'bookLink'],
+      grants: ['projectTitle', 'grantType', 'fundingAgency', 'sanctionedAmount', 'projectDurationFrom', 'projectDurationTo', 'role', 'projectStatus'],
+      consultancy: ['projectTitle', 'organizationName', 'consultancyAmount', 'durationFrom', 'durationTo'],
+      moocsCertifications: ['courseName', 'platform', 'completionDate', 'certificateLink'],
+      participations: ['eventType', 'eventScope', 'eventTitle', 'organizerName', 'eventDate', 'attendanceType', 'location', 'roleInEvent'],
+      professionalExperience: ['organizationName', 'designation', 'fromDate', 'toDate', 'totalYears', 'experienceType', 'responsibilities'],
+      educationUG: ['collegeName', 'university', 'degree', 'specialization', 'yearOfPassing', 'gradingType'],
+      educationPG: ['collegeName', 'university', 'degree', 'specialization', 'yearOfPassing', 'gradingType'],
+      educationPhD: ['university', 'topic', 'yearOfCompletion', 'guideName']
+    };
+
+    const fields = requiredFields[section] || [];
+
+    // Check if ALL required fields are filled
+    const allFilled = fields.every(field => {
+      const value = lastEntry[field];
+      return value !== undefined && value !== null && value.toString().trim() !== '';
+    });
+
+    return allFilled;
+  };
+
   const handleInputChange = (section, field, value) => {
     setFormData(prev => ({
       ...prev,
@@ -495,10 +515,6 @@ const EmployeeDashboard = () => {
         [field]: value
       }
     }));
-
-    // Trigger auto-save
-    setHasUnsavedChanges(true);
-    setFormDataVersion(prev => prev + 1);
 
     // Only run validation for specific validated fields to avoid unnecessary processing
     const key = `${section}.${field}`;
@@ -546,10 +562,6 @@ const EmployeeDashboard = () => {
         i === index ? { ...item, [field]: value } : item
       )
     }));
-
-    // Trigger auto-save
-    setHasUnsavedChanges(true);
-    setFormDataVersion(prev => prev + 1);
   };
 
   // Add new entry to education array
@@ -622,15 +634,22 @@ const EmployeeDashboard = () => {
 
   // Add generic dynamic entry
   const addDynamicEntry = (section) => {
+    // Validate that ALL fields in last entry are filled before adding new one
+    if (!isLastEntryFilled(section)) {
+      setError(`Please fill ALL required fields in the current entry before adding another.`);
+      setTimeout(() => setError(''), 4000);
+      return;
+    }
+
     const templates = {
       professionalExperience: { organizationName: '', designation: '', fromDate: '', toDate: '', totalYears: '', experienceType: '', responsibilities: '', experienceCertificate: null },
       journalArticles: { typeOfPublication: '', articleType: '', authorPosition: '', journalName: '', indexing: '', publicationYear: '', issnNo: '', volumeNumber: '', issueNumber: '', pagesFrom: '', pagesTo: '', articleLink: '', proofOfPublication: null, additionalInfo: '' },
       patents: { patentTitle: '', patentType: '', countryName: '', applicationNumber: '', filingDate: '', publicationDate: '', publishedJournalNumber: '', patentWebLink: '', additionalInfo: '', proofDocument: null },
-      books: { bookTitle: '', publishType: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null },
+      books: { bookTitle: '', isCorrespondingAuthor: '', numberOfAuthors: '', authorNames: [], publishType: '', publisherName: '', isbnNumber: '', publicationYear: '', bookLink: '', proofDocument: null },
       grants: { projectTitle: '', grantType: '', fundingAgency: '', sanctionedAmount: '', projectDurationFrom: '', projectDurationTo: '', role: '', projectStatus: '', proofDocument: null },
       consultancy: { projectTitle: '', organizationName: '', consultancyAmount: '', durationFrom: '', durationTo: '', proofDocument: null },
       moocsCertifications: { courseName: '', platform: '', completionDate: '', certificateLink: '', certificate: null },
-      participations: { eventType: '', eventScope: '', eventTitle: '', organizerName: '', eventDate: '', roleInEvent: '', certificate: null }
+      participations: { eventType: '', eventScope: '', eventTitle: '', organizerName: '', eventDate: '', attendanceType: '', location: '', roleInEvent: '', certificate: null }
     };
 
     if (templates[section]) {
@@ -643,7 +662,11 @@ const EmployeeDashboard = () => {
 
   // Remove generic dynamic entry
   const removeDynamicEntry = (section, index) => {
-    if (formData[section].length <= 1) return;
+    // R&D sections can be removed completely (down to 0)
+    const rdSections = ['journalArticles', 'patents', 'books', 'grants', 'consultancy', 'moocsCertifications', 'participations'];
+    const minEntries = rdSections.includes(section) ? 0 : 1;
+
+    if (formData[section].length <= minEntries) return;
     setFormData(prev => ({
       ...prev,
       [section]: prev[section].filter((_, i) => i !== index)
@@ -854,7 +877,6 @@ const EmployeeDashboard = () => {
     if (!formData.professionalInfo.designation?.trim()) errors.push('Designation is required');
 
     // Identity Proof - At least one required
-    if (!formData.identityInfo.bloodGroup) errors.push('Blood Group is required');
     const hasIdentityProof = documents.aadhar || documents.pan || documents.voterId || documents.passport ||
       formData.identityInfo.aadhar?.trim() || formData.identityInfo.pan?.trim() ||
       formData.identityInfo.voterId?.trim() || formData.identityInfo.passport?.trim();
@@ -1008,21 +1030,15 @@ const EmployeeDashboard = () => {
           </div>
         </div>
 
-        {/* Auto-save Status Indicator */}
-        <div className="autosave-status" style={{ marginRight: 'auto', marginLeft: '2rem', display: 'flex', alignItems: 'center', fontWeight: '500', fontSize: '0.9rem' }}>
-          {autoSaving && <span className="saving" style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '5px' }}>⏳ Saving...</span>}
-          {!autoSaving && hasUnsavedChanges && <span className="unsaved" style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: '5px' }}>📝 Unsaved changes...</span>}
-          {!autoSaving && !hasUnsavedChanges && lastSaved && <span className="saved" style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: '5px' }}>✅ Saved at {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
-        </div>
-
         <div className="nav-pills-container">
           <button className="nav-pill" onClick={() => navigate('/employee-dashboard')}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
-            <span>Dashboard</span>
+            <span>Home</span>
           </button>
-          <button className="nav-pill active">
+          <button className={`nav-pill active`}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
             </svg>
@@ -1036,9 +1052,22 @@ const EmployeeDashboard = () => {
           </button>
         </div>
 
+        {/* Auto-save Status Indicator */}
+        {autoSaveStatus && (
+          <div className={`auto-save-indicator ${autoSaveStatus}`}>
+            {autoSaveStatus === 'saving' && <><span className="save-spinner"></span> Saving...</>}
+            {autoSaveStatus === 'saved' && <>✓ Saved</>}
+            {autoSaveStatus === 'error' && <>⚠ Save failed</>}
+          </div>
+        )}
+
         <div className="nav-user">
           <button className="profile-pill-btn">
-            <div className="profile-avatar">{user.username?.charAt(0).toUpperCase()}</div>
+            {formData.basicInfo.profilePicture ? (
+              <img src={formData.basicInfo.profilePicture} alt="Profile" className="profile-avatar-img" />
+            ) : (
+              <div className="profile-avatar">{user.username?.charAt(0).toUpperCase()}</div>
+            )}
             <span className="profile-name">{user.username}</span>
           </button>
           <button onClick={handleLogout} className="logout-pill-btn" title="Logout">
@@ -1051,13 +1080,7 @@ const EmployeeDashboard = () => {
 
       {/* Mobile Bottom Navigation */}
       <div className="mobile-bottom-nav">
-        <button className="mobile-nav-item" onClick={() => navigate('/employee-dashboard')}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
-          </svg>
-          Dashboard
-        </button>
-        <button className="mobile-nav-item active">
+        <button className={`mobile-nav-item ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
           </svg>
@@ -1069,6 +1092,12 @@ const EmployeeDashboard = () => {
           </svg>
           Documents
         </button>
+        <button className="mobile-nav-item" disabled>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82" />
+          </svg>
+          Settings
+        </button>
       </div>
 
       {/* Status Banner */}
@@ -1077,12 +1106,6 @@ const EmployeeDashboard = () => {
         <div className="status-content">
           <strong>{statusInfo.label}</strong>
           <p>{statusInfo.message}</p>
-        </div>
-        {/* Auto-save Indicator */}
-        <div className="autosave-status">
-          {autoSaving && <span className="saving">⏳ Saving...</span>}
-          {!autoSaving && lastSaved && <span className="saved">Last saved: {lastSaved.toLocaleTimeString()}</span>}
-          {!autoSaving && hasUnsavedChanges && <span className="unsaved">📝 Unsaved changes</span>}
         </div>
       </div>
 
@@ -1143,7 +1166,7 @@ const EmployeeDashboard = () => {
       {/* Main Form */}
       <main className="dashboard-main">
         {/* Section 1: Basic Info */}
-        <FormSection onSave={handleSave} isSaving={saving} id="basicInfo" title="Basic Information" icon="👤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('basicInfo')}>
+        <FormSection id="basicInfo" title="Basic Information" icon="👤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('basicInfo')}>
           <div className="form-group">
             <label>
               Employee ID
@@ -1199,8 +1222,8 @@ const EmployeeDashboard = () => {
             </select>
           </div>
           <div className="form-group">
-            <label>Blood Group</label>
-            <select value={formData.basicInfo.bloodGroup || ''} onChange={(e) => handleInputChange('basicInfo', 'bloodGroup', e.target.value)} disabled={disabled}>
+            <label>Blood Group <span className="required">*</span></label>
+            <select value={formData.identityInfo.bloodGroup || ''} onChange={(e) => handleInputChange('identityInfo', 'bloodGroup', e.target.value)} disabled={disabled}>
               <option value="">Select</option>
               <option value="A+">A+</option><option value="A-">A-</option>
               <option value="B+">B+</option><option value="B-">B-</option>
@@ -1232,7 +1255,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 2: Family Details */}
-        <FormSection onSave={handleSave} isSaving={saving} id="familyInfo" title="Family Details" icon="👨‍👩‍👧" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('familyInfo')}>
+        <FormSection id="familyInfo" title="Family Details" icon="👨‍👩‍👧" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('familyInfo')}>
           <div className="form-group">
             <label>Father's Name</label>
             <input type="text" value={formData.familyInfo.fatherName || ''} onChange={(e) => handleInputChange('familyInfo', 'fatherName', e.target.value)} disabled={disabled} />
@@ -1262,7 +1285,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 3: Identity */}
-        <FormSection onSave={handleSave} isSaving={saving} id="identityInfo" title="Identity Documents" icon="🪪" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('identityInfo')}>
+        <FormSection id="identityInfo" title="Identity Documents" icon="🪪" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('identityInfo')}>
 
           {/* Identity Proof Required Notice */}
           <div className="form-group full-width">
@@ -1272,21 +1295,11 @@ const EmployeeDashboard = () => {
           </div>
 
           <div className="form-group">
-            <label>Blood Group <span className="required">*</span></label>
-            <select value={formData.identityInfo.bloodGroup || ''} onChange={(e) => handleInputChange('identityInfo', 'bloodGroup', e.target.value)} disabled={disabled}>
-              <option value="">Select Blood Group</option>
-              {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => (
-                <option key={bg} value={bg}>{bg}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label>Aadhar Number <span className="required">*</span></label>
+            <label>Aadhar Number</label>
             <input type="text" value={formData.identityInfo.aadhar || ''} onChange={(e) => handleInputChange('identityInfo', 'aadhar', e.target.value)} disabled={disabled} placeholder="XXXX XXXX XXXX" />
           </div>
           <div className="form-group">
-            <label>PAN Number <span className="required">*</span></label>
+            <label>PAN Number</label>
             <input type="text" value={formData.identityInfo.pan || ''} onChange={(e) => handleInputChange('identityInfo', 'pan', e.target.value)} disabled={disabled} placeholder="ABCDE1234F" />
           </div>
           <div className="form-group">
@@ -1393,7 +1406,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 4: Contact Info */}
-        <FormSection onSave={handleSave} isSaving={saving} id="contactInfo" title="Contact Information" icon="📞" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('contactInfo')}>
+        <FormSection id="contactInfo" title="Contact Information" icon="📞" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('contactInfo')}>
           <div className="form-group">
             <label>Mobile <span className="required">*</span></label>
             <input type="tel" value={formData.contactInfo.mobile || ''} onChange={(e) => handleInputChange('contactInfo', 'mobile', e.target.value)} disabled={disabled} placeholder="+91 XXXXX XXXXX" />
@@ -1421,7 +1434,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 5: Address */}
-        <FormSection onSave={handleSave} isSaving={saving} id="addressInfo" title="Address Details" icon="🏠" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('addressInfo')}>
+        <FormSection id="addressInfo" title="Address Details" icon="🏠" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('addressInfo')}>
           <div className="form-group full-width">
             <label>Present Address</label>
             <textarea value={formData.addressInfo.presentAddress || ''} onChange={(e) => handleInputChange('addressInfo', 'presentAddress', e.target.value)} disabled={disabled} rows="2" />
@@ -1435,7 +1448,7 @@ const EmployeeDashboard = () => {
             <input type="text" value={formData.addressInfo.presentState || ''} onChange={(e) => handleInputChange('addressInfo', 'presentState', e.target.value)} disabled={disabled} />
           </div>
           <div className="form-group">
-            <label>Pincode <span className="required">*</span></label>
+            <label>Pincode</label>
             <input type="text" value={formData.addressInfo.presentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'presentPincode', e.target.value)} disabled={disabled} />
           </div>
           <div className="form-group full-width checkbox-group">
@@ -1457,56 +1470,15 @@ const EmployeeDashboard = () => {
                 <input type="text" value={formData.addressInfo.permanentState || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentState', e.target.value)} disabled={disabled} />
               </div>
               <div className="form-group">
-                <label>Pincode <span className="required">*</span></label>
+                <label>Pincode</label>
                 <input type="text" value={formData.addressInfo.permanentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentPincode', e.target.value)} disabled={disabled} />
               </div>
             </>
           )}
         </FormSection>
 
-        {/* Section 6: Bank Info */}
-        <FormSection onSave={handleSave} isSaving={saving} id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
-          <div className="form-group">
-            <label>Bank Name <span className="required">*</span></label>
-            <input type="text" value={formData.bankInfo.bankName || ''} onChange={(e) => handleInputChange('bankInfo', 'bankName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Branch Name</label>
-            <input type="text" value={formData.bankInfo.branchName || ''} onChange={(e) => handleInputChange('bankInfo', 'branchName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Account Number <span className="required">*</span></label>
-            <input type="text" value={formData.bankInfo.accountNo || ''} onChange={(e) => handleInputChange('bankInfo', 'accountNo', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>IFSC Code <span className="required">*</span></label>
-            <input type="text" value={formData.bankInfo.ifscCode || ''} onChange={(e) => handleInputChange('bankInfo', 'ifscCode', e.target.value)} disabled={disabled} style={{ textTransform: 'uppercase' }} />
-          </div>
-          <div className="form-group full-width">
-            <label>Bank Passbook / Cheque</label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="document_passbook"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('document', 'passbook', e.target.files[0])}
-                disabled={!isEditable() || uploading['document_passbook']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="document_passbook" className={`file-upload-btn ${documents.passbook ? 'has-file' : ''}`}>
-                {uploading['document_passbook'] ? '⏳ Uploading...' : documents.passbook ? '✅ Re-upload' : '📤 Upload Passbook'}
-              </label>
-              {documents.passbook && (
-                <a href={documents.passbook} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-        </FormSection>
-
         {/* Section 6: Professional Info */}
-        <FormSection onSave={handleSave} isSaving={saving} id="professionalInfo" title="Professional Information" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalInfo')}>
+        <FormSection id="professionalInfo" title="Professional Information" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalInfo')}>
           {/* HR-Provided Information Section */}
           {userAccountInfo && (
             <div className="form-group full-width" style={{
@@ -1645,7 +1617,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 7: Salary */}
-        <FormSection onSave={handleSave} isSaving={saving} id="salaryInfo" title="Salary & Benefits" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('salaryInfo')}>
+        <FormSection id="salaryInfo" title="Salary & Benefits" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('salaryInfo')}>
           <div className="form-group">
             <label>Gross Salary (₹)</label>
             <input type="number" value={formData.salaryInfo.grossSalary || ''} onChange={(e) => handleInputChange('salaryInfo', 'grossSalary', e.target.value)} disabled={disabled} min="0" />
@@ -1665,7 +1637,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 7.1: Professional Experience (New) */}
-        <FormSection onSave={handleSave} isSaving={saving} id="professionalExperience" title="Professional Experience" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalExperience')}>
+        <FormSection id="professionalExperience" title="Professional Experience" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalExperience')}>
           {formData.professionalExperience.map((exp, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -1725,7 +1697,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 8: Education - Matriculation */}
-        <FormSection onSave={handleSave} isSaving={saving} id="educationMatriculation" title="Education - Matriculation (10th)" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationMatriculation')}>
+        <FormSection id="educationMatriculation" title="Education - Matriculation (10th)" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationMatriculation')}>
           <div className="form-group">
             <label>School Name</label>
             <input type="text" value={formData.educationMatriculation.schoolName || ''} onChange={(e) => handleInputChange('educationMatriculation', 'schoolName', e.target.value)} disabled={disabled} />
@@ -1798,7 +1770,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 9: Education - Intermediate */}
-        <FormSection onSave={handleSave} isSaving={saving} id="educationIntermediate" title="Education - Intermediate (12th/Diploma)" icon="📖" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationIntermediate')}>
+        <FormSection id="educationIntermediate" title="Education - Intermediate (12th/Diploma)" icon="📖" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationIntermediate')}>
           <div className="form-group">
             <label>Education Type <span className="required">*</span></label>
             <select value={formData.educationIntermediate.educationType || ''} onChange={(e) => handleInputChange('educationIntermediate', 'educationType', e.target.value)} disabled={disabled}>
@@ -1883,7 +1855,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 10: Education - UG (Dynamic Array) */}
-        <FormSection onSave={handleSave} isSaving={saving} id="educationUG" title="Education - Undergraduate (UG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationUG')}>
+        <FormSection id="educationUG" title="Education - Undergraduate (UG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationUG')}>
           {formData.educationUG.map((ug, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -1969,7 +1941,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 11: Education - PG (Dynamic Array) */}
-        <FormSection onSave={handleSave} isSaving={saving} id="educationPG" title="Education - Postgraduate (PG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPG')}>
+        <FormSection id="educationPG" title="Education - Postgraduate (PG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPG')}>
           {formData.educationPG.map((pg, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2053,7 +2025,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 12: Education - PhD (Dynamic Array) */}
-        <FormSection onSave={handleSave} isSaving={saving} id="educationPhD" title="Education - PhD" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPhD')}>
+        <FormSection id="educationPhD" title="Education - PhD" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPhD')}>
           {formData.educationPhD.map((phd, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
@@ -2097,7 +2069,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 13: Certifications (Dynamic) */}
-        <FormSection onSave={handleSave} isSaving={saving} id="certifications" title="Certifications & Qualifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('certifications')}>
+        <FormSection id="certifications" title="Certifications & Qualifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('certifications')}>
 
           {/* Competitive Exams Subsection */}
           <div className="cert-subsection">
@@ -2241,12 +2213,12 @@ const EmployeeDashboard = () => {
         {/* Step 4: R&D Contributions Section */}
 
         {/* 1. Journal Articles */}
-        <FormSection onSave={handleSave} isSaving={saving} id="journalArticles" title="Journal Articles" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
+        <FormSection id="journalArticles" title="Journal Articles" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
           {formData.journalArticles.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
                 <span className="entry-title">Journal Article {index + 1}</span>
-                {formData.journalArticles.length > 1 && (
+                {isEditable() && (
                   <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={disabled}>✕ Remove</button>
                 )}
               </div>
@@ -2334,12 +2306,12 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 2. Patents */}
-        <FormSection onSave={handleSave} isSaving={saving} id="patents" title="Patents" icon="💡" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('patents')}>
+        <FormSection id="patents" title="Patents" icon="💡" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('patents')}>
           {formData.patents.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
                 <span className="entry-title">Patent {index + 1}</span>
-                {formData.patents.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={disabled}>✕ Remove</button>)}
+                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={disabled}>✕ Remove</button>}
               </div>
               <div className="entry-fields">
                 <div className="form-group full-width">
@@ -2388,18 +2360,54 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 3. Books */}
-        <FormSection onSave={handleSave} isSaving={saving} id="books" title="Books" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('books')}>
+        <FormSection id="books" title="Books" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('books')}>
           {formData.books.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
                 <span className="entry-title">Book {index + 1}</span>
-                {formData.books.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={disabled}>✕ Remove</button>)}
+                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={disabled}>✕ Remove</button>}
               </div>
               <div className="entry-fields">
                 <div className="form-group full-width">
                   <label>Book Title</label>
                   <input type="text" value={item.bookTitle || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookTitle', e.target.value)} disabled={disabled} />
                 </div>
+                <div className="form-group">
+                  <label>Are you a Corresponding Author?</label>
+                  <select value={item.isCorrespondingAuthor || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isCorrespondingAuthor', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Number of Authors</label>
+                  <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('books', index, 'numberOfAuthors', e.target.value)} disabled={disabled} placeholder="e.g., 3" />
+                </div>
+                {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 && (
+                  <div className="form-group full-width">
+                    <label>Author Names</label>
+                    <div className="authors-list">
+                      {Array.from({ length: Math.min(parseInt(item.numberOfAuthors) || 0, 20) }, (_, i) => (
+                        <div key={i} className="author-input-row" style={{ display: 'flex', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
+                          <span style={{ minWidth: '80px', fontSize: '0.85rem', color: '#6b7280' }}>Author {i + 1}:</span>
+                          <input
+                            type="text"
+                            value={(item.authorNames && item.authorNames[i]) || ''}
+                            onChange={(e) => {
+                              const newNames = [...(item.authorNames || [])];
+                              newNames[i] = e.target.value;
+                              handleDynamicInputChange('books', index, 'authorNames', newNames);
+                            }}
+                            disabled={disabled}
+                            placeholder={`Enter Author ${i + 1} name`}
+                            style={{ flex: 1 }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="form-group">
                   <label>Publish Type</label>
                   <select value={item.publishType || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publishType', e.target.value)} disabled={disabled}>
@@ -2434,12 +2442,12 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 4. Grants */}
-        <FormSection onSave={handleSave} isSaving={saving} id="grants" title="Grants & Funded Projects" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('grants')}>
+        <FormSection id="grants" title="Grants & Funded Projects" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('grants')}>
           {formData.grants.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
                 <span className="entry-title">Project {index + 1}</span>
-                {formData.grants.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={disabled}>✕ Remove</button>)}
+                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={disabled}>✕ Remove</button>}
               </div>
               <div className="entry-fields">
                 <div className="form-group full-width">
@@ -2453,6 +2461,7 @@ const EmployeeDashboard = () => {
                     <option value="Government">Government</option>
                     <option value="Industry">Industry</option>
                     <option value="Internal">Internal</option>
+                    <option value="Other">Other</option>
                   </select>
                 </div>
                 <div className="form-group">
@@ -2477,6 +2486,7 @@ const EmployeeDashboard = () => {
                     <option value="">Select</option>
                     <option value="Principal Investigator">Principal Investigator</option>
                     <option value="Co-Investigator">Co-Investigator</option>
+                    <option value="Other">Other</option>
                   </select>
                 </div>
                 <div className="form-group">
@@ -2497,12 +2507,12 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 5. Consultancy */}
-        <FormSection onSave={handleSave} isSaving={saving} id="consultancy" title="Consultancy" icon="🤝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('consultancy')}>
+        <FormSection id="consultancy" title="Consultancy" icon="🤝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('consultancy')}>
           {formData.consultancy.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
                 <span className="entry-title">Consultancy {index + 1}</span>
-                {formData.consultancy.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={disabled}>✕ Remove</button>)}
+                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={disabled}>✕ Remove</button>}
               </div>
               <div className="entry-fields">
                 <div className="form-group full-width">
@@ -2535,12 +2545,12 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 6. MOOCs/Certifications */}
-        <FormSection onSave={handleSave} isSaving={saving} id="moocsCertifications" title="MOOCs & Certifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('moocsCertifications')}>
+        <FormSection id="moocsCertifications" title="MOOCs & Certifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('moocsCertifications')}>
           {formData.moocsCertifications.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
                 <span className="entry-title">Certification {index + 1}</span>
-                {formData.moocsCertifications.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={disabled}>✕ Remove</button>)}
+                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={disabled}>✕ Remove</button>}
               </div>
               <div className="entry-fields">
                 <div className="form-group full-width">
@@ -2569,12 +2579,12 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* 7. Participations */}
-        <FormSection onSave={handleSave} isSaving={saving} id="participations" title="Participations (Conferences/FDPs)" icon="🎤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('participations')}>
+        <FormSection id="participations" title="Participations (Conferences/FDPs)" icon="🎤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('participations')}>
           {formData.participations.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
                 <span className="entry-title">Event {index + 1}</span>
-                {formData.participations.length > 1 && (<button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={disabled}>✕ Remove</button>)}
+                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={disabled}>✕ Remove</button>}
               </div>
               <div className="entry-fields">
                 <div className="form-group">
@@ -2601,12 +2611,24 @@ const EmployeeDashboard = () => {
                   <input type="text" value={item.eventTitle || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventTitle', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
-                  <label>Organizer</label>
+                  <label>Name of the Organizer</label>
                   <input type="text" value={item.organizerName || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'organizerName', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
                   <label>Date</label>
                   <input type="date" value={item.eventDate || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventDate', e.target.value)} disabled={disabled} />
+                </div>
+                <div className="form-group">
+                  <label>Type of Attend</label>
+                  <select value={item.attendanceType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'attendanceType', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="Online">Online</option>
+                    <option value="Offline">Offline</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Location</label>
+                  <input type="text" value={item.location || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'location', e.target.value)} disabled={disabled} placeholder="City, Venue" />
                 </div>
                 <div className="form-group">
                   <label>Role</label>
@@ -2627,7 +2649,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 15: Statutory Info */}
-        <FormSection onSave={handleSave} isSaving={saving} id="statutoryInfo" title="Statutory Information" icon="📋" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('statutoryInfo')}>
+        <FormSection id="statutoryInfo" title="Statutory Information" icon="📋" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('statutoryInfo')}>
           <div className="form-group">
             <label>PF Number</label>
             <input type="text" value={formData.statutoryInfo.pfNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'pfNo', e.target.value)} disabled={disabled} />
@@ -2643,7 +2665,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 16: Bank Details */}
-        <FormSection onSave={handleSave} isSaving={saving} id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
+        <FormSection id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
           <div className="form-group">
             <label>Bank Name</label>
             <input type="text" value={formData.bankInfo.bankName || ''} onChange={(e) => handleInputChange('bankInfo', 'bankName', e.target.value)} disabled={disabled} />
@@ -2686,7 +2708,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 17: Registration IDs (Dynamic) */}
-        <FormSection onSave={handleSave} isSaving={saving} id="registrationIds" title="Registration IDs" icon="🆔" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
+        <FormSection id="registrationIds" title="Registration IDs" icon="🆔" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
           <div className="form-group full-width">
             <div className="info-notice">
               Click the ➕ button next to each registration type if you have that ID to add the details.
@@ -2777,7 +2799,7 @@ const EmployeeDashboard = () => {
         </FormSection>
 
         {/* Section 18: Nominee Info */}
-        <FormSection onSave={handleSave} isSaving={saving} id="nomineeInfo" title="Nominee & Dependents" icon="👥" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('nomineeInfo')}>
+        <FormSection id="nomineeInfo" title="Nominee & Dependents" icon="👥" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('nomineeInfo')}>
           <div className="form-group">
             <label>Nominee Name</label>
             <input type="text" value={formData.nomineeInfo.nomineeName || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeName', e.target.value)} disabled={disabled} />

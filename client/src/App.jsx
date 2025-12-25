@@ -62,7 +62,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-          {/* Employee Dashboard - Overview/Home page */}
           <Route
             path="/employee-dashboard"
             element={
@@ -71,7 +70,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-          {/* Employee Profile - Form page */}
           <Route
             path="/employee-profile"
             element={

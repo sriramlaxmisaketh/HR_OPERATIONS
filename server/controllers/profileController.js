@@ -56,43 +56,56 @@ const updateProfile = async (req, res) => {
       });
     }
 
-    // All updateable sections
+    // All updateable sections (including R&D sections)
     const sections = [
       'basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo',
       'professionalInfo', 'salaryInfo', 'educationMatriculation', 'educationIntermediate',
       'educationUG', 'educationPG', 'educationPhD', 'certifications', 'academicOutput',
       'statutoryInfo', 'bankInfo', 'registrationIds', 'nomineeInfo',
-      // New Sections
-      'professionalExperience', 'journalArticles', 'patents', 'books', 'grants',
-      'consultancy', 'moocsCertifications', 'participations',
+      // R&D Sections
+      'professionalExperience', 'journalArticles', 'patents', 'books',
+      'grants', 'consultancy', 'moocsCertifications', 'participations',
       // Legacy fields for backward compatibility
       'personalInfo'
     ];
 
+    // Array sections that should be replaced entirely (not merged)
+    const arraySections = [
+      'professionalExperience', 'journalArticles', 'patents', 'books',
+      'grants', 'consultancy', 'moocsCertifications', 'participations',
+      'educationUG', 'educationPG', 'educationPhD'
+    ];
+
     // Update each section if provided in request body
     sections.forEach(section => {
-      if (req.body[section]) {
-        const updatedSection = {
-          ...profile[section]?.toObject?.() || profile[section] || {},
-          ...req.body[section]
-        };
+      if (req.body[section] !== undefined) {
+        // Arrays should be replaced entirely, not merged
+        if (arraySections.includes(section)) {
+          profile[section] = req.body[section];
+        } else {
+          // Objects should be merged
+          const updatedSection = {
+            ...profile[section]?.toObject?.() || profile[section] || {},
+            ...req.body[section]
+          };
 
-        // Protect HR-managed fields from employee updates
-        if (section === 'basicInfo' && profile[section]?.empId) {
-          // Preserve HR-assigned Employee ID
-          updatedSection.empId = profile[section].empId;
-        }
-        if (section === 'professionalInfo') {
-          // Preserve HR-assigned DOJ fields
-          if (profile[section]?.doj) {
-            updatedSection.doj = profile[section].doj;
+          // Protect HR-managed fields from employee updates
+          if (section === 'basicInfo' && profile[section]?.empId) {
+            // Preserve HR-assigned Employee ID
+            updatedSection.empId = profile[section].empId;
           }
-          if (profile[section]?.physicalDoj) {
-            updatedSection.physicalDoj = profile[section].physicalDoj;
+          if (section === 'professionalInfo') {
+            // Preserve HR-assigned DOJ fields
+            if (profile[section]?.doj) {
+              updatedSection.doj = profile[section].doj;
+            }
+            if (profile[section]?.physicalDoj) {
+              updatedSection.physicalDoj = profile[section].physicalDoj;
+            }
           }
-        }
 
-        profile[section] = updatedSection;
+          profile[section] = updatedSection;
+        }
       }
     });
 

@@ -232,6 +232,9 @@ const employeeProfileSchema = new mongoose.Schema({
   // 3. Books
   books: [{
     bookTitle: { type: String, trim: true, default: '' },
+    isCorrespondingAuthor: { type: String, enum: ['Yes', 'No', ''], default: '' },
+    numberOfAuthors: { type: Number },
+    authorNames: [{ type: String, trim: true }],
     publishType: { type: String, enum: ['National', 'International', ''], default: '' },
     publisherName: { type: String, trim: true, default: '' },
     isbnNumber: { type: String, trim: true, default: '' },
@@ -243,12 +246,12 @@ const employeeProfileSchema = new mongoose.Schema({
   // 4. Grants & Funded Projects
   grants: [{
     projectTitle: { type: String, trim: true, default: '' },
-    grantType: { type: String, enum: ['Government', 'Industry', 'Internal', ''], default: '' },
+    grantType: { type: String, enum: ['Government', 'Industry', 'Internal', 'Other', ''], default: '' },
     fundingAgency: { type: String, trim: true, default: '' },
     sanctionedAmount: { type: Number, default: 0 },
     projectDurationFrom: { type: Date },
     projectDurationTo: { type: Date },
-    role: { type: String, enum: ['Principal Investigator', 'Co-Investigator', ''], default: '' },
+    role: { type: String, enum: ['Principal Investigator', 'Co-Investigator', 'Other', ''], default: '' },
     projectStatus: { type: String, enum: ['Ongoing', 'Completed', ''], default: '' },
     proofDocument: { type: String, default: '' }
   }],
@@ -279,6 +282,8 @@ const employeeProfileSchema = new mongoose.Schema({
     eventTitle: { type: String, trim: true, default: '' },
     organizerName: { type: String, trim: true, default: '' },
     eventDate: { type: Date },
+    attendanceType: { type: String, enum: ['Online', 'Offline', ''], default: '' },
+    location: { type: String, trim: true, default: '' },
     roleInEvent: { type: String, enum: ['Presenter', 'Participant', 'Organizer', ''], default: '' },
     certificate: { type: String, default: '' }
   }],
