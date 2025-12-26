@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { profileAPI, uploadAPI, validators } from '../services/api';
+import { profileAPI, uploadAPI, validators, appraisalAPI } from '../services/api';
+import TeachingAppraisal from '../components/TeachingAppraisal';
 import './EmployeeDashboard.css';
 
 // Define FormSection outside main component to prevent recreation on every render
@@ -60,6 +61,8 @@ const EmployeeDashboard = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [activeTab, setActiveTab] = useState('profile');
+  const [showAppraisal, setShowAppraisal] = useState(false);
+  const [appraisalInfo, setAppraisalInfo] = useState({ isActive: false, employeeInfo: null });
   const [validationErrors, setValidationErrors] = useState({});
   const [autoSaveStatus, setAutoSaveStatus] = useState(''); // 'saving', 'saved', 'error'
   const autoSaveTimeoutRef = useRef(null);
@@ -434,6 +437,30 @@ const EmployeeDashboard = () => {
     } catch (err) {
       console.error('Error fetching comments:', err);
     }
+  };
+
+  // Fetch appraisal info
+  const fetchAppraisalInfo = async () => {
+    try {
+      const response = await appraisalAPI.getMe();
+      setAppraisalInfo({
+        isActive: response.data.isAppraisalActive,
+        employeeInfo: response.data.employeeInfo
+      });
+    } catch (err) {
+      console.error('Error fetching appraisal info:', err);
+    }
+  };
+
+  // Handle opening appraisal form
+  const handleOpenAppraisal = async () => {
+    await fetchAppraisalInfo();
+    setShowAppraisal(true);
+  };
+
+  // Handle closing appraisal form
+  const handleCloseAppraisal = () => {
+    setShowAppraisal(false);
   };
 
   // Auto-save effect - debounced save when formData changes
@@ -1029,6 +1056,18 @@ const EmployeeDashboard = () => {
 
   return (
     <div className="employee-dashboard">
+      {/* Teaching Appraisal Form - Full Screen Overlay */}
+      {showAppraisal && (
+        <TeachingAppraisal
+          employeeInfo={appraisalInfo.employeeInfo}
+          isAppraisalActive={appraisalInfo.isActive}
+          onClose={handleCloseAppraisal}
+        />
+      )}
+
+      {/* Main Dashboard - Hidden when appraisal is open */}
+      {!showAppraisal && (
+        <>
       {/* Top Navigation */}
       <nav className="employee-nav-top">
         <div className="nav-brand">
@@ -1058,6 +1097,12 @@ const EmployeeDashboard = () => {
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
             </svg>
             <span>Documents</span>
+          </button>
+          <button className={`nav-pill ${showAppraisal ? 'active' : ''}`} onClick={handleOpenAppraisal}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+            <span>Appraisal</span>
           </button>
         </div>
 
@@ -3040,6 +3085,8 @@ const EmployeeDashboard = () => {
             </div>
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );

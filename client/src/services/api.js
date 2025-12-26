@@ -104,6 +104,17 @@ export const uploadAPI = {
   delete: (fileType, documentType) => api.delete(`/upload/${fileType}/${documentType}`)
 };
 
+// Appraisal API (Teaching Appraisal Form)
+export const appraisalAPI = {
+  getMe: (academicYear) => api.get('/appraisal/me', { params: { academicYear } }),
+  save: (data) => api.post('/appraisal/save', data),
+  submit: (data) => api.post('/appraisal/submit', data),
+  // HR functions
+  activate: (employeeProfileId) => api.post(`/appraisal/activate/${employeeProfileId}`),
+  deactivate: (employeeProfileId) => api.post(`/appraisal/deactivate/${employeeProfileId}`),
+  getAll: (params) => api.get('/appraisal/all', { params })
+};
+
 // Form Validation Utilities
 export const validators = {
   // Aadhar: 12 digits

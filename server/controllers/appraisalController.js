@@ -1,0 +1,231 @@
+import TeachingAppraisal from '../models/TeachingAppraisal.js';
+import EmployeeProfile from '../models/EmployeeProfile.js';
+
+// Get current employee's appraisal for a specific academic year
+export const getMyAppraisal = async (req, res) => {
+  try {
+    const { academicYear } = req.query;
+    const userId = req.user._id;
+
+    // First get the employee profile
+    const employeeProfile = await EmployeeProfile.findOne({ userId })
+      .populate({
+        path: 'userId',
+        populate: [
+          { path: 'institute', select: 'name code type' },
+          { path: 'branch', select: 'name code' }
+        ]
+      });
+
+    if (!employeeProfile) {
+      return res.status(404).json({ message: 'Employee profile not found' });
+    }
+
+    // Check if appraisal is activated for this employee
+    const isAppraisalActive = employeeProfile.appraisalStatus?.isActive || false;
+
+    // Get or create appraisal for the academic year
+    let appraisal = await TeachingAppraisal.findOne({ 
+      userId, 
+      academicYear: academicYear || getCurrentAcademicYear() 
+    });
+
+    // Return employee info along with appraisal data
+    const employeeInfo = {
+      empId: employeeProfile.basicInfo?.empId || '',
+      name: `${employeeProfile.basicInfo?.salutation || ''} ${employeeProfile.basicInfo?.name || ''} ${employeeProfile.basicInfo?.surname || ''}`.trim(),
+      college: employeeProfile.userId?.institute?.name || '',
+      department: employeeProfile.professionalInfo?.departmentName || '',
+      designation: employeeProfile.professionalInfo?.designation || '',
+      doj: employeeProfile.professionalInfo?.doj || null,
+      dob: employeeProfile.basicInfo?.dateOfBirth || null,
+      workloadTheory: employeeProfile.professionalInfo?.workloadTheory || 0,
+      workloadLabs: employeeProfile.professionalInfo?.workloadLabs || 0
+    };
+
+    res.json({
+      isAppraisalActive,
+      employeeInfo,
+      appraisal: appraisal || null,
+      academicYear: academicYear || getCurrentAcademicYear()
+    });
+  } catch (error) {
+    console.error('Get appraisal error:', error);
+    res.status(500).json({ message: 'Server error fetching appraisal' });
+  }
+};
+
+// Create or update appraisal
+export const saveAppraisal = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { academicYear, sectionA } = req.body;
+
+    // Get employee profile
+    const employeeProfile = await EmployeeProfile.findOne({ userId });
+    if (!employeeProfile) {
+      return res.status(404).json({ message: 'Employee profile not found' });
+    }
+
+    // Check if appraisal is unlocked
+    if (!employeeProfile.appraisalStatus?.isActive) {
+      return res.status(403).json({ 
+        message: 'Appraisal is not activated. Please contact HR.' 
+      });
+    }
+
+    // Find existing or create new
+    let appraisal = await TeachingAppraisal.findOne({ userId, academicYear });
+
+    if (appraisal) {
+      // Update existing
+      appraisal.sectionA = sectionA || [];
+      appraisal.calculateSectionAAverage();
+      await appraisal.save();
+    } else {
+      // Create new
+      appraisal = new TeachingAppraisal({
+        employeeId: employeeProfile._id,
+        userId,
+        academicYear,
+        sectionA: sectionA || [],
+        isUnlocked: true
+      });
+      await appraisal.save();
+    }
+
+    res.json({
+      message: 'Appraisal saved successfully',
+      appraisal
+    });
+  } catch (error) {
+    console.error('Save appraisal error:', error);
+    res.status(500).json({ message: 'Server error saving appraisal' });
+  }
+};
+
+// Submit appraisal for review
+export const submitAppraisal = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { academicYear } = req.body;
+
+    const appraisal = await TeachingAppraisal.findOne({ userId, academicYear });
+    
+    if (!appraisal) {
+      return res.status(404).json({ message: 'Appraisal not found' });
+    }
+
+    appraisal.status = 'submitted';
+    appraisal.submittedAt = new Date();
+    await appraisal.save();
+
+    res.json({
+      message: 'Appraisal submitted successfully',
+      appraisal
+    });
+  } catch (error) {
+    console.error('Submit appraisal error:', error);
+    res.status(500).json({ message: 'Server error submitting appraisal' });
+  }
+};
+
+// HR: Activate appraisal for an employee
+export const activateAppraisal = async (req, res) => {
+  try {
+    const { employeeProfileId } = req.params;
+    const hrUserId = req.user._id;
+
+    const employeeProfile = await EmployeeProfile.findById(employeeProfileId);
+    if (!employeeProfile) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+
+    employeeProfile.appraisalStatus = {
+      isActive: true,
+      activatedAt: new Date(),
+      activatedBy: hrUserId
+    };
+    await employeeProfile.save();
+
+    res.json({
+      message: 'Appraisal activated for employee',
+      employeeProfile
+    });
+  } catch (error) {
+    console.error('Activate appraisal error:', error);
+    res.status(500).json({ message: 'Server error activating appraisal' });
+  }
+};
+
+// HR: Deactivate appraisal for an employee
+export const deactivateAppraisal = async (req, res) => {
+  try {
+    const { employeeProfileId } = req.params;
+
+    const employeeProfile = await EmployeeProfile.findById(employeeProfileId);
+    if (!employeeProfile) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+
+    employeeProfile.appraisalStatus = {
+      isActive: false,
+      activatedAt: null,
+      activatedBy: null
+    };
+    await employeeProfile.save();
+
+    res.json({
+      message: 'Appraisal deactivated for employee',
+      employeeProfile
+    });
+  } catch (error) {
+    console.error('Deactivate appraisal error:', error);
+    res.status(500).json({ message: 'Server error deactivating appraisal' });
+  }
+};
+
+// HR: Get all appraisals for review
+export const getAllAppraisals = async (req, res) => {
+  try {
+    const { status, academicYear } = req.query;
+    
+    const query = {};
+    if (status) query.status = status;
+    if (academicYear) query.academicYear = academicYear;
+
+    const appraisals = await TeachingAppraisal.find(query)
+      .populate({
+        path: 'employeeId',
+        select: 'basicInfo professionalInfo',
+        populate: {
+          path: 'userId',
+          select: 'institute branch',
+          populate: [
+            { path: 'institute', select: 'name' },
+            { path: 'branch', select: 'name' }
+          ]
+        }
+      })
+      .sort({ submittedAt: -1 });
+
+    res.json(appraisals);
+  } catch (error) {
+    console.error('Get all appraisals error:', error);
+    res.status(500).json({ message: 'Server error fetching appraisals' });
+  }
+};
+
+// Helper function to get current academic year
+function getCurrentAcademicYear() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth(); // 0-indexed
+  
+  // Academic year starts in June (month 5)
+  if (month >= 5) { // June onwards
+    return `${year}-${(year + 1).toString().slice(-2)}`;
+  } else {
+    return `${year - 1}-${year.toString().slice(-2)}`;
+  }
+}
