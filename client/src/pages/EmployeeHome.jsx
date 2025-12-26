@@ -14,6 +14,7 @@ const EmployeeHome = () => {
         publications: 0,
         certifications: 0
     });
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
     useEffect(() => {
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
@@ -70,9 +71,17 @@ const EmployeeHome = () => {
     };
 
     const handleLogout = () => {
+        setShowLogoutConfirm(true);
+    };
+
+    const confirmLogout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         navigate('/login');
+    };
+
+    const cancelLogout = () => {
+        setShowLogoutConfirm(false);
     };
 
     const getGreeting = () => {
@@ -138,13 +147,26 @@ const EmployeeHome = () => {
                         <div className="user-avatar">{user.username?.charAt(0).toUpperCase()}</div>
                     )}
                     <span className="user-name">{user.username}</span>
-                    <button onClick={handleLogout} className="logout-btn" title="Logout">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                            <polyline points="16 17 21 12 16 7" />
-                            <line x1="21" y1="12" x2="9" y2="12" />
-                        </svg>
-                    </button>
+                    <div className="logout-container">
+                        <button onClick={handleLogout} className="logout-btn" title="Logout">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                <polyline points="16 17 21 12 16 7" />
+                                <line x1="21" y1="12" x2="9" y2="12" />
+                            </svg>
+                        </button>
+                        {showLogoutConfirm && (
+                            <div className="logout-popover">
+                                <div className="logout-popover-content">
+                                    <p>Are you sure you want to logout?</p>
+                                    <div className="logout-popover-actions">
+                                        <button className="logout-cancel-btn" onClick={cancelLogout}>Cancel</button>
+                                        <button className="logout-confirm-btn" onClick={confirmLogout}>Logout</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </nav>
 

@@ -92,6 +92,7 @@ const EmployeeDashboard = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [viewingFile, setViewingFile] = useState(null); // State for file viewer
   const [formErrors, setFormErrors] = useState([]);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
 
 
@@ -945,9 +946,17 @@ const EmployeeDashboard = () => {
   };
 
   const handleLogout = () => {
+    setShowLogoutConfirm(true);
+  };
+
+  const confirmLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     navigate('/login');
+  };
+
+  const cancelLogout = () => {
+    setShowLogoutConfirm(false);
   };
 
   const getStatusInfo = () => {
@@ -1070,11 +1079,24 @@ const EmployeeDashboard = () => {
             )}
             <span className="profile-name">{user.username}</span>
           </button>
-          <button onClick={handleLogout} className="logout-pill-btn" title="Logout">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
+          <div className="logout-container">
+            <button onClick={handleLogout} className="logout-pill-btn" title="Logout">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </button>
+            {showLogoutConfirm && (
+              <div className="logout-popover">
+                <div className="logout-popover-content">
+                  <p>Are you sure you want to logout?</p>
+                  <div className="logout-popover-actions">
+                    <button className="logout-cancel-btn" onClick={cancelLogout}>Cancel</button>
+                    <button className="logout-confirm-btn" onClick={confirmLogout}>Logout</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </nav>
 
@@ -1586,7 +1608,14 @@ const EmployeeDashboard = () => {
           </div>
           <div className="form-group">
             <label>Designation <span className="required">*</span></label>
-            <input type="text" value={formData.professionalInfo.designation || ''} onChange={(e) => handleInputChange('professionalInfo', 'designation', e.target.value)} disabled={disabled} />
+            <select value={formData.professionalInfo.designation || ''} onChange={(e) => handleInputChange('professionalInfo', 'designation', e.target.value)} disabled={disabled}>
+              <option value="">Select Designation</option>
+              <option value="Lecturer">Lecturer</option>
+              <option value="Assistant Professor">Assistant Professor</option>
+              <option value="Associate Professor">Associate Professor</option>
+              <option value="Professor">Professor</option>
+              <option value="Other">Other</option>
+            </select>
           </div>
           <div className="form-group">
             <label>Working Designation</label>
@@ -2212,12 +2241,12 @@ const EmployeeDashboard = () => {
 
         {/* Step 4: R&D Contributions Section */}
 
-        {/* 1. Journal Articles */}
-        <FormSection id="journalArticles" title="Journal Articles" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
+        {/* 1. Paper Publications */}
+        <FormSection id="journalArticles" title="Paper Publications" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
           {formData.journalArticles.map((item, index) => (
             <div key={index} className="dynamic-entry">
               <div className="entry-header">
-                <span className="entry-title">Journal Article {index + 1}</span>
+                <span className="entry-title">Paper Publication - {index + 1}</span>
                 {isEditable() && (
                   <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={disabled}>✕ Remove</button>
                 )}
@@ -2302,7 +2331,7 @@ const EmployeeDashboard = () => {
               </div>
             </div>
           ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Journal Article</button>}
+          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Paper Publication</button>}
         </FormSection>
 
         {/* 2. Patents */}
