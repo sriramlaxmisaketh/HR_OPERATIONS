@@ -22,13 +22,18 @@ const HRDashboard = () => {
     employeeId: "",
     username: "",
     role: "",
+    subRole: "",
     institute: "",
     branch: "",
     joiningDate: "",
   });
 
   // Available roles
-  const roles = ["Employee", "HOD", "Director", "R&D"];
+  const roles = ["Management", "HR", "Director", "HOD", "R&D", "Exam Cell", "IQAC", "Employee", "General Administration"];
+
+  // Sub-roles for specific roles
+  const managementSubRoles = ["VC", "MD", "JD", "GM", "AGM", "Associate Director", "Assistant Director", "Placement"];
+  const generalAdminSubRoles = ["Hostel", "Security", "Transport", "Attender"];
 
   // Institute toggle state (GNI or GNU) for Create Employee
   const [selectedInstitute, setSelectedInstitute] = useState("GNI");
@@ -720,7 +725,7 @@ const HRDashboard = () => {
                       className="glass-input"
                       value={createForm.role}
                       onChange={(e) =>
-                        setCreateForm({ ...createForm, role: e.target.value })
+                        setCreateForm({ ...createForm, role: e.target.value, subRole: "" })
                       }
                     >
                       <option value="">Select Role</option>
@@ -731,6 +736,66 @@ const HRDashboard = () => {
                       ))}
                     </select>
                   </div>
+
+                  {/* Sub-Role for Management */}
+                  {createForm.role === "Management" && (
+                    <div className="form-group">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Position *
+                      </label>
+                      <select
+                        className="glass-input"
+                        value={createForm.subRole}
+                        onChange={(e) =>
+                          setCreateForm({ ...createForm, subRole: e.target.value })
+                        }
+                      >
+                        <option value="">Select Position</option>
+                        {managementSubRoles.map((subRole) => (
+                          <option key={subRole} value={subRole}>
+                            {subRole}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Sub-Role for General Administration */}
+                  {createForm.role === "General Administration" && (
+                    <div className="form-group">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Department *
+                      </label>
+                      <select
+                        className="glass-input"
+                        value={createForm.subRole}
+                        onChange={(e) =>
+                          setCreateForm({ ...createForm, subRole: e.target.value })
+                        }
+                      >
+                        <option value="">Select Department</option>
+                        {generalAdminSubRoles.map((subRole) => (
+                          <option key={subRole} value={subRole}>
+                            {subRole}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div className="form-group">
                     <label

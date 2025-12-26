@@ -7,23 +7,28 @@ const Login = () => {
   const [formData, setFormData] = useState({
     username: '',
     password: '',
-    role: ''
+    role: '',
+    subRole: ''
   });
-  
+
   // UI state
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  
+
   // Institute toggle state (GNI or GNU)
   const [selectedInstitute, setSelectedInstitute] = useState('GNI');
-  
+
   // Transition state for institute switching
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [displayedInstitute, setDisplayedInstitute] = useState('GNI');
 
   // Available roles
-  const roles = ['HR', 'HOD', 'Employee', 'R&D', 'Director'];
+  const roles = ['Management', 'HR', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'Employee', 'General Administration'];
+
+  // Sub-roles for specific roles
+  const managementSubRoles = ['VC', 'MD', 'JD', 'GM', 'AGM', 'Associate Director', 'Assistant Director', 'Placement'];
+  const generalAdminSubRoles = ['Hostel', 'Security', 'Transport', 'Attender'];
 
   // Institute configurations
   const instituteConfig = {
@@ -60,10 +65,10 @@ const Login = () => {
   // Handle institute switch with loader transition
   const handleInstituteSwitch = (institute) => {
     if (institute === selectedInstitute || isTransitioning) return;
-    
+
     setIsTransitioning(true);
     setSelectedInstitute(institute);
-    
+
     // Smooth transition with loader
     setTimeout(() => {
       setDisplayedInstitute(institute);
@@ -79,7 +84,12 @@ const Login = () => {
   // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    // Reset subRole when role changes
+    if (name === 'role') {
+      setFormData(prev => ({ ...prev, [name]: value, subRole: '' }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
     setError('');
     setSuccess('');
   };
@@ -118,7 +128,7 @@ const Login = () => {
       localStorage.setItem('user', JSON.stringify(response.data));
 
       setSuccess('Login successful! Redirecting...');
-      
+
       // Redirect after short delay
       setTimeout(() => {
         window.location.href = '/dashboard';
@@ -142,9 +152,9 @@ const Login = () => {
             <div className="loader-ring"></div>
             <div className="loader-ring"></div>
             <div className="loader-logo">
-              <img 
-                src={instituteConfig[selectedInstitute].logo} 
-                alt={selectedInstitute} 
+              <img
+                src={instituteConfig[selectedInstitute].logo}
+                alt={selectedInstitute}
               />
             </div>
             <p className="loader-text">
@@ -157,10 +167,10 @@ const Login = () => {
       {/* Left Side - College Image (Desktop Only) */}
       <div className={`login-image-section ${isTransitioning ? 'transitioning' : ''}`}>
         <div className={`image-overlay ${displayedInstitute.toLowerCase()}-overlay`}></div>
-        <img 
-          src={currentConfig.building} 
-          alt={`${currentConfig.name} Campus`} 
-          className="college-image" 
+        <img
+          src={currentConfig.building}
+          alt={`${currentConfig.name} Campus`}
+          className="college-image"
           key={currentConfig.building}
         />
         <div className="image-content">
@@ -189,9 +199,9 @@ const Login = () => {
             {/* Header */}
             <div className={`login-header ${displayedInstitute.toLowerCase()}-header`}>
               <div className="logo-container">
-                <img 
-                  src={currentConfig.logo} 
-                  alt={`${currentConfig.shortName} Logo`} 
+                <img
+                  src={currentConfig.logo}
+                  alt={`${currentConfig.shortName} Logo`}
                   className={isTransitioning ? 'logo-transitioning' : ''}
                 />
               </div>
@@ -302,11 +312,59 @@ const Login = () => {
                 </div>
               </div>
 
+              {/* Sub-Role Selection for Management */}
+              {formData.role === 'Management' && (
+                <div className="form-group">
+                  <label htmlFor="subRole">
+                    Select Position <span className="required">*</span>
+                  </label>
+                  <div className="input-wrapper">
+                    <select
+                      id="subRole"
+                      name="subRole"
+                      className="form-select"
+                      value={formData.subRole}
+                      onChange={handleChange}
+                      disabled={loading}
+                    >
+                      <option value="">-- Select Position --</option>
+                      {managementSubRoles.map(subRole => (
+                        <option key={subRole} value={subRole}>{subRole}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* Sub-Role Selection for General Administration */}
+              {formData.role === 'General Administration' && (
+                <div className="form-group">
+                  <label htmlFor="subRole">
+                    Select Department <span className="required">*</span>
+                  </label>
+                  <div className="input-wrapper">
+                    <select
+                      id="subRole"
+                      name="subRole"
+                      className="form-select"
+                      value={formData.subRole}
+                      onChange={handleChange}
+                      disabled={loading}
+                    >
+                      <option value="">-- Select Department --</option>
+                      {generalAdminSubRoles.map(subRole => (
+                        <option key={subRole} value={subRole}>{subRole}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
 
 
               {/* Submit Button */}
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="submit-btn"
                 disabled={loading}
               >

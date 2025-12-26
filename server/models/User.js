@@ -17,19 +17,24 @@ const userSchema = new mongoose.Schema({
   role: {
     type: String,
     required: [true, 'Role is required'],
-    enum: ['HR', 'HOD', 'Employee', 'R&D', 'Director']
+    enum: ['Management', 'HR', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'Employee', 'General Administration']
+  },
+  subRole: {
+    type: String,
+    enum: ['', 'VC', 'MD', 'JD', 'GM', 'AGM', 'Associate Director', 'Assistant Director', 'Placement', 'Hostel', 'Security', 'Transport', 'Attender'],
+    default: ''
   },
   branch: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Branch',
-    required: function() {
+    required: function () {
       return ['HOD', 'Employee'].includes(this.role);
     }
   },
   institute: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Institute',
-    required: function() {
+    required: function () {
       return ['HOD', 'Employee', 'Director'].includes(this.role);
     }
   },
@@ -46,7 +51,7 @@ const userSchema = new mongoose.Schema({
 });
 
 // Hash password before saving
-userSchema.pre('save', async function(next) {
+userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) {
     next();
   }
@@ -55,7 +60,7 @@ userSchema.pre('save', async function(next) {
 });
 
 // Compare password method
-userSchema.methods.matchPassword = async function(enteredPassword) {
+userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
