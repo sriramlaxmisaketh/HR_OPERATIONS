@@ -463,6 +463,52 @@ const reactivateEmployee = async (req, res) => {
   }
 };
 
+// @desc    Unlock verified profile for employee to update
+// @route   POST /api/employees/:id/unlock
+// @access  Private (HR only)
+const unlockProfile = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const profile = await EmployeeProfile.findOne({ userId: id });
+    if (!profile) {
+      return res.status(404).json({ message: 'Employee profile not found' });
+    }
+
+    if (profile.verificationStatus.status !== 'verified') {
+      return res.status(400).json({ 
+        message: 'Can only unlock verified profiles' 
+      });
+    }
+
+    // Change status to needs_revision so employee can edit
+    profile.verificationStatus.status = 'needs_revision';
+    profile.verificationStatus.unlockedBy = req.user._id;
+    profile.verificationStatus.unlockedAt = new Date();
+    await profile.save();
+
+    // Optionally create a comment with the reason
+    if (reason && reason.trim()) {
+      await VerificationComment.create({
+        employeeProfile: profile._id,
+        fromHR: req.user._id,
+        fromHRName: req.user.username,
+        comment: `Profile unlocked for update: ${reason.trim()}`
+      });
+    }
+
+    res.json({ 
+      message: 'Profile unlocked successfully. Employee can now update their details.',
+      verificationStatus: profile.verificationStatus
+    });
+
+  } catch (error) {
+    console.error('Unlock profile error:', error);
+    res.status(500).json({ message: 'Server error while unlocking profile' });
+  }
+};
+
 export {
   createEmployee,
   getAllEmployees,
@@ -473,5 +519,6 @@ export {
   sendComment,
   updateCredentials,
   toggleAppraisal,
-  reactivateEmployee
+  reactivateEmployee,
+  unlockProfile
 };

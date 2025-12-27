@@ -57,7 +57,8 @@ export const employeeAPI = {
   sendComment: (id, comment) => api.post(`/employees/${id}/comment`, { comment }),
   updateCredentials: (id, data) => api.put(`/employees/${id}/credentials`, data),
   toggleAppraisal: (id) => api.post(`/employees/${id}/toggle-appraisal`),
-  reactivate: (id) => api.post(`/employees/${id}/reactivate`)
+  reactivate: (id) => api.post(`/employees/${id}/reactivate`),
+  unlock: (id, reason) => api.post(`/employees/${id}/unlock`, { reason })
 };
 
 // Profile API (Employee only)

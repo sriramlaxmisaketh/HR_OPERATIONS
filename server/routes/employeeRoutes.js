@@ -10,7 +10,8 @@ import {
   sendComment,
   updateCredentials,
   toggleAppraisal,
-  reactivateEmployee
+  reactivateEmployee,
+  unlockProfile
 } from '../controllers/employeeController.js';
 
 const router = express.Router();
@@ -30,5 +31,6 @@ router.post('/:id/comment', sendComment);
 router.put('/:id/credentials', updateCredentials);
 router.post('/:id/toggle-appraisal', toggleAppraisal);
 router.post('/:id/reactivate', reactivateEmployee);
+router.post('/:id/unlock', unlockProfile);
 
 export default router;

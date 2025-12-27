@@ -1,3 +1,21 @@
+/* ===== HR LAYOUT MODE OVERRIDES =====
+   When using the new sidebar layout, these overrides adjust the existing styles
+   ===== */
+.hr-layout-mode {
+  padding-top: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+}
+
+.hr-layout-mode .glass-nav-top {
+  display: none !important;
+}
+
+.hr-layout-mode .dashboard-main {
+  padding-top: 0;
+  min-height: 0;
+}
+
 /* Glassmorphism Variables */
 :root {
   --glass-bg: rgba(255, 255, 255, 0.7);
@@ -695,39 +713,155 @@
   box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
 }
 
-/* ===== WELCOME BANNER ===== */
-.welcome-banner {
-  background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
-  border: 1px solid rgba(79, 70, 229, 0.2);
-  border-radius: 24px;
-  padding: 2rem 2.5rem;
+/* ===== PREMIUM DASHBOARD HERO ===== */
+.dashboard-hero {
+  position: relative;
+  border-radius: 20px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  overflow: hidden;
+  animation: fadeIn 0.5s ease;
+}
+
+.hero-gradient-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
+  z-index: 0;
+}
+
+.hero-gradient-bg::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.3;
+}
+
+.hero-content-wrapper {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 24px;
 }
 
-.welcome-content h1 {
+.hero-profile-section {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.hero-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+.hero-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.hero-greeting {
+  color: #fff;
+}
+
+.hero-date {
+  font-size: 0.875rem;
+  opacity: 0.8;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.hero-title {
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--text-dark);
-  margin-bottom: 0.5rem;
+  margin: 0 0 8px 0;
+  line-height: 1.2;
 }
 
-.highlight-text {
-  background: linear-gradient(135deg, #4f46e5, #ec4899);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+.hero-highlight {
+  color: #fbbf24;
 }
 
-.welcome-content p {
-  color: var(--text-light);
+.hero-subtitle {
+  margin: 0;
   font-size: 1rem;
+  opacity: 0.9;
 }
 
-.welcome-illustration {
+.hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: rgba(255, 255, 255, 0.15);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  padding: 16px 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.hero-stat-item {
+  text-align: center;
+  color: #fff;
+}
+
+.hero-stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hero-stat-warning {
+  color: #fbbf24;
+}
+
+.hero-stat-success {
+  color: #34d399;
+}
+
+.hero-stat-label {
+  font-size: 0.75rem;
   opacity: 0.8;
+  margin-top: 4px;
+}
+
+.hero-stat-divider {
+  width: 1px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Dark mode - hero looks same */
+[data-theme="dark"] .dashboard-hero {
+  /* Already dark, no changes needed */
 }
 
 /* ===== ENHANCED STAT CARDS ===== */
@@ -740,76 +874,119 @@
 
 .stat-card-enhanced {
   background: white;
-  border-radius: 20px;
+  border-radius: 16px;
   padding: 1.5rem;
   display: flex;
   gap: 1rem;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   border: 1px solid rgba(0, 0, 0, 0.05);
-  transition: transform 0.3s, box-shadow 0.3s;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fadeIn 0.4s ease backwards;
+  position: relative;
+  overflow: hidden;
 }
 
+.stat-card-enhanced::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, transparent);
+  transition: background 0.3s ease;
+}
+
+.stat-blue::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.stat-red::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+.stat-green::before { background: linear-gradient(90deg, #10b981, #34d399); }
+.stat-amber::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+
+.stat-card-enhanced:nth-child(1) { animation-delay: 0s; }
+.stat-card-enhanced:nth-child(2) { animation-delay: 0.1s; }
+.stat-card-enhanced:nth-child(3) { animation-delay: 0.2s; }
+.stat-card-enhanced:nth-child(4) { animation-delay: 0.3s; }
+
 .stat-card-enhanced:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  transform: translateY(-6px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+
+/* Dark mode support */
+[data-theme="dark"] .stat-card-enhanced {
+  background: rgba(30, 41, 59, 0.8);
+  border-color: rgba(255, 255, 255, 0.05);
 }
 
 .stat-icon-enhanced {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .stat-blue .stat-icon-enhanced {
-  background: rgba(79, 70, 229, 0.1);
-  color: #4f46e5;
+  background: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
 }
 
 .stat-red .stat-icon-enhanced {
-  background: rgba(220, 38, 38, 0.1);
-  color: #dc2626;
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
 }
 
 .stat-green .stat-icon-enhanced {
-  background: rgba(22, 163, 74, 0.1);
-  color: #16a34a;
+  background: rgba(16, 185, 129, 0.12);
+  color: #10b981;
 }
 
 .stat-amber .stat-icon-enhanced {
-  background: rgba(202, 138, 4, 0.1);
-  color: #ca8a04;
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b;
 }
 
 .stat-details {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
 }
 
 .stat-label {
   font-size: 0.85rem;
-  color: var(--text-light);
+  color: #64748b;
   margin-bottom: 4px;
+}
+
+[data-theme="dark"] .stat-label {
+  color: #94a3b8;
 }
 
 .stat-value {
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--text-dark);
+  color: #1e293b;
   line-height: 1;
   margin: 0 0 6px 0;
 }
 
+[data-theme="dark"] .stat-value {
+  color: #f1f5f9;
+}
+
 .stat-trend {
   font-size: 0.75rem;
-  color: var(--text-light);
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .stat-trend.positive {
-  color: #16a34a;
+  color: #10b981;
 }
 
 /* ===== QUICK ACTIONS ===== */
@@ -975,6 +1152,15 @@
 .action-menu-success:hover {
   background: rgba(22, 163, 74, 0.1);
   color: #16a34a;
+}
+
+.action-menu-warning {
+  color: #d97706;
+}
+
+.action-menu-warning:hover {
+  background: rgba(217, 119, 6, 0.1);
+  color: #d97706;
 }
 
 /* ===== MODAL ===== */
@@ -1148,4 +1334,1255 @@
   .nav-links-pill-container {
     display: none;
   }
+}
+
+/* ===== EMPLOYEE PROFILE - PROFESSIONAL PRINTABLE RESUME ===== */
+
+/* Resume Document Container */
+.resume-document {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #ffffff;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* Resume Header */
+.resume-header {
+  background: #1a1a2e;
+  color: #ffffff;
+  padding: 3rem 3.5rem;
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.resume-photo {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.resume-photo-placeholder {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  color: rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+}
+
+.resume-title-block {
+  flex: 1;
+}
+
+.resume-name {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+}
+
+.resume-designation {
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 400;
+  margin-bottom: 1rem;
+}
+
+.resume-id {
+  display: inline-block;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+  padding: 6px 16px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+}
+
+.resume-contact-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin-top: 1.25rem;
+}
+
+.resume-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.resume-contact-item span:first-child {
+  opacity: 0.6;
+}
+
+/* Resume Body */
+.resume-body {
+  padding: 2.5rem 3.5rem 3rem;
+}
+
+/* Resume Section */
+.resume-section {
+  margin-bottom: 2.5rem;
+}
+
+.resume-section:last-child {
+  margin-bottom: 0;
+}
+
+.resume-section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #1a1a2e;
+  margin: 0 0 1.25rem 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #1a1a2e;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.resume-section-title span {
+  font-size: 1rem;
+}
+
+/* Info Table */
+.resume-info-table {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem 2rem;
+}
+
+.resume-info-table-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.resume-info-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.resume-info-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #888;
+  margin-bottom: 4px;
+}
+
+.resume-info-value {
+  font-size: 0.95rem;
+  color: #1a1a2e;
+  font-weight: 500;
+}
+
+.resume-info-value.empty {
+  color: #ccc;
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* Experience Entry */
+.resume-experience-entry {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.resume-experience-entry:first-child {
+  padding-top: 0;
+}
+
+.resume-experience-entry:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.resume-exp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+.resume-exp-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0;
+}
+
+.resume-exp-company {
+  font-size: 0.9rem;
+  color: #666;
+  margin-top: 2px;
+}
+
+.resume-exp-date {
+  font-size: 0.8rem;
+  color: #888;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.resume-exp-type {
+  display: inline-block;
+  font-size: 0.7rem;
+  background: #f5f5f5;
+  color: #666;
+  padding: 3px 10px;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+
+/* Education Entry */
+.resume-edu-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 1rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.resume-edu-entry:first-child {
+  padding-top: 0;
+}
+
+.resume-edu-entry:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.resume-edu-degree {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0 0 4px 0;
+}
+
+.resume-edu-institution {
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.resume-edu-specialization {
+  font-size: 0.85rem;
+  color: #888;
+  margin-top: 4px;
+}
+
+.resume-edu-year {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  background: #f5f5f5;
+  padding: 4px 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+/* Publication Entry */
+.resume-pub-entry {
+  padding: 1rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.resume-pub-entry:first-child {
+  padding-top: 0;
+}
+
+.resume-pub-entry:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.resume-pub-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin: 0 0 6px 0;
+  line-height: 1.4;
+}
+
+.resume-pub-meta {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.resume-pub-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.resume-pub-tag {
+  font-size: 0.7rem;
+  background: #e8f4f8;
+  color: #2980b9;
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-weight: 500;
+}
+
+/* Skills/Tags Row */
+.resume-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.resume-tag {
+  font-size: 0.8rem;
+  background: #f5f5f5;
+  color: #444;
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* Documents Grid */
+.resume-docs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.resume-doc-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1rem;
+  background: #f9f9f9;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.resume-doc-item:hover {
+  background: #f0f0f0;
+}
+
+.resume-doc-item.uploaded {
+  background: #e8f8e8;
+}
+
+.resume-doc-item.not-uploaded {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.resume-doc-icon {
+  font-size: 1.5rem;
+}
+
+.resume-doc-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.resume-doc-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #333;
+}
+
+.resume-doc-status {
+  font-size: 0.7rem;
+  color: #888;
+}
+
+.resume-doc-status.uploaded {
+  color: #27ae60;
+}
+
+/* Back Button */
+.resume-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 1px solid #ddd;
+  color: #666;
+  font-size: 0.9rem;
+  padding: 10px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  transition: all 0.2s;
+}
+
+.resume-back-btn:hover {
+  background: #f5f5f5;
+  color: #333;
+  border-color: #ccc;
+}
+
+/* Verification Bar */
+.resume-verify-bar {
+  background: #fffbeb;
+  border: 1px solid #f0e68c;
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem;
+  margin-top: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.resume-verify-bar h4 {
+  color: #856404;
+  margin: 0;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.resume-verify-bar .action-group {
+  display: flex;
+  gap: 0.75rem;
+  flex: 1;
+  align-items: center;
+}
+
+/* Stats Summary */
+.resume-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: #eee;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 2.5rem;
+}
+
+.resume-stat {
+  background: #fafafa;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.resume-stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  line-height: 1;
+}
+
+.resume-stat-label {
+  font-size: 0.7rem;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 6px;
+}
+
+/* Print Styles */
+@media print {
+  .resume-document {
+    box-shadow: none;
+    border-radius: 0;
+  }
+  
+  .resume-back-btn,
+  .resume-verify-bar {
+    display: none !important;
+  }
+  
+  .resume-header {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .resume-header {
+    flex-direction: column;
+    text-align: center;
+    padding: 2rem;
+  }
+  
+  .resume-contact-strip {
+    justify-content: center;
+  }
+  
+  .resume-body {
+    padding: 2rem;
+  }
+  
+  .resume-info-table {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .resume-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .resume-docs-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .resume-header {
+    padding: 1.5rem;
+  }
+  
+  .resume-photo,
+  .resume-photo-placeholder {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .resume-name {
+    font-size: 1.5rem;
+  }
+  
+  .resume-body {
+    padding: 1.5rem;
+  }
+  
+  .resume-info-table,
+  .resume-info-table-2 {
+    grid-template-columns: 1fr;
+  }
+  
+  .resume-docs-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .resume-verify-bar {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .resume-verify-bar .action-group {
+    flex-direction: column;
+    width: 100%;
+  }
+}
+
+/* Resume Actions Bar */
+.resume-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Print Button */
+.resume-print-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #2980b9, #3498db);
+  border: none;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(41, 128, 185, 0.3);
+}
+
+.resume-print-btn:hover {
+  background: linear-gradient(135deg, #1e6fa0, #2980b9);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(41, 128, 185, 0.4);
+}
+
+/* Print-only Header and Footer - Hidden on screen */
+.print-only-header,
+.print-only-footer {
+  display: none;
+}
+
+/* ===== PRINT STYLES ===== */
+@media print {
+  /* Hide everything except the resume */
+  body * {
+    visibility: hidden;
+  }
+  
+  #resume-printable,
+  #resume-printable * {
+    visibility: visible;
+  }
+  
+  #resume-printable {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  
+  /* Hide screen-only elements */
+  .resume-actions-bar,
+  .resume-back-btn,
+  .resume-print-btn,
+  .resume-verify-bar,
+  .resume-stats,
+  .nav-pills,
+  .sidebar,
+  .header-container {
+    display: none !important;
+  }
+  
+  /* Show print-only header and footer */
+  .print-only-header,
+  .print-only-footer {
+    display: block !important;
+    width: 100%;
+    text-align: center;
+  }
+  
+  .print-only-header {
+    margin-bottom: 1rem;
+    border-bottom: 2px solid #cc0000;
+    padding-bottom: 0.5rem;
+  }
+  
+  .print-only-header img,
+  .print-only-footer img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+  
+  .print-only-footer {
+    margin-top: 2rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #ddd;
+  }
+  
+  /* Adjust resume header for print */
+  .resume-header {
+    background: #f5f5f5 !important;
+    color: #1a1a2e !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    padding: 1.5rem 2rem;
+  }
+  
+  .resume-header .resume-name {
+    color: #1a1a2e !important;
+  }
+  
+  .resume-header .resume-designation,
+  .resume-header .resume-id,
+  .resume-header .resume-contact-item {
+    color: #444 !important;
+  }
+  
+  /* Print body adjustments */
+  .resume-body {
+    padding: 1.5rem 2rem;
+  }
+  
+  .resume-section {
+    page-break-inside: avoid;
+    margin-bottom: 1.5rem;
+  }
+  
+  .resume-section-title {
+    font-size: 0.8rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+  }
+  
+  .resume-info-table {
+    gap: 0.75rem 1.5rem;
+  }
+  
+  .resume-info-label {
+    font-size: 0.6rem;
+  }
+  
+  .resume-info-value {
+    font-size: 0.85rem;
+  }
+  
+  .resume-edu-entry,
+  .resume-experience-entry,
+  .resume-pub-entry {
+    padding: 0.5rem 0;
+  }
+  
+  .resume-docs-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+  }
+  
+  .resume-doc-item {
+    padding: 0.5rem;
+  }
+  
+  .resume-doc-name {
+    font-size: 0.75rem;
+  }
+  
+  .resume-doc-status {
+    font-size: 0.6rem;
+  }
+  
+  /* Page setup */
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+}
+
+/* ===== BIO-DATA FORMAL TABLE FORMAT ===== */
+
+.biodata-document {
+  max-width: 800px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 0;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 12pt;
+  line-height: 1.4;
+  color: #000;
+}
+
+/* Bio-Data Header */
+.biodata-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: #fff;
+  border-bottom: 3px solid #cc0000;
+  margin-bottom: 0;
+}
+
+.biodata-logo {
+  height: 70px;
+  width: auto;
+  object-fit: contain;
+}
+
+.biodata-inst-box {
+  flex: 1;
+  border: 2px solid #000;
+  padding: 12px 20px;
+  text-align: center;
+}
+
+.biodata-inst-name {
+  font-size: 20pt;
+  font-weight: bold;
+  color: #cc0000;
+  letter-spacing: 0.5px;
+  margin-bottom: 3px;
+}
+
+.biodata-inst-affiliation {
+  font-size: 10pt;
+  font-weight: bold;
+  color: #000;
+}
+
+/* Title Row with Photo */
+.biodata-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 15px;
+  border-bottom: none;
+}
+
+.biodata-title-center {
+  flex: 1;
+  text-align: center;
+  padding-top: 0;
+}
+
+.biodata-title {
+  font-size: 18pt;
+  font-weight: bold;
+  text-decoration: underline;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.biodata-dept {
+  font-size: 12pt;
+  font-weight: 600;
+  color: #333;
+}
+
+.biodata-photo-box {
+  width: 110px;
+  height: 130px;
+  border: 2px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9pt;
+  text-align: center;
+  color: #666;
+  background: #f9f9f9;
+}
+
+.biodata-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Section Styling - Independent Layout */
+.biodata-section {
+  margin-bottom: 20px;
+  border: none;
+  background: white;
+}
+
+.biodata-section:last-of-type {
+  border-bottom: none;
+}
+
+.biodata-section-header {
+  font-size: 11pt;
+  font-weight: bold;
+  padding: 8px 0;
+  background: transparent;
+  border-bottom: 2px solid #cc0000;
+  letter-spacing: 0.5px;
+  color: #cc0000;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Field Rows - Grid Layout */
+.biodata-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Two column layout */
+  column-gap: 30px;
+  row-gap: 12px;
+}
+
+.biodata-field {
+  display: flex;
+  align-items: baseline;
+  border-bottom: 1px dotted #ccc;
+  min-height: 0;
+  padding-bottom: 5px;
+}
+
+.biodata-field:last-child {
+  border-bottom: 1px dotted #ccc;
+}
+
+.biodata-label {
+  width: auto;
+  min-width: 140px;
+  padding: 0;
+  font-weight: 600;
+  color: #555;
+  font-size: 10pt;
+  background: transparent;
+  border-right: none;
+  flex-shrink: 0;
+  margin-right: 10px;
+}
+
+.biodata-label::after {
+  content: ":";
+  float: right;
+  margin-right: 5px;
+}
+
+.biodata-value {
+  flex: 1;
+  padding: 0;
+  font-size: 10pt;
+  color: #000;
+  font-weight: 500;
+}
+
+/* Card Layout for Education/Experience/Publications */
+.biodata-cards {
+  padding: 0;
+}
+
+.biodata-card {
+  display: flex;
+  border-bottom: 1px solid #ddd;
+  padding: 0;
+}
+
+.biodata-card:last-child {
+  border-bottom: none;
+}
+
+.biodata-card-num {
+  width: 35px;
+  padding: 10px 0;
+  text-align: center;
+  font-weight: bold;
+  color: #666;
+  background: #f5f5f5;
+  border-right: 1px solid #ddd;
+  font-size: 10pt;
+}
+
+.biodata-card-content {
+  flex: 1;
+  padding: 8px 15px;
+}
+
+.biodata-card-title {
+  font-weight: 600;
+  font-size: 10pt;
+  color: #000;
+  margin-bottom: 2px;
+}
+
+.biodata-card-detail {
+  font-size: 9pt;
+  color: #444;
+  margin-bottom: 2px;
+}
+
+.biodata-card-meta {
+  display: flex;
+  gap: 15px;
+  font-size: 8.5pt;
+  color: #666;
+}
+
+.biodata-card-meta span {
+  padding: 2px 8px;
+  background: #f0f0f0;
+  border-radius: 3px;
+}
+
+/* Grid layout for bank details */
+.biodata-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.biodata-fields-grid .biodata-field {
+  border-right: 1px solid #eee;
+}
+
+.biodata-fields-grid .biodata-field:nth-child(even) {
+  border-right: none;
+}
+
+.biodata-fields-grid .biodata-label {
+  width: 120px;
+}
+
+/* Tables for multi-column data */
+.biodata-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+
+.biodata-table th,
+.biodata-table td {
+  border: 1px solid #ddd;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.biodata-table th {
+  background: #f5f5f5;
+  font-weight: 600;
+  text-align: center;
+  font-size: 9pt;
+}
+
+.biodata-table td {
+  text-align: center;
+}
+
+/* Section Titles */
+.biodata-section-title {
+  font-size: 12pt;
+  font-weight: bold;
+  margin: 20px 0 10px;
+  padding: 5px 10px;
+  background: #f0f0f0;
+  border: 1px solid #000;
+  text-transform: uppercase;
+}
+
+/* Bio-Data Tables */
+.biodata-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 15px;
+  font-size: 11pt;
+}
+
+.biodata-table th,
+.biodata-table td {
+  border: 1px solid #000;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.biodata-table th {
+  background: #f5f5f5;
+  font-weight: bold;
+  width: 30%;
+}
+
+.biodata-table td {
+  width: 70%;
+}
+
+/* Two Column Table */
+.biodata-table-2col th,
+.biodata-table-2col td {
+  width: auto;
+}
+
+.biodata-table-2col th {
+  width: 25%;
+}
+
+.biodata-table-2col td {
+  width: 25%;
+}
+
+/* Multi-row tables (Education, Experience) */
+.biodata-multi-table th {
+  background: #e8e8e8;
+  text-align: center;
+  font-size: 10pt;
+}
+
+.biodata-multi-table td {
+  text-align: center;
+  font-size: 10pt;
+}
+
+
+/* Signature Section */
+.biodata-signature {
+  margin-top: 40px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 40px;
+}
+
+.biodata-signature-block {
+  text-align: center;
+  width: 200px;
+}
+
+.biodata-signature-line {
+  border-top: 1px solid #000;
+  padding-top: 5px;
+  margin-top: 50px;
+  font-size: 10pt;
+}
+
+/* Declaration + Signature Footer Block - MUST stay together */
+.biodata-footer-block {
+  margin-top: 15px; /* Reduced from 30px */
+  -webkit-break-inside: avoid !important;
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+}
+
+/* Declaration */
+.biodata-declaration {
+  margin: 8px 0; /* Reduced from 15px */
+  font-size: 10pt;
+  text-align: justify;
+  padding: 10px; /* Reduced from 15px */
+  border: 1px solid #eee;
+  background: #fafafa;
+  border-radius: 4px;
+}
+
+
+/* Print adjustments for biodata */
+@media print {
+  @page {
+    margin: 0; /* Removing margin hides default browser headers & footers */
+    size: A4;
+  }
+
+  html, body, #root {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    width: 100% !important;
+    display: block !important;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    margin: 0;
+    padding: 10mm; /* Outer safety margin (whitespace outside border) */
+    box-sizing: border-box;
+  }
+
+  /* Hide everything else */
+  .layout-container, .sidebar, .header-container, .resume-actions-bar {
+    display: none !important;
+  }
+
+  .biodata-document,
+  #resume-printable {
+    display: block !important;
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 15mm !important; /* Clean margins around content */
+    box-shadow: none !important;
+    border: none !important; /* No border - clean minimal look */
+    outline: none !important;
+    box-sizing: border-box !important;
+    background: #fff !important;
+    min-height: 0;
+  }
+  
+  /* Clean body - no outline */
+  body {
+    outline: none;
+  }
+  
+  /* Remove old frame hacks */
+  .biodata-document::before {
+    display: none !important;
+  }
+  
+  .biodata-section {
+    break-inside: auto;
+    page-break-inside: auto;
+    border: none;
+    background: transparent;
+    margin-bottom: 20px;
+    display: block; /* Ensure block display for proper breaking */
+  }
+  
+  /* Strongly enforce header sticking to content */
+  .biodata-section-header {
+    background: transparent !important;
+    border-bottom: 2px solid #cc0000 !important;
+    color: #cc0000 !important;
+    break-after: avoid;
+    page-break-after: avoid;
+    margin-bottom: 10px;
+  }
+  
+  /* Ensure the first card after header doesn't break away */
+  .biodata-section-header + .biodata-cards > .biodata-card:first-child,
+  .biodata-section-header + .biodata-fields {
+    break-before: avoid;
+    page-break-before: avoid;
+  }
+
+  /* Prevent individual items from splitting */
+  .biodata-card, 
+  .biodata-field,
+  .biodata-signature,
+  .biodata-declaration,
+  .biodata-title-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    display: flex; /* Flex containers break cleanly */
+  }
+  
+  .biodata-card-num {
+    background: #f0f0f0 !important;
+  }
+  
+  .biodata-card-meta span {
+    border: 1px solid #ccc;
+  }
+  
+  /* Ensure Title Row looks good */
+  .biodata-title-row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+
+/* ===== PDF GENERATION MODE ===== */
+/* Applied when generating PDF via html2pdf.js */
+
+.generating-pdf {
+  /* Ensure white background */
+  background: #fff !important;
+  padding: 10mm !important;
+  max-width: 190mm !important; /* A4 width minus margins */
+  margin: 0 auto !important;
+}
+
+.generating-pdf .biodata-section {
+  /* Ensure sections don't break awkwardly */
+  break-inside: auto;
+  page-break-inside: auto;
+  margin-bottom: 15px;
+}
+
+.generating-pdf .biodata-section-header {
+  /* Keep headers with their content */
+  break-after: avoid;
+  page-break-after: avoid;
+  margin-bottom: 8px;
+}
+
+.generating-pdf .biodata-card {
+  /* Avoid breaking inside cards */
+  break-inside: avoid;
+  page-break-inside: avoid;
+  margin-bottom: 8px;
+}
+
+.generating-pdf .biodata-field {
+  /* Avoid breaking inside fields */
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.generating-pdf .biodata-header,
+.generating-pdf .biodata-title-row {
+  /* Never break header/title */
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* Force page break before specific classes if needed */
+.page-break-before {
+  break-before: page;
+  page-break-before: always;
+}
+
+.page-break-after {
+  break-after: page;
+  page-break-after: always;
 }
