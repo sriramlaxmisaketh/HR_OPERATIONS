@@ -124,6 +124,7 @@ const EmployeeDashboard = () => {
     educationUG: false,
     educationPG: false,
     educationPhD: false,
+    educationPostDoc: false,
     certifications: false,
     professionalInfo: false,
     salaryInfo: false,
@@ -144,7 +145,7 @@ const EmployeeDashboard = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const wizardSteps = [
     { step: 1, title: 'Personal Info', icon: '👤', sections: ['basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo'] },
-    { step: 2, title: 'Education', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'certifications'] },
+    { step: 2, title: 'Education', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'educationPostDoc', 'certifications'] },
     { step: 3, title: 'Professional & Experience', icon: '💼', sections: ['professionalInfo', 'salaryInfo', 'professionalExperience'] },
     { step: 4, title: 'R&D Contributions', icon: '🔬', sections: ['journalArticles', 'patents', 'books', 'grants', 'consultancy', 'participations'] },
     { step: 5, title: 'Bank & Nominee', icon: '🏦', sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
@@ -228,13 +229,18 @@ const EmployeeDashboard = () => {
       university: '', topic: '', yearOfCompletion: '', guideName: '',
       phdCertificate: null, thesis: null
     }],
+    // Post-Doctoral Education
+    educationPostDoc: [{
+      university: '', researchArea: '', yearOfCompletion: '', postDocMentor: '',
+      postDocCertificate: null, researchDocument: null
+    }],
     // Dynamic certifications structure
     certifications: {
       netSetSlet: '', netSetSletYear: '', netSetCertificate: null,
       gate: '', gateYear: '', gateCertificate: null,
       nptelCount: '',
-      nptelCourses: [{ name: '', certificate: null }],
-      additionalCourses: [{ name: '', certificate: null }],
+      nptelCourses: [],
+      additionalCourses: [],
       highestQualification: ''
     },
     // Professional Experience
@@ -597,7 +603,8 @@ const EmployeeDashboard = () => {
     const templates = {
       educationUG: { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null },
       educationPG: { collegeName: '', university: '', degree: '', specialization: '', yearOfPassing: '', gradingType: '', maxPercentage: '', obtainedPercentage: '', maxCgpa: '', obtainedCgpa: '', hallTicketNo: '', degreeCertificate: null, consolidatedMarks: null },
-      educationPhD: { university: '', topic: '', yearOfCompletion: '', guideName: '', phdCertificate: null, thesis: null }
+      educationPhD: { university: '', topic: '', yearOfCompletion: '', guideName: '', phdCertificate: null, thesis: null },
+      educationPostDoc: { university: '', researchArea: '', yearOfCompletion: '', postDocMentor: '', postDocCertificate: null, researchDocument: null }
     };
     setFormData(prev => ({
       ...prev,
@@ -633,14 +640,13 @@ const EmployeeDashboard = () => {
       ...prev,
       certifications: {
         ...prev.certifications,
-        [courseType]: [...prev.certifications[courseType], { name: '', certificate: null }]
+        [courseType]: [...prev.certifications[courseType], { name: '', credits: '', certificate: null }]
       }
     }));
   };
 
   // Remove course entry
   const removeCourseEntry = (courseType, index) => {
-    if (formData.certifications[courseType].length <= 1) return;
     setFormData(prev => ({
       ...prev,
       certifications: {
@@ -1068,2025 +1074,2131 @@ const EmployeeDashboard = () => {
       {/* Main Dashboard - Hidden when appraisal is open */}
       {!showAppraisal && (
         <>
-      {/* Top Navigation */}
-      <nav className="employee-nav-top">
-        <div className="nav-brand">
-          <img src="/logo.png" alt="Logo" className="nav-logo" />
-          <div className="brand-text">
-            <h1>Employee Portal</h1>
-            <p>Profile Management</p>
-          </div>
-        </div>
-
-        <div className="nav-pills-container">
-          <button className="nav-pill" onClick={() => navigate('/employee-dashboard')}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
-            <span>Home</span>
-          </button>
-          <button className={`nav-pill active`}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-            </svg>
-            <span>My Profile</span>
-          </button>
-          <button className={`nav-pill`} disabled>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
-            </svg>
-            <span>Documents</span>
-          </button>
-          <button className={`nav-pill ${showAppraisal ? 'active' : ''}`} onClick={handleOpenAppraisal}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-            </svg>
-            <span>Appraisal</span>
-          </button>
-        </div>
-
-        {/* Auto-save Status Indicator */}
-        {autoSaveStatus && (
-          <div className={`auto-save-indicator ${autoSaveStatus}`}>
-            {autoSaveStatus === 'saving' && <><span className="save-spinner"></span> Saving...</>}
-            {autoSaveStatus === 'saved' && <>✓ Saved</>}
-            {autoSaveStatus === 'error' && <>⚠ Save failed</>}
-          </div>
-        )}
-
-        <div className="nav-user">
-          <button className="profile-pill-btn">
-            {formData.basicInfo.profilePicture ? (
-              <img src={formData.basicInfo.profilePicture} alt="Profile" className="profile-avatar-img" />
-            ) : (
-              <div className="profile-avatar">{user.username?.charAt(0).toUpperCase()}</div>
-            )}
-            <span className="profile-name">{user.username}</span>
-          </button>
-          <div className="logout-container">
-            <button onClick={handleLogout} className="logout-pill-btn" title="Logout">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
-            {showLogoutConfirm && (
-              <div className="logout-popover">
-                <div className="logout-popover-content">
-                  <p>Are you sure you want to logout?</p>
-                  <div className="logout-popover-actions">
-                    <button className="logout-cancel-btn" onClick={cancelLogout}>Cancel</button>
-                    <button className="logout-confirm-btn" onClick={confirmLogout}>Logout</button>
-                  </div>
-                </div>
+          {/* Top Navigation */}
+          <nav className="employee-nav-top">
+            <div className="nav-brand">
+              <img src="/logo.png" alt="Logo" className="nav-logo" />
+              <div className="brand-text">
+                <h1>Employee Portal</h1>
+                <p>Profile Management</p>
               </div>
-            )}
-          </div>
-        </div>
-      </nav>
+            </div>
 
-      {/* Mobile Bottom Navigation */}
-      <div className="mobile-bottom-nav">
-        <button className={`mobile-nav-item ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-          </svg>
-          Profile
-        </button>
-        <button className="mobile-nav-item" disabled>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
-          </svg>
-          Documents
-        </button>
-        <button className="mobile-nav-item" disabled>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82" />
-          </svg>
-          Settings
-        </button>
-      </div>
-
-      {/* Status Banner */}
-      <div className={`status-banner ${statusInfo.class}`}>
-        <span className="status-icon">{statusInfo.icon}</span>
-        <div className="status-content">
-          <strong>{statusInfo.label}</strong>
-          <p>{statusInfo.message}</p>
-        </div>
-      </div>
-
-      {/* Wizard Progress Bar */}
-      <div className="wizard-progress">
-        <div className="wizard-progress-header">
-          <h3>📋 Complete Your Profile</h3>
-          <span className="progress-percentage">{getStepProgress()}% Complete</span>
-        </div>
-        <div className="wizard-steps">
-          {wizardSteps.map((step) => {
-            const isVisited = currentStep > step.step;
-            const isComplete = isStepComplete(step.step);
-            const showError = isVisited && !isComplete;
-
-            return (
-              <button
-                key={step.step}
-                className={`wizard-step ${currentStep === step.step ? 'active' : ''} ${isVisited ? (isComplete ? 'completed' : 'incomplete') : ''}`}
-                onClick={() => goToStep(step.step)}
-              >
-                <span className={`step-icon ${showError ? 'error' : ''}`}>
-                  {isVisited ? (isComplete ? '✅' : '❌') : step.icon}
-                </span>
-                <span className="step-title">{step.title}</span>
-                <span className="step-number">Step {step.step}</span>
+            <div className="nav-pills-container">
+              <button className="nav-pill" onClick={() => navigate('/employee-dashboard')}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  <polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
+                <span>Home</span>
               </button>
-            );
-          })}
-        </div>
-        <div className="wizard-progress-bar">
-          <div className="progress-fill" style={{ width: `${getStepProgress()}%` }}></div>
-        </div>
-      </div>
+              <button className={`nav-pill active`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>My Profile</span>
+              </button>
+              <button className={`nav-pill`} disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+                </svg>
+                <span>Documents</span>
+              </button>
+              <button className={`nav-pill ${showAppraisal ? 'active' : ''}`} onClick={handleOpenAppraisal}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                </svg>
+                <span>Appraisal</span>
+              </button>
+            </div>
 
-      {/* Messages */}
-      {error && <div className="message error-message">⚠️ {error}</div>}
-      {success && <div className="message success-message">✅ {success}</div>}
-
-      {/* HR Comments */}
-      {comments.length > 0 && (
-        <div className="comments-section">
-          <h3>💬 HR Comments {unreadCount > 0 && <span className="unread-badge">{unreadCount} new</span>}</h3>
-          <div className="comments-list">
-            {comments.map((comment) => (
-              <div key={comment._id} className={`comment-item ${!comment.isRead ? 'unread' : ''}`}>
-                <div className="comment-header">
-                  <span className="comment-from">From: {comment.fromHRName}</span>
-                  <span className="comment-date">{formatDate(comment.createdAt)}</span>
-                </div>
-                <p className="comment-text">{comment.comment}</p>
+            {/* Auto-save Status Indicator */}
+            {autoSaveStatus && (
+              <div className={`auto-save-indicator ${autoSaveStatus}`}>
+                {autoSaveStatus === 'saving' && <><span className="save-spinner"></span> Saving...</>}
+                {autoSaveStatus === 'saved' && <>✓ Saved</>}
+                {autoSaveStatus === 'error' && <>⚠ Save failed</>}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            )}
 
-      {/* Main Form */}
-      <main className="dashboard-main">
-        {/* Section 1: Basic Info */}
-        <FormSection id="basicInfo" title="Basic Information" icon="👤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('basicInfo')}>
-          <div className="form-group">
-            <label>
-              Employee ID
-              <span style={{ marginLeft: '6px', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
-                🔒 HR-Assigned
-              </span>
-            </label>
-            <input
-              type="text"
-              value={formData.basicInfo.empId || 'Not assigned yet'}
-              readOnly
-              placeholder="Will be assigned by HR"
-              style={{
-                backgroundColor: '#eff6ff',
-                border: '2px solid #bae6fd',
-                cursor: 'default',
-                color: '#1e40af',
-                fontWeight: 600,
-                fontSize: '1rem'
-              }}
-            />
-          </div>
-          <div className="form-group">
-            <label>Salutation</label>
-            <select value={formData.basicInfo.salutation || ''} onChange={(e) => handleInputChange('basicInfo', 'salutation', e.target.value)} disabled={disabled}>
-              <option value="">Select</option>
-              <option value="Mr.">Mr.</option>
-              <option value="Ms.">Ms.</option>
-              <option value="Mrs.">Mrs.</option>
-              <option value="Dr.">Dr.</option>
-              <option value="Prof.">Prof.</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>First Name <span className="required">*</span></label>
-            <input type="text" value={formData.basicInfo.name || ''} onChange={(e) => handleInputChange('basicInfo', 'name', e.target.value)} disabled={disabled} placeholder="John" />
-          </div>
-          <div className="form-group">
-            <label>Surname <span className="required">*</span></label>
-            <input type="text" value={formData.basicInfo.surname || ''} onChange={(e) => handleInputChange('basicInfo', 'surname', e.target.value)} disabled={disabled} placeholder="Doe" />
-          </div>
-          <div className="form-group">
-            <label>Date of Birth <span className="required">*</span></label>
-            <input type="date" value={formData.basicInfo.dateOfBirth || ''} onChange={(e) => handleInputChange('basicInfo', 'dateOfBirth', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Gender <span className="required">*</span></label>
-            <select value={formData.basicInfo.gender || ''} onChange={(e) => handleInputChange('basicInfo', 'gender', e.target.value)} disabled={disabled}>
-              <option value="">Select</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Blood Group <span className="required">*</span></label>
-            <select value={formData.identityInfo.bloodGroup || ''} onChange={(e) => handleInputChange('identityInfo', 'bloodGroup', e.target.value)} disabled={disabled}>
-              <option value="">Select</option>
-              <option value="A+">A+</option><option value="A-">A-</option>
-              <option value="B+">B+</option><option value="B-">B-</option>
-              <option value="AB+">AB+</option><option value="AB-">AB-</option>
-              <option value="O+">O+</option><option value="O-">O-</option>
-            </select>
-          </div>
-          <div className="form-group full-width">
-            <label>Profile Picture</label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="profile_picture"
-                accept="image/*"
-                onChange={(e) => handleFileUpload('profile', 'profilePicture', e.target.files[0])}
-                disabled={!isEditable() || uploading['profile_profilePicture']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="profile_picture" className={`file-upload-btn ${formData.basicInfo.profilePicture ? 'has-file' : ''}`}>
-                {uploading['profile_profilePicture'] ? '⏳ Uploading...' : formData.basicInfo.profilePicture ? '✅ Change Photo' : '📤 Upload Photo'}
-              </label>
-              {formData.basicInfo.profilePicture && (
-                <a href={formData.basicInfo.profilePicture} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
+            <div className="nav-user">
+              <button className="profile-pill-btn">
+                {formData.basicInfo.profilePicture ? (
+                  <img src={formData.basicInfo.profilePicture} alt="Profile" className="profile-avatar-img" />
+                ) : (
+                  <div className="profile-avatar">{user.username?.charAt(0).toUpperCase()}</div>
+                )}
+                <span className="profile-name">{user.username}</span>
+              </button>
+              <div className="logout-container">
+                <button onClick={handleLogout} className="logout-pill-btn" title="Logout">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
+                </button>
+                {showLogoutConfirm && (
+                  <div className="logout-popover">
+                    <div className="logout-popover-content">
+                      <p>Are you sure you want to logout?</p>
+                      <div className="logout-popover-actions">
+                        <button className="logout-cancel-btn" onClick={cancelLogout}>Cancel</button>
+                        <button className="logout-confirm-btn" onClick={confirmLogout}>Logout</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        </FormSection>
+          </nav>
 
-        {/* Section 2: Family Details */}
-        <FormSection id="familyInfo" title="Family Details" icon="👨‍👩‍👧" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('familyInfo')}>
-          <div className="form-group">
-            <label>Father's Name</label>
-            <input type="text" value={formData.familyInfo.fatherName || ''} onChange={(e) => handleInputChange('familyInfo', 'fatherName', e.target.value)} disabled={disabled} />
+          {/* Mobile Bottom Navigation */}
+          <div className="mobile-bottom-nav">
+            <button className={`mobile-nav-item ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+              </svg>
+              Profile
+            </button>
+            <button className="mobile-nav-item" disabled>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+              </svg>
+              Documents
+            </button>
+            <button className="mobile-nav-item" disabled>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82" />
+              </svg>
+              Settings
+            </button>
           </div>
-          <div className="form-group">
-            <label>Mother's Name</label>
-            <input type="text" value={formData.familyInfo.motherName || ''} onChange={(e) => handleInputChange('familyInfo', 'motherName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Marital Status</label>
-            <select value={formData.familyInfo.maritalStatus || ''} onChange={(e) => handleInputChange('familyInfo', 'maritalStatus', e.target.value)} disabled={disabled}>
-              <option value="">Select</option>
-              <option value="Single">Single</option>
-              <option value="Married">Married</option>
-              <option value="Divorced">Divorced</option>
-              <option value="Widowed">Widowed</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Spouse Name</label>
-            <input type="text" value={formData.familyInfo.spouseName || ''} onChange={(e) => handleInputChange('familyInfo', 'spouseName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Wedding Date</label>
-            <input type="date" value={formData.familyInfo.weddingDate || ''} onChange={(e) => handleInputChange('familyInfo', 'weddingDate', e.target.value)} disabled={disabled} />
-          </div>
-        </FormSection>
 
-        {/* Section 3: Identity */}
-        <FormSection id="identityInfo" title="Identity Documents" icon="🪪" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('identityInfo')}>
-
-          {/* Identity Proof Required Notice */}
-          <div className="form-group full-width">
-            <div className="info-notice">
-              ⚠️ <strong>At least one identity proof required</strong> (Aadhar OR PAN OR Voter ID OR Passport)
+          {/* Status Banner */}
+          <div className={`status-banner ${statusInfo.class}`}>
+            <span className="status-icon">{statusInfo.icon}</span>
+            <div className="status-content">
+              <strong>{statusInfo.label}</strong>
+              <p>{statusInfo.message}</p>
             </div>
           </div>
 
-          <div className="form-group">
-            <label>Aadhar Number</label>
-            <input type="text" value={formData.identityInfo.aadhar || ''} onChange={(e) => handleInputChange('identityInfo', 'aadhar', e.target.value)} disabled={disabled} placeholder="XXXX XXXX XXXX" />
-          </div>
-          <div className="form-group">
-            <label>PAN Number</label>
-            <input type="text" value={formData.identityInfo.pan || ''} onChange={(e) => handleInputChange('identityInfo', 'pan', e.target.value)} disabled={disabled} placeholder="ABCDE1234F" />
-          </div>
-          <div className="form-group">
-            <label>Voter ID</label>
-            <input type="text" value={formData.identityInfo.voterId || ''} onChange={(e) => handleInputChange('identityInfo', 'voterId', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Passport Number</label>
-            <input type="text" value={formData.identityInfo.passport || ''} onChange={(e) => handleInputChange('identityInfo', 'passport', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Passport Expiry</label>
-            <input type="date" value={formData.identityInfo.passportExpiry || ''} onChange={(e) => handleInputChange('identityInfo', 'passportExpiry', e.target.value)} disabled={disabled} />
+          {/* Wizard Progress Bar */}
+          <div className="wizard-progress">
+            <div className="wizard-progress-header">
+              <h3>📋 Complete Your Profile</h3>
+              <span className="progress-percentage">{getStepProgress()}% Complete</span>
+            </div>
+            <div className="wizard-steps">
+              {wizardSteps.map((step) => {
+                const isVisited = currentStep > step.step;
+                const isComplete = isStepComplete(step.step);
+                const showError = isVisited && !isComplete;
+
+                return (
+                  <button
+                    key={step.step}
+                    className={`wizard-step ${currentStep === step.step ? 'active' : ''} ${isVisited ? (isComplete ? 'completed' : 'incomplete') : ''}`}
+                    onClick={() => goToStep(step.step)}
+                  >
+                    <span className={`step-icon ${showError ? 'error' : ''}`}>
+                      {isVisited ? (isComplete ? '✅' : '❌') : step.icon}
+                    </span>
+                    <span className="step-title">{step.title}</span>
+                    <span className="step-number">Step {step.step}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="wizard-progress-bar">
+              <div className="progress-fill" style={{ width: `${getStepProgress()}%` }}></div>
+            </div>
           </div>
 
-          {/* Document Uploads */}
-          <div className="form-group full-width">
-            <h4 style={{ margin: '1rem 0 0.5rem', color: '#374151', fontSize: '0.95rem' }}>📄 Upload Identity Documents</h4>
-          </div>
-          <div className="form-group">
-            <label>Aadhar Card</label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="document_aadhar"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('document', 'aadhar', e.target.files[0])}
-                disabled={!isEditable() || uploading['document_aadhar']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="document_aadhar" className={`file-upload-btn ${documents.aadhar ? 'has-file' : ''}`}>
-                {uploading['document_aadhar'] ? '⏳ Uploading...' : documents.aadhar ? '✅ Re-upload' : '📤 Upload'}
-              </label>
-              {documents.aadhar && (
-                <a href={documents.aadhar} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-          <div className="form-group">
-            <label>PAN Card</label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="document_pan"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('document', 'pan', e.target.files[0])}
-                disabled={!isEditable() || uploading['document_pan']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="document_pan" className={`file-upload-btn ${documents.pan ? 'has-file' : ''}`}>
-                {uploading['document_pan'] ? '⏳ Uploading...' : documents.pan ? '✅ Re-upload' : '📤 Upload'}
-              </label>
-              {documents.pan && (
-                <a href={documents.pan} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-          <div className="form-group">
-            <label>Voter ID</label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="document_voterId"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('document', 'voterId', e.target.files[0])}
-                disabled={!isEditable() || uploading['document_voterId']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="document_voterId" className={`file-upload-btn ${documents.voterId ? 'has-file' : ''}`}>
-                {uploading['document_voterId'] ? '⏳ Uploading...' : documents.voterId ? '✅ Re-upload' : '📤 Upload'}
-              </label>
-              {documents.voterId && (
-                <a href={documents.voterId} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-          <div className="form-group">
-            <label>Passport</label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="document_passport"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('document', 'passport', e.target.files[0])}
-                disabled={!isEditable() || uploading['document_passport']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="document_passport" className={`file-upload-btn ${documents.passport ? 'has-file' : ''}`}>
-                {uploading['document_passport'] ? '⏳ Uploading...' : documents.passport ? '✅ Re-upload' : '📤 Upload'}
-              </label>
-              {documents.passport && (
-                <a href={documents.passport} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-        </FormSection>
+          {/* Messages */}
+          {error && <div className="message error-message">⚠️ {error}</div>}
+          {success && <div className="message success-message">✅ {success}</div>}
 
-        {/* Section 4: Contact Info */}
-        <FormSection id="contactInfo" title="Contact Information" icon="📞" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('contactInfo')}>
-          <div className="form-group">
-            <label>Mobile <span className="required">*</span></label>
-            <input type="tel" value={formData.contactInfo.mobile || ''} onChange={(e) => handleInputChange('contactInfo', 'mobile', e.target.value)} disabled={disabled} placeholder="+91 XXXXX XXXXX" />
-          </div>
-          <div className="form-group">
-            <label>Alternate Mobile</label>
-            <input type="tel" value={formData.contactInfo.alternateMobile || ''} onChange={(e) => handleInputChange('contactInfo', 'alternateMobile', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Personal Email <span className="required">*</span></label>
-            <input type="email" value={formData.contactInfo.personalEmail || ''} onChange={(e) => handleInputChange('contactInfo', 'personalEmail', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Official Email</label>
-            <input type="email" value={formData.contactInfo.officialEmail || ''} onChange={(e) => handleInputChange('contactInfo', 'officialEmail', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Emergency Contact Name</label>
-            <input type="text" value={formData.contactInfo.emergencyContactName || ''} onChange={(e) => handleInputChange('contactInfo', 'emergencyContactName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Emergency Contact Number</label>
-            <input type="tel" value={formData.contactInfo.emergencyContact || ''} onChange={(e) => handleInputChange('contactInfo', 'emergencyContact', e.target.value)} disabled={disabled} />
-          </div>
-        </FormSection>
+          {/* HR Comments */}
+          {comments.length > 0 && (
+            <div className="comments-section">
+              <h3>💬 HR Comments {unreadCount > 0 && <span className="unread-badge">{unreadCount} new</span>}</h3>
+              <div className="comments-list">
+                {comments.map((comment) => (
+                  <div key={comment._id} className={`comment-item ${!comment.isRead ? 'unread' : ''}`}>
+                    <div className="comment-header">
+                      <span className="comment-from">From: {comment.fromHRName}</span>
+                      <span className="comment-date">{formatDate(comment.createdAt)}</span>
+                    </div>
+                    <p className="comment-text">{comment.comment}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-        {/* Section 5: Address */}
-        <FormSection id="addressInfo" title="Address Details" icon="🏠" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('addressInfo')}>
-          <div className="form-group full-width">
-            <label>Present Address</label>
-            <textarea value={formData.addressInfo.presentAddress || ''} onChange={(e) => handleInputChange('addressInfo', 'presentAddress', e.target.value)} disabled={disabled} rows="2" />
-          </div>
-          <div className="form-group">
-            <label>City</label>
-            <input type="text" value={formData.addressInfo.presentCity || ''} onChange={(e) => handleInputChange('addressInfo', 'presentCity', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>State</label>
-            <input type="text" value={formData.addressInfo.presentState || ''} onChange={(e) => handleInputChange('addressInfo', 'presentState', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Pincode</label>
-            <input type="text" value={formData.addressInfo.presentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'presentPincode', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group full-width checkbox-group">
-            <input type="checkbox" id="sameAddress" checked={formData.addressInfo.isSameAsPresent} onChange={(e) => handleInputChange('addressInfo', 'isSameAsPresent', e.target.checked)} disabled={disabled} />
-            <label htmlFor="sameAddress">Permanent address same as present</label>
-          </div>
-          {!formData.addressInfo.isSameAsPresent && (
-            <>
+          {/* Main Form */}
+          <main className="dashboard-main">
+            {/* Section 1: Basic Info */}
+            <FormSection id="basicInfo" title="Basic Information" icon="👤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('basicInfo')}>
+              <div className="form-group">
+                <label>
+                  Employee ID
+                  <span style={{ marginLeft: '6px', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
+                    🔒 HR-Assigned
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.basicInfo.empId || 'Not assigned yet'}
+                  readOnly
+                  placeholder="Will be assigned by HR"
+                  style={{
+                    backgroundColor: '#eff6ff',
+                    border: '2px solid #bae6fd',
+                    cursor: 'default',
+                    color: '#1e40af',
+                    fontWeight: 600,
+                    fontSize: '1rem'
+                  }}
+                />
+              </div>
+              <div className="form-group">
+                <label>Salutation</label>
+                <select value={formData.basicInfo.salutation || ''} onChange={(e) => handleInputChange('basicInfo', 'salutation', e.target.value)} disabled={disabled}>
+                  <option value="">Select</option>
+                  <option value="Mr.">Mr.</option>
+                  <option value="Ms.">Ms.</option>
+                  <option value="Mrs.">Mrs.</option>
+                  <option value="Dr.">Dr.</option>
+                  <option value="Prof.">Prof.</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>First Name <span className="required">*</span></label>
+                <input type="text" value={formData.basicInfo.name || ''} onChange={(e) => handleInputChange('basicInfo', 'name', e.target.value)} disabled={disabled} placeholder="John" />
+              </div>
+              <div className="form-group">
+                <label>Surname <span className="required">*</span></label>
+                <input type="text" value={formData.basicInfo.surname || ''} onChange={(e) => handleInputChange('basicInfo', 'surname', e.target.value)} disabled={disabled} placeholder="Doe" />
+              </div>
+              <div className="form-group">
+                <label>Date of Birth <span className="required">*</span></label>
+                <input type="date" value={formData.basicInfo.dateOfBirth || ''} onChange={(e) => handleInputChange('basicInfo', 'dateOfBirth', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Gender <span className="required">*</span></label>
+                <select value={formData.basicInfo.gender || ''} onChange={(e) => handleInputChange('basicInfo', 'gender', e.target.value)} disabled={disabled}>
+                  <option value="">Select</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Blood Group <span className="required">*</span></label>
+                <select value={formData.identityInfo.bloodGroup || ''} onChange={(e) => handleInputChange('identityInfo', 'bloodGroup', e.target.value)} disabled={disabled}>
+                  <option value="">Select</option>
+                  <option value="A+">A+</option><option value="A-">A-</option>
+                  <option value="B+">B+</option><option value="B-">B-</option>
+                  <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                  <option value="O+">O+</option><option value="O-">O-</option>
+                </select>
+              </div>
               <div className="form-group full-width">
-                <label>Permanent Address</label>
-                <textarea value={formData.addressInfo.permanentAddress || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentAddress', e.target.value)} disabled={disabled} rows="2" />
+                <label>Profile Picture</label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="profile_picture"
+                    accept="image/*"
+                    onChange={(e) => handleFileUpload('profile', 'profilePicture', e.target.files[0])}
+                    disabled={!isEditable() || uploading['profile_profilePicture']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="profile_picture" className={`file-upload-btn ${formData.basicInfo.profilePicture ? 'has-file' : ''}`}>
+                    {uploading['profile_profilePicture'] ? '⏳ Uploading...' : formData.basicInfo.profilePicture ? '✅ Change Photo' : '📤 Upload Photo'}
+                  </label>
+                  {formData.basicInfo.profilePicture && (
+                    <a href={formData.basicInfo.profilePicture} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+            </FormSection>
+
+            {/* Section 2: Family Details */}
+            <FormSection id="familyInfo" title="Family Details" icon="👨‍👩‍👧" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('familyInfo')}>
+              <div className="form-group">
+                <label>Father's Name</label>
+                <input type="text" value={formData.familyInfo.fatherName || ''} onChange={(e) => handleInputChange('familyInfo', 'fatherName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Mother's Name</label>
+                <input type="text" value={formData.familyInfo.motherName || ''} onChange={(e) => handleInputChange('familyInfo', 'motherName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Marital Status</label>
+                <select value={formData.familyInfo.maritalStatus || ''} onChange={(e) => handleInputChange('familyInfo', 'maritalStatus', e.target.value)} disabled={disabled}>
+                  <option value="">Select</option>
+                  <option value="Single">Single</option>
+                  <option value="Married">Married</option>
+                  <option value="Divorced">Divorced</option>
+                  <option value="Widowed">Widowed</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Spouse Name</label>
+                <input type="text" value={formData.familyInfo.spouseName || ''} onChange={(e) => handleInputChange('familyInfo', 'spouseName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Wedding Date</label>
+                <input type="date" value={formData.familyInfo.weddingDate || ''} onChange={(e) => handleInputChange('familyInfo', 'weddingDate', e.target.value)} disabled={disabled} />
+              </div>
+            </FormSection>
+
+            {/* Section 3: Identity */}
+            <FormSection id="identityInfo" title="Identity Documents" icon="🪪" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('identityInfo')}>
+
+              {/* Identity Proof Required Notice */}
+              <div className="form-group full-width">
+                <div className="info-notice">
+                  ⚠️ <strong>At least one identity proof required</strong> (Aadhar OR PAN OR Voter ID OR Passport)
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Aadhar Number</label>
+                <input type="text" value={formData.identityInfo.aadhar || ''} onChange={(e) => handleInputChange('identityInfo', 'aadhar', e.target.value)} disabled={disabled} placeholder="XXXX XXXX XXXX" />
+              </div>
+              <div className="form-group">
+                <label>PAN Number</label>
+                <input type="text" value={formData.identityInfo.pan || ''} onChange={(e) => handleInputChange('identityInfo', 'pan', e.target.value)} disabled={disabled} placeholder="ABCDE1234F" />
+              </div>
+              <div className="form-group">
+                <label>Voter ID</label>
+                <input type="text" value={formData.identityInfo.voterId || ''} onChange={(e) => handleInputChange('identityInfo', 'voterId', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Passport Number</label>
+                <input type="text" value={formData.identityInfo.passport || ''} onChange={(e) => handleInputChange('identityInfo', 'passport', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Passport Expiry</label>
+                <input type="date" value={formData.identityInfo.passportExpiry || ''} onChange={(e) => handleInputChange('identityInfo', 'passportExpiry', e.target.value)} disabled={disabled} />
+              </div>
+
+              {/* Document Uploads */}
+              <div className="form-group full-width">
+                <h4 style={{ margin: '1rem 0 0.5rem', color: '#374151', fontSize: '0.95rem' }}>📄 Upload Identity Documents</h4>
+              </div>
+              <div className="form-group">
+                <label>Aadhar Card</label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="document_aadhar"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload('document', 'aadhar', e.target.files[0])}
+                    disabled={!isEditable() || uploading['document_aadhar']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="document_aadhar" className={`file-upload-btn ${documents.aadhar ? 'has-file' : ''}`}>
+                    {uploading['document_aadhar'] ? '⏳ Uploading...' : documents.aadhar ? '✅ Re-upload' : '📤 Upload'}
+                  </label>
+                  {documents.aadhar && (
+                    <a href={documents.aadhar} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+              <div className="form-group">
+                <label>PAN Card</label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="document_pan"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload('document', 'pan', e.target.files[0])}
+                    disabled={!isEditable() || uploading['document_pan']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="document_pan" className={`file-upload-btn ${documents.pan ? 'has-file' : ''}`}>
+                    {uploading['document_pan'] ? '⏳ Uploading...' : documents.pan ? '✅ Re-upload' : '📤 Upload'}
+                  </label>
+                  {documents.pan && (
+                    <a href={documents.pan} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Voter ID</label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="document_voterId"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload('document', 'voterId', e.target.files[0])}
+                    disabled={!isEditable() || uploading['document_voterId']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="document_voterId" className={`file-upload-btn ${documents.voterId ? 'has-file' : ''}`}>
+                    {uploading['document_voterId'] ? '⏳ Uploading...' : documents.voterId ? '✅ Re-upload' : '📤 Upload'}
+                  </label>
+                  {documents.voterId && (
+                    <a href={documents.voterId} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Passport</label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="document_passport"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload('document', 'passport', e.target.files[0])}
+                    disabled={!isEditable() || uploading['document_passport']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="document_passport" className={`file-upload-btn ${documents.passport ? 'has-file' : ''}`}>
+                    {uploading['document_passport'] ? '⏳ Uploading...' : documents.passport ? '✅ Re-upload' : '📤 Upload'}
+                  </label>
+                  {documents.passport && (
+                    <a href={documents.passport} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+            </FormSection>
+
+            {/* Section 4: Contact Info */}
+            <FormSection id="contactInfo" title="Contact Information" icon="📞" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('contactInfo')}>
+              <div className="form-group">
+                <label>Mobile <span className="required">*</span></label>
+                <input type="tel" value={formData.contactInfo.mobile || ''} onChange={(e) => handleInputChange('contactInfo', 'mobile', e.target.value)} disabled={disabled} placeholder="+91 XXXXX XXXXX" />
+              </div>
+              <div className="form-group">
+                <label>Alternate Mobile</label>
+                <input type="tel" value={formData.contactInfo.alternateMobile || ''} onChange={(e) => handleInputChange('contactInfo', 'alternateMobile', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Personal Email <span className="required">*</span></label>
+                <input type="email" value={formData.contactInfo.personalEmail || ''} onChange={(e) => handleInputChange('contactInfo', 'personalEmail', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Official Email</label>
+                <input type="email" value={formData.contactInfo.officialEmail || ''} onChange={(e) => handleInputChange('contactInfo', 'officialEmail', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Emergency Contact Name</label>
+                <input type="text" value={formData.contactInfo.emergencyContactName || ''} onChange={(e) => handleInputChange('contactInfo', 'emergencyContactName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Emergency Contact Number</label>
+                <input type="tel" value={formData.contactInfo.emergencyContact || ''} onChange={(e) => handleInputChange('contactInfo', 'emergencyContact', e.target.value)} disabled={disabled} />
+              </div>
+            </FormSection>
+
+            {/* Section 5: Address */}
+            <FormSection id="addressInfo" title="Address Details" icon="🏠" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('addressInfo')}>
+              <div className="form-group full-width">
+                <label>Present Address</label>
+                <textarea value={formData.addressInfo.presentAddress || ''} onChange={(e) => handleInputChange('addressInfo', 'presentAddress', e.target.value)} disabled={disabled} rows="2" />
               </div>
               <div className="form-group">
                 <label>City</label>
-                <input type="text" value={formData.addressInfo.permanentCity || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentCity', e.target.value)} disabled={disabled} />
+                <input type="text" value={formData.addressInfo.presentCity || ''} onChange={(e) => handleInputChange('addressInfo', 'presentCity', e.target.value)} disabled={disabled} />
               </div>
               <div className="form-group">
                 <label>State</label>
-                <input type="text" value={formData.addressInfo.permanentState || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentState', e.target.value)} disabled={disabled} />
+                <input type="text" value={formData.addressInfo.presentState || ''} onChange={(e) => handleInputChange('addressInfo', 'presentState', e.target.value)} disabled={disabled} />
               </div>
               <div className="form-group">
                 <label>Pincode</label>
-                <input type="text" value={formData.addressInfo.permanentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentPincode', e.target.value)} disabled={disabled} />
+                <input type="text" value={formData.addressInfo.presentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'presentPincode', e.target.value)} disabled={disabled} />
               </div>
-            </>
-          )}
-        </FormSection>
-
-        {/* Section 6: Professional Info */}
-        <FormSection id="professionalInfo" title="Professional Information" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalInfo')}>
-          {/* HR-Provided Information Section */}
-          {userAccountInfo && (
-            <div className="form-group full-width" style={{
-              backgroundColor: '#f0f9ff',
-              border: '1px solid #bae6fd',
-              borderRadius: '8px',
-              padding: '1rem',
-              marginBottom: '1rem'
-            }}>
-              <h4 style={{
-                fontSize: '0.9rem',
-                fontWeight: 600,
-                color: '#0369a1',
-                marginBottom: '0.75rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}>
-                🏢 HR-Provided Information (Read-Only)
-              </h4>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '0.75rem',
-                fontSize: '0.85rem'
-              }}>
-                {userAccountInfo.institute && (
-                  <div>
-                    <span style={{ color: '#6b7280', display: 'block', marginBottom: '4px' }}>Institute:</span>
-                    <span style={{ fontWeight: 500, color: '#1f2937' }}>{userAccountInfo.institute.name || 'N/A'}</span>
-                  </div>
-                )}
-                {userAccountInfo.branch && (
-                  <div>
-                    <span style={{ color: '#6b7280', display: 'block', marginBottom: '4px' }}>Branch/Department:</span>
-                    <span style={{ fontWeight: 500, color: '#1f2937' }}>{userAccountInfo.branch.name || 'N/A'}</span>
-                  </div>
-                )}
-                {userAccountInfo.role && (
-                  <div>
-                    <span style={{ color: '#6b7280', display: 'block', marginBottom: '4px' }}>Assigned Role:</span>
-                    <span style={{ fontWeight: 500, color: '#1f2937' }}>{userAccountInfo.role}</span>
-                  </div>
-                )}
+              <div className="form-group full-width checkbox-group">
+                <input type="checkbox" id="sameAddress" checked={formData.addressInfo.isSameAsPresent} onChange={(e) => handleInputChange('addressInfo', 'isSameAsPresent', e.target.checked)} disabled={disabled} />
+                <label htmlFor="sameAddress">Permanent address same as present</label>
               </div>
-            </div>
-          )}
-
-          <div className="form-group">
-            <label>
-              Date of Joining
-              <span style={{ marginLeft: '6px', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
-                🔒 HR-Assigned
-              </span>
-            </label>
-            <input
-              type="date"
-              value={formData.professionalInfo.doj || ''}
-              readOnly
-              style={{
-                backgroundColor: '#eff6ff',
-                border: '2px solid #bae6fd',
-                cursor: 'default',
-                color: '#1e40af',
-                fontWeight: 600
-              }}
-            />
-          </div>
-          <div className="form-group">
-            <label>
-              Physical DOJ
-              <span style={{ marginLeft: '6px', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
-                🔒 HR-Assigned
-              </span>
-            </label>
-            <input
-              type="date"
-              value={formData.professionalInfo.physicalDoj || ''}
-              readOnly
-              style={{
-                backgroundColor: '#eff6ff',
-                border: '2px solid #bae6fd',
-                cursor: 'default',
-                color: '#1e40af',
-                fontWeight: 600
-              }}
-            />
-          </div>
-          <div className="form-group">
-            <label>Department Name <span className="required">*</span></label>
-            <input type="text" value={formData.professionalInfo.departmentName || ''} onChange={(e) => handleInputChange('professionalInfo', 'departmentName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Working Department</label>
-            <input type="text" value={formData.professionalInfo.workingDepartment || ''} onChange={(e) => handleInputChange('professionalInfo', 'workingDepartment', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Teaching For</label>
-            <select value={formData.professionalInfo.teachingFor || ''} onChange={(e) => handleInputChange('professionalInfo', 'teachingFor', e.target.value)} disabled={disabled}>
-              <option value="">Select</option>
-              <option value="UG">UG</option>
-              <option value="PG">PG</option>
-              <option value="Both">Both</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Designation <span className="required">*</span></label>
-            <select value={formData.professionalInfo.designation || ''} onChange={(e) => handleInputChange('professionalInfo', 'designation', e.target.value)} disabled={disabled}>
-              <option value="">Select Designation</option>
-              <option value="Lecturer">Lecturer</option>
-              <option value="Assistant Professor">Assistant Professor</option>
-              <option value="Associate Professor">Associate Professor</option>
-              <option value="Professor">Professor</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Working Designation</label>
-            <input type="text" value={formData.professionalInfo.workingDesignation || ''} onChange={(e) => handleInputChange('professionalInfo', 'workingDesignation', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Employee Category</label>
-            <select value={formData.professionalInfo.employeeCategory || ''} onChange={(e) => handleInputChange('professionalInfo', 'employeeCategory', e.target.value)} disabled={disabled}>
-              <option value="">Select</option>
-              <option value="Teaching">Teaching</option>
-              <option value="Technical">Technical</option>
-              <option value="IT Services">IT Services</option>
-              <option value="Non Teaching">Non Teaching</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Years of Experience</label>
-            <input type="number" value={formData.professionalInfo.yearsOfExperience || ''} onChange={(e) => handleInputChange('professionalInfo', 'yearsOfExperience', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group">
-            <label>Reporting To (Position)</label>
-            <input type="text" value={formData.professionalInfo.reportingToPosition || ''} onChange={(e) => handleInputChange('professionalInfo', 'reportingToPosition', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Reporting To (Name)</label>
-            <input type="text" value={formData.professionalInfo.reportingToName || ''} onChange={(e) => handleInputChange('professionalInfo', 'reportingToName', e.target.value)} disabled={disabled} />
-          </div>
-        </FormSection>
-
-        {/* Section 7: Salary */}
-        <FormSection id="salaryInfo" title="Salary & Benefits" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('salaryInfo')}>
-          <div className="form-group">
-            <label>Gross Salary (₹)</label>
-            <input type="number" value={formData.salaryInfo.grossSalary || ''} onChange={(e) => handleInputChange('salaryInfo', 'grossSalary', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group">
-            <label>Other Allowances (₹)</label>
-            <input type="number" value={formData.salaryInfo.otherAllowances || ''} onChange={(e) => handleInputChange('salaryInfo', 'otherAllowances', e.target.value)} disabled={disabled} min="0" />
-          </div>
-          <div className="form-group checkbox-group">
-            <input type="checkbox" id="hasTransport" checked={formData.salaryInfo.hasTransport} onChange={(e) => handleInputChange('salaryInfo', 'hasTransport', e.target.checked)} disabled={disabled} />
-            <label htmlFor="hasTransport">Has Transport Facility</label>
-          </div>
-          <div className="form-group checkbox-group">
-            <input type="checkbox" id="hasAccommodation" checked={formData.salaryInfo.hasAccommodation} onChange={(e) => handleInputChange('salaryInfo', 'hasAccommodation', e.target.checked)} disabled={disabled} />
-            <label htmlFor="hasAccommodation">Has In-Campus Accommodation</label>
-          </div>
-        </FormSection>
-
-        {/* Section 7.1: Professional Experience (New) */}
-        <FormSection id="professionalExperience" title="Professional Experience" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalExperience')}>
-          {formData.professionalExperience.map((exp, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Experience {index + 1}</span>
-                {formData.professionalExperience.length > 1 && (
-                  <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('professionalExperience', index)} disabled={disabled}>
-                    ✕ Remove
-                  </button>
-                )}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group">
-                  <label>Organization Name</label>
-                  <input type="text" value={exp.organizationName || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'organizationName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Designation</label>
-                  <input type="text" value={exp.designation || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'designation', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>From Date</label>
-                  <input type="date" value={exp.fromDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'fromDate', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>To Date</label>
-                  <input type="date" value={exp.toDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'toDate', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Total Years</label>
-                  <input type="number" value={exp.totalYears || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'totalYears', e.target.value)} disabled={disabled} step="0.1" />
-                </div>
-                <div className="form-group">
-                  <label>Experience Type</label>
-                  <select value={exp.experienceType || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'experienceType', e.target.value)} disabled={disabled}>
-                    <option value="">Select Type</option>
-                    <option value="Industry">Industry</option>
-                    <option value="Teaching">Teaching</option>
-                    <option value="Research">Research</option>
-                  </select>
-                </div>
-                <div className="form-group full-width">
-                  <label>Responsibilities</label>
-                  <textarea value={exp.responsibilities || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'responsibilities', e.target.value)} disabled={disabled} rows="2" />
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`experienceCertificate_${index}`} label="📄 Experience Certificate" currentUrl={exp.experienceCertificate} />
-              </div>
-            </div>
-          ))}
-
-          {isEditable() && (
-            <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('professionalExperience')}>
-              ➕ Add Another Experience
-            </button>
-          )}
-        </FormSection>
-
-        {/* Section 8: Education - Matriculation */}
-        <FormSection id="educationMatriculation" title="Education - Matriculation (10th)" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationMatriculation')}>
-          <div className="form-group">
-            <label>School Name</label>
-            <input type="text" value={formData.educationMatriculation.schoolName || ''} onChange={(e) => handleInputChange('educationMatriculation', 'schoolName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Board</label>
-            <input type="text" value={formData.educationMatriculation.board || ''} onChange={(e) => handleInputChange('educationMatriculation', 'board', e.target.value)} disabled={disabled} placeholder="CBSE/ICSE/State" />
-          </div>
-          <div className="form-group">
-            <label>Year of Passing</label>
-            <input type="text" value={formData.educationMatriculation.yearOfPassing || ''} onChange={(e) => handleInputChange('educationMatriculation', 'yearOfPassing', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Hall Ticket Number</label>
-            <input type="text" value={formData.educationMatriculation.hallTicketNo || ''} onChange={(e) => handleInputChange('educationMatriculation', 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
-          </div>
-          <div className="form-group">
-            <label>Grading Type</label>
-            <select value={formData.educationMatriculation.gradingType || ''} onChange={(e) => handleInputChange('educationMatriculation', 'gradingType', e.target.value)} disabled={disabled}>
-              <option value="">Select Type</option>
-              <option value="Percentage">Percentage</option>
-              <option value="CGPA">CGPA</option>
-            </select>
-          </div>
-          {formData.educationMatriculation.gradingType === 'Percentage' && (
-            <>
-              <div className="form-group">
-                <label>Max Percentage</label>
-                <input type="number" value={formData.educationMatriculation.maxPercentage || ''} onChange={(e) => handleInputChange('educationMatriculation', 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
-              </div>
-              <div className="form-group">
-                <label>Obtained Percentage</label>
-                <input type="number" value={formData.educationMatriculation.obtainedPercentage || ''} onChange={(e) => handleInputChange('educationMatriculation', 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
-              </div>
-            </>
-          )}
-          {formData.educationMatriculation.gradingType === 'CGPA' && (
-            <>
-              <div className="form-group">
-                <label>Max CGPA</label>
-                <input type="number" value={formData.educationMatriculation.maxCgpa || ''} onChange={(e) => handleInputChange('educationMatriculation', 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
-              </div>
-              <div className="form-group">
-                <label>Obtained CGPA</label>
-                <input type="number" value={formData.educationMatriculation.obtainedCgpa || ''} onChange={(e) => handleInputChange('educationMatriculation', 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
-              </div>
-            </>
-          )}
-          <div className="form-group full-width">
-            <label>Matriculation Certificate <span className="required">*</span></label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="cert_matriculation"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('certificate', 'matriculation', e.target.files[0])}
-                disabled={!isEditable() || uploading['certificate_matriculation']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="cert_matriculation" className={`file-upload-btn ${certificates.matriculation ? 'has-file' : ''}`}>
-                {uploading['certificate_matriculation'] ? '⏳ Uploading...' : certificates.matriculation ? '✅ Re-upload' : '📤 Upload Certificate'}
-              </label>
-              {certificates.matriculation && (
-                <a href={certificates.matriculation} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-        </FormSection>
-
-        {/* Section 9: Education - Intermediate */}
-        <FormSection id="educationIntermediate" title="Education - Intermediate (12th/Diploma)" icon="📖" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationIntermediate')}>
-          <div className="form-group">
-            <label>Education Type <span className="required">*</span></label>
-            <select value={formData.educationIntermediate.educationType || ''} onChange={(e) => handleInputChange('educationIntermediate', 'educationType', e.target.value)} disabled={disabled}>
-              <option value="">Select Type</option>
-              <option value="12th">12th (Intermediate)</option>
-              <option value="Diploma">Diploma</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>College/School Name</label>
-            <input type="text" value={formData.educationIntermediate.collegeName || ''} onChange={(e) => handleInputChange('educationIntermediate', 'collegeName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Board</label>
-            <input type="text" value={formData.educationIntermediate.board || ''} onChange={(e) => handleInputChange('educationIntermediate', 'board', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Stream</label>
-            <input type="text" value={formData.educationIntermediate.stream || ''} onChange={(e) => handleInputChange('educationIntermediate', 'stream', e.target.value)} disabled={disabled} placeholder="MPC/BiPC/CEC/etc" />
-          </div>
-          <div className="form-group">
-            <label>Year of Passing</label>
-            <input type="text" value={formData.educationIntermediate.yearOfPassing || ''} onChange={(e) => handleInputChange('educationIntermediate', 'yearOfPassing', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Hall Ticket Number</label>
-            <input type="text" value={formData.educationIntermediate.hallTicketNo || ''} onChange={(e) => handleInputChange('educationIntermediate', 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
-          </div>
-          <div className="form-group">
-            <label>Grading Type</label>
-            <select value={formData.educationIntermediate.gradingType || ''} onChange={(e) => handleInputChange('educationIntermediate', 'gradingType', e.target.value)} disabled={disabled}>
-              <option value="">Select Type</option>
-              <option value="Percentage">Percentage</option>
-              <option value="CGPA">CGPA</option>
-            </select>
-          </div>
-          {formData.educationIntermediate.gradingType === 'Percentage' && (
-            <>
-              <div className="form-group">
-                <label>Max Percentage</label>
-                <input type="number" value={formData.educationIntermediate.maxPercentage || ''} onChange={(e) => handleInputChange('educationIntermediate', 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
-              </div>
-              <div className="form-group">
-                <label>Obtained Percentage</label>
-                <input type="number" value={formData.educationIntermediate.obtainedPercentage || ''} onChange={(e) => handleInputChange('educationIntermediate', 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
-              </div>
-            </>
-          )}
-          {formData.educationIntermediate.gradingType === 'CGPA' && (
-            <>
-              <div className="form-group">
-                <label>Max CGPA</label>
-                <input type="number" value={formData.educationIntermediate.maxCgpa || ''} onChange={(e) => handleInputChange('educationIntermediate', 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
-              </div>
-              <div className="form-group">
-                <label>Obtained CGPA</label>
-                <input type="number" value={formData.educationIntermediate.obtainedCgpa || ''} onChange={(e) => handleInputChange('educationIntermediate', 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
-              </div>
-            </>
-          )}
-          <div className="form-group full-width">
-            <label>Intermediate Certificate <span className="required">*</span></label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="cert_intermediate"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('certificate', 'intermediate', e.target.files[0])}
-                disabled={!isEditable() || uploading['certificate_intermediate']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="cert_intermediate" className={`file-upload-btn ${certificates.intermediate ? 'has-file' : ''}`}>
-                {uploading['certificate_intermediate'] ? '⏳ Uploading...' : certificates.intermediate ? '✅ Re-upload' : '📤 Upload Certificate'}
-              </label>
-              {certificates.intermediate && (
-                <a href={certificates.intermediate} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-        </FormSection>
-
-        {/* Section 10: Education - UG (Dynamic Array) */}
-        <FormSection id="educationUG" title="Education - Undergraduate (UG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationUG')}>
-          {formData.educationUG.map((ug, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">UG Qualification {index + 1}</span>
-                {formData.educationUG.length > 1 && (
-                  <button type="button" className="delete-entry-btn" onClick={() => removeEducationEntry('educationUG', index)} disabled={disabled}>
-                    ✕ Remove
-                  </button>
-                )}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group">
-                  <label>College Name</label>
-                  <input type="text" value={ug.collegeName || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'collegeName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>University</label>
-                  <input type="text" value={ug.university || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'university', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Degree</label>
-                  <input type="text" value={ug.degree || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'degree', e.target.value)} disabled={disabled} placeholder="B.Tech/B.E./B.Sc" />
-                </div>
-                <div className="form-group">
-                  <label>Specialization</label>
-                  <input type="text" value={ug.specialization || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'specialization', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Year of Passing</label>
-                  <input type="text" value={ug.yearOfPassing || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'yearOfPassing', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Hall Ticket Number</label>
-                  <input type="text" value={ug.hallTicketNo || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
-                </div>
-                <div className="form-group">
-                  <label>Grading Type</label>
-                  <select value={ug.gradingType || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'gradingType', e.target.value)} disabled={disabled}>
-                    <option value="">Select Type</option>
-                    <option value="Percentage">Percentage</option>
-                    <option value="CGPA">CGPA</option>
-                  </select>
-                </div>
-                {ug.gradingType === 'Percentage' && (
-                  <>
-                    <div className="form-group">
-                      <label>Max Percentage</label>
-                      <input type="number" value={ug.maxPercentage || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
-                    </div>
-                    <div className="form-group">
-                      <label>Obtained Percentage</label>
-                      <input type="number" value={ug.obtainedPercentage || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
-                    </div>
-                  </>
-                )}
-                {ug.gradingType === 'CGPA' && (
-                  <>
-                    <div className="form-group">
-                      <label>Max CGPA</label>
-                      <input type="number" value={ug.maxCgpa || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
-                    </div>
-                    <div className="form-group">
-                      <label>Obtained CGPA</label>
-                      <input type="number" value={ug.obtainedCgpa || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
-                    </div>
-                  </>
-                )}
-              </div>
-              {/* Inline uploads */}
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`ugDegree_${index}`} label="🎓 Degree Certificate *" currentUrl={ug.degreeCertificate} />
-                <FileUploadField type="certificate" fileType={`ugConsolidated_${index}`} label="📋 Consolidated Marks *" currentUrl={ug.consolidatedMarks} />
-              </div>
-            </div>
-          ))}
-
-          {/* Add More Button */}
-          {isEditable() && (
-            <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationUG')}>
-              ➕ Add Another UG Qualification
-            </button>
-          )}
-        </FormSection>
-
-        {/* Section 11: Education - PG (Dynamic Array) */}
-        <FormSection id="educationPG" title="Education - Postgraduate (PG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPG')}>
-          {formData.educationPG.map((pg, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">PG Qualification {index + 1}</span>
-                {formData.educationPG.length > 1 && (
-                  <button type="button" className="delete-entry-btn" onClick={() => removeEducationEntry('educationPG', index)} disabled={disabled}>
-                    ✕ Remove
-                  </button>
-                )}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group">
-                  <label>College Name</label>
-                  <input type="text" value={pg.collegeName || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'collegeName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>University</label>
-                  <input type="text" value={pg.university || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'university', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Degree</label>
-                  <input type="text" value={pg.degree || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'degree', e.target.value)} disabled={disabled} placeholder="M.Tech/M.E./M.Sc" />
-                </div>
-                <div className="form-group">
-                  <label>Specialization</label>
-                  <input type="text" value={pg.specialization || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'specialization', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Year of Passing</label>
-                  <input type="text" value={pg.yearOfPassing || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'yearOfPassing', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Hall Ticket Number</label>
-                  <input type="text" value={pg.hallTicketNo || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
-                </div>
-                <div className="form-group">
-                  <label>Grading Type</label>
-                  <select value={pg.gradingType || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'gradingType', e.target.value)} disabled={disabled}>
-                    <option value="">Select Type</option>
-                    <option value="Percentage">Percentage</option>
-                    <option value="CGPA">CGPA</option>
-                  </select>
-                </div>
-                {pg.gradingType === 'Percentage' && (
-                  <>
-                    <div className="form-group">
-                      <label>Max Percentage</label>
-                      <input type="number" value={pg.maxPercentage || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
-                    </div>
-                    <div className="form-group">
-                      <label>Obtained Percentage</label>
-                      <input type="number" value={pg.obtainedPercentage || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
-                    </div>
-                  </>
-                )}
-                {pg.gradingType === 'CGPA' && (
-                  <>
-                    <div className="form-group">
-                      <label>Max CGPA</label>
-                      <input type="number" value={pg.maxCgpa || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
-                    </div>
-                    <div className="form-group">
-                      <label>Obtained CGPA</label>
-                      <input type="number" value={pg.obtainedCgpa || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
-                    </div>
-                  </>
-                )}
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`pgDegree_${index}`} label="🎓 PG Degree Certificate" currentUrl={pg.degreeCertificate} />
-                <FileUploadField type="certificate" fileType={`pgConsolidated_${index}`} label="📋 PG Consolidated Marks" currentUrl={pg.consolidatedMarks} />
-              </div>
-            </div>
-          ))}
-
-          {isEditable() && (
-            <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationPG')}>
-              ➕ Add Another PG Qualification
-            </button>
-          )}
-        </FormSection>
-
-        {/* Section 12: Education - PhD (Dynamic Array) */}
-        <FormSection id="educationPhD" title="Education - PhD" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPhD')}>
-          {formData.educationPhD.map((phd, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">PhD {index + 1}</span>
-                {formData.educationPhD.length > 1 && (
-                  <button type="button" className="delete-entry-btn" onClick={() => removeEducationEntry('educationPhD', index)} disabled={disabled}>
-                    ✕ Remove
-                  </button>
-                )}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group">
-                  <label>University</label>
-                  <input type="text" value={phd.university || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'university', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group full-width">
-                  <label>Research Topic</label>
-                  <input type="text" value={phd.topic || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'topic', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Year of Completion</label>
-                  <input type="text" value={phd.yearOfCompletion || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'yearOfCompletion', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Guide Name</label>
-                  <input type="text" value={phd.guideName || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'guideName', e.target.value)} disabled={disabled} />
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`phdCertificate_${index}`} label="🎓 PhD Certificate" currentUrl={phd.phdCertificate} />
-                <FileUploadField type="certificate" fileType={`phdThesis_${index}`} label="📚 Thesis Document" currentUrl={phd.thesis} />
-              </div>
-            </div>
-          ))}
-
-          {isEditable() && (
-            <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationPhD')}>
-              ➕ Add Another PhD
-            </button>
-          )}
-        </FormSection>
-
-        {/* Section 13: Certifications (Dynamic) */}
-        <FormSection id="certifications" title="Certifications & Qualifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('certifications')}>
-
-          {/* Competitive Exams Subsection */}
-          <div className="cert-subsection">
-            <div className="cert-subsection-header">
-              <span className="cert-subsection-icon">🏆</span>
-              <h4 className="cert-subsection-title">Competitive Exams</h4>
-            </div>
-
-            <div className="cert-cards-grid">
-              {/* NET/SET Card */}
-              <div className="cert-card">
-                <div className="cert-card-header">
-                  <span className="cert-badge net">NET/SET/SLET</span>
-                </div>
-                <div className="cert-card-body">
-                  <div className="cert-field">
-                    <label>Details/Subject</label>
-                    <input type="text" value={formData.certifications.netSetSlet || ''} onChange={(e) => handleInputChange('certifications', 'netSetSlet', e.target.value)} disabled={disabled} placeholder="e.g., UGC NET - Computer Science" />
-                  </div>
-                  <div className="cert-field-row">
-                    <div className="cert-field small">
-                      <label>Year</label>
-                      <input type="text" value={formData.certifications.netSetSletYear || ''} onChange={(e) => handleInputChange('certifications', 'netSetSletYear', e.target.value)} disabled={disabled} placeholder="2023" />
-                    </div>
-                    <div className="cert-upload-area">
-                      <FileUploadField type="certificate" fileType="netSetCert" label="📤 Certificate" currentUrl={formData.certifications.netSetCertificate} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* GATE Card */}
-              <div className="cert-card">
-                <div className="cert-card-header">
-                  <span className="cert-badge gate">GATE</span>
-                </div>
-                <div className="cert-card-body">
-                  <div className="cert-field">
-                    <label>Score / Percentile</label>
-                    <input type="text" value={formData.certifications.gate || ''} onChange={(e) => handleInputChange('certifications', 'gate', e.target.value)} disabled={disabled} placeholder="e.g., Score: 520, AIR: 1500" />
-                  </div>
-                  <div className="cert-field-row">
-                    <div className="cert-field small">
-                      <label>Year</label>
-                      <input type="text" value={formData.certifications.gateYear || ''} onChange={(e) => handleInputChange('certifications', 'gateYear', e.target.value)} disabled={disabled} placeholder="2023" />
-                    </div>
-                    <div className="cert-upload-area">
-                      <FileUploadField type="certificate" fileType="gateCert" label="📤 Scorecard" currentUrl={formData.certifications.gateCertificate} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* NPTEL/Online Courses Subsection */}
-          <div className="cert-subsection">
-            <div className="cert-subsection-header">
-              <span className="cert-subsection-icon">🎓</span>
-              <h4 className="cert-subsection-title">NPTEL / Online Courses</h4>
-            </div>
-
-            <div className="cert-course-list">
-              {formData.certifications.nptelCourses.map((course, index) => (
-                <div key={index} className="cert-course-item">
-                  <span className="cert-course-number">{index + 1}</span>
-                  <input
-                    type="text"
-                    value={course.name || ''}
-                    onChange={(e) => handleCourseChange('nptelCourses', index, 'name', e.target.value)}
-                    disabled={disabled}
-                    placeholder="Enter course name (e.g., Machine Learning - IIT Madras)"
-                    className="cert-course-input"
-                  />
-                  <div className="cert-course-upload">
-                    <FileUploadField type="certificate" fileType={`nptel_${index}`} label="📤" currentUrl={course.certificate} />
-                  </div>
-                  {formData.certifications.nptelCourses.length > 1 && (
-                    <button type="button" className="cert-remove-btn" onClick={() => removeCourseEntry('nptelCourses', index)} disabled={disabled} title="Remove">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <button type="button" className="cert-add-btn" onClick={() => addCourseEntry('nptelCourses')} disabled={disabled}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
-              Add NPTEL Course
-            </button>
-          </div>
-
-          {/* Professional Certifications Subsection */}
-          <div className="cert-subsection">
-            <div className="cert-subsection-header">
-              <span className="cert-subsection-icon">💼</span>
-              <h4 className="cert-subsection-title">Professional Certifications</h4>
-            </div>
-
-            <div className="cert-course-list">
-              {formData.certifications.additionalCourses.map((course, index) => (
-                <div key={index} className="cert-course-item">
-                  <span className="cert-course-number">{index + 1}</span>
-                  <input
-                    type="text"
-                    value={course.name || ''}
-                    onChange={(e) => handleCourseChange('additionalCourses', index, 'name', e.target.value)}
-                    disabled={disabled}
-                    placeholder="e.g., AWS Solutions Architect, Python Professional"
-                    className="cert-course-input"
-                  />
-                  <div className="cert-course-upload">
-                    <FileUploadField type="certificate" fileType={`addCourse_${index}`} label="📤" currentUrl={course.certificate} />
-                  </div>
-                  {formData.certifications.additionalCourses.length > 1 && (
-                    <button type="button" className="cert-remove-btn" onClick={() => removeCourseEntry('additionalCourses', index)} disabled={disabled} title="Remove">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <button type="button" className="cert-add-btn" onClick={() => addCourseEntry('additionalCourses')} disabled={disabled}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
-              Add Certification
-            </button>
-          </div>
-
-          {/* Highest Qualification */}
-          <div className="cert-subsection">
-            <div className="cert-subsection-header">
-              <span className="cert-subsection-icon">🎯</span>
-              <h4 className="cert-subsection-title">Overall Summary</h4>
-            </div>
-            <div className="form-group">
-              <label>Highest Qualification Achieved</label>
-              <input type="text" value={formData.certifications.highestQualification || ''} onChange={(e) => handleInputChange('certifications', 'highestQualification', e.target.value)} disabled={disabled} placeholder="e.g., Ph.D in Computer Science, M.Tech with NET Qualified" />
-            </div>
-          </div>
-        </FormSection>
-
-        {/* Step 4: R&D Contributions Section */}
-
-        {/* 1. Paper Publications */}
-        <FormSection id="journalArticles" title="Paper Publications" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
-          {formData.journalArticles.map((item, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Paper Publication - {index + 1}</span>
-                {isEditable() && (
-                  <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={disabled}>✕ Remove</button>
-                )}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group">
-                  <label>Type of Publication</label>
-                  <select value={item.typeOfPublication || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'typeOfPublication', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="Journal Article">Journal Article</option>
-                    <option value="Conference Proceeding">Conference Proceeding</option>
-                    <option value="Book Chapter">Book Chapter</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Article Type</label>
-                  <select value={item.articleType || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleType', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="National">National</option>
-                    <option value="International">International</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Author Position</label>
-                  <select value={item.authorPosition || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'authorPosition', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="1st Author">1st Author</option>
-                    <option value="2nd Author">2nd Author</option>
-                    <option value="3rd Author">3rd Author</option>
-                    <option value="Corresponding Author">Corresponding Author</option>
-                    <option value="Co-Author">Co-Author</option>
-                  </select>
-                </div>
-                <div className="form-group full-width">
-                  <label>Journal Name</label>
-                  <input type="text" value={item.journalName || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'journalName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Indexing</label>
-                  <select value={item.indexing || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'indexing', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="SCI">SCI</option>
-                    <option value="SCIE">SCIE</option>
-                    <option value="ESCI">ESCI</option>
-                    <option value="WOS">WOS</option>
-                    <option value="Scopus">Scopus</option>
-                    <option value="Peer Reviewed">Peer Reviewed</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Publication Year</label>
-                  <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'publicationYear', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>ISSN No.</label>
-                  <input type="text" value={item.issnNo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issnNo', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Volume Number</label>
-                  <input type="text" value={item.volumeNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'volumeNumber', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Issue Number</label>
-                  <input type="text" value={item.issueNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issueNumber', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Pages From</label>
-                  <input type="number" value={item.pagesFrom || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesFrom', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Pages To</label>
-                  <input type="number" value={item.pagesTo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesTo', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group full-width">
-                  <label>Article Link</label>
-                  <input type="text" value={item.articleLink || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleLink', e.target.value)} disabled={disabled} />
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`journalProof_${index}`} label="📄 Proof of Publication (1MB Limit)" currentUrl={item.proofOfPublication} />
-              </div>
-            </div>
-          ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Paper Publication</button>}
-        </FormSection>
-
-        {/* 2. Patents */}
-        <FormSection id="patents" title="Patents" icon="💡" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('patents')}>
-          {formData.patents.map((item, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Patent {index + 1}</span>
-                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={disabled}>✕ Remove</button>}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group full-width">
-                  <label>Title of Patent</label>
-                  <input type="text" value={item.patentTitle || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentTitle', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Patent Type</label>
-                  <select value={item.patentType || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentType', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="National">National</option>
-                    <option value="International">International</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Country Name</label>
-                  <input type="text" value={item.countryName || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'countryName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>App. Number</label>
-                  <input type="text" value={item.applicationNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'applicationNumber', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Filing Date</label>
-                  <input type="date" value={item.filingDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'filingDate', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Publication Date</label>
-                  <input type="date" value={item.publicationDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publicationDate', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Journal Number</label>
-                  <input type="text" value={item.publishedJournalNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publishedJournalNumber', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group full-width">
-                  <label>Patent Web Link</label>
-                  <input type="text" value={item.patentWebLink || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentWebLink', e.target.value)} disabled={disabled} />
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`patentProof_${index}`} label="📄 Patent Document" currentUrl={item.proofDocument} />
-              </div>
-            </div>
-          ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('patents')}>➕ Add Patent</button>}
-        </FormSection>
-
-        {/* 3. Books */}
-        <FormSection id="books" title="Books" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('books')}>
-          {formData.books.map((item, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Book {index + 1}</span>
-                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={disabled}>✕ Remove</button>}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group full-width">
-                  <label>Book Title</label>
-                  <input type="text" value={item.bookTitle || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookTitle', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Are you a Corresponding Author?</label>
-                  <select value={item.isCorrespondingAuthor || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isCorrespondingAuthor', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Number of Authors</label>
-                  <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('books', index, 'numberOfAuthors', e.target.value)} disabled={disabled} placeholder="e.g., 3" />
-                </div>
-                {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 && (
-                  <div className="form-group full-width">
-                    <label>Author Names</label>
-                    <div className="authors-list">
-                      {Array.from({ length: Math.min(parseInt(item.numberOfAuthors) || 0, 20) }, (_, i) => (
-                        <div key={i} className="author-input-row" style={{ display: 'flex', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
-                          <span style={{ minWidth: '80px', fontSize: '0.85rem', color: '#6b7280' }}>Author {i + 1}:</span>
-                          <input
-                            type="text"
-                            value={(item.authorNames && item.authorNames[i]) || ''}
-                            onChange={(e) => {
-                              const newNames = [...(item.authorNames || [])];
-                              newNames[i] = e.target.value;
-                              handleDynamicInputChange('books', index, 'authorNames', newNames);
-                            }}
-                            disabled={disabled}
-                            placeholder={`Enter Author ${i + 1} name`}
-                            style={{ flex: 1 }}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="form-group">
-                  <label>Publish Type</label>
-                  <select value={item.publishType || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publishType', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="National">National</option>
-                    <option value="International">International</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Publisher</label>
-                  <input type="text" value={item.publisherName || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publisherName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>ISBN/ISSN Number</label>
-                  <input type="text" value={item.isbnNumber || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isbnNumber', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Publication Year</label>
-                  <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publicationYear', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group full-width">
-                  <label>Book Link</label>
-                  <input type="text" value={item.bookLink || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookLink', e.target.value)} disabled={disabled} />
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`bookProof_${index}`} label="📄 Book Proof" currentUrl={item.proofDocument} />
-              </div>
-            </div>
-          ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('books')}>➕ Add Book</button>}
-        </FormSection>
-
-        {/* 4. Grants */}
-        <FormSection id="grants" title="Grants & Funded Projects" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('grants')}>
-          {formData.grants.map((item, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Project {index + 1}</span>
-                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={disabled}>✕ Remove</button>}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group full-width">
-                  <label>Project Title</label>
-                  <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectTitle', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Grant Type</label>
-                  <select value={item.grantType || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'grantType', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="Government">Government</option>
-                    <option value="Industry">Industry</option>
-                    <option value="Internal">Internal</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Funding Agency</label>
-                  <input type="text" value={item.fundingAgency || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'fundingAgency', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Amount (₹)</label>
-                  <input type="number" value={item.sanctionedAmount || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'sanctionedAmount', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Start Date</label>
-                  <input type="date" value={item.projectDurationFrom || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationFrom', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>End Date</label>
-                  <input type="date" value={item.projectDurationTo || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationTo', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Role</label>
-                  <select value={item.role || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'role', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="Principal Investigator">Principal Investigator</option>
-                    <option value="Co-Investigator">Co-Investigator</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Status</label>
-                  <select value={item.projectStatus || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectStatus', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="Ongoing">Ongoing</option>
-                    <option value="Completed">Completed</option>
-                  </select>
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`grantProof_${index}`} label="📄 Grant Letter" currentUrl={item.proofDocument} />
-              </div>
-            </div>
-          ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('grants')}>➕ Add Grant</button>}
-        </FormSection>
-
-        {/* 5. Consultancy */}
-        <FormSection id="consultancy" title="Consultancy" icon="🤝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('consultancy')}>
-          {formData.consultancy.map((item, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Consultancy {index + 1}</span>
-                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={disabled}>✕ Remove</button>}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group full-width">
-                  <label>Project Title</label>
-                  <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'projectTitle', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Organization Name</label>
-                  <input type="text" value={item.organizationName || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'organizationName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Amount (₹)</label>
-                  <input type="number" value={item.consultancyAmount || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'consultancyAmount', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>From Date</label>
-                  <input type="date" value={item.durationFrom || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationFrom', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>To Date</label>
-                  <input type="date" value={item.durationTo || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationTo', e.target.value)} disabled={disabled} />
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`consultancyProof_${index}`} label="📄 Proof Document" currentUrl={item.proofDocument} />
-              </div>
-            </div>
-          ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('consultancy')}>➕ Add Consultancy</button>}
-        </FormSection>
-
-        {/* 6. MOOCs/Certifications */}
-        <FormSection id="moocsCertifications" title="MOOCs & Certifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('moocsCertifications')}>
-          {formData.moocsCertifications.map((item, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Certification {index + 1}</span>
-                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={disabled}>✕ Remove</button>}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group full-width">
-                  <label>Course Name</label>
-                  <input type="text" value={item.courseName || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'courseName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Platform (NPTEL/Coursera)</label>
-                  <input type="text" value={item.platform || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'platform', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Completion Date</label>
-                  <input type="date" value={item.completionDate || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'completionDate', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Certificate Link</label>
-                  <input type="text" value={item.certificateLink || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'certificateLink', e.target.value)} disabled={disabled} />
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`moocsCertificate_${index}`} label="📄 Certificate" currentUrl={item.certificate} />
-              </div>
-            </div>
-          ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('moocsCertifications')}>➕ Add Certification</button>}
-        </FormSection>
-
-        {/* 7. Participations */}
-        <FormSection id="participations" title="Participations (Conferences/FDPs)" icon="🎤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('participations')}>
-          {formData.participations.map((item, index) => (
-            <div key={index} className="dynamic-entry">
-              <div className="entry-header">
-                <span className="entry-title">Event {index + 1}</span>
-                {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={disabled}>✕ Remove</button>}
-              </div>
-              <div className="entry-fields">
-                <div className="form-group">
-                  <label>Event Type</label>
-                  <select value={item.eventType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventType', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="Conference">Conference</option>
-                    <option value="Workshop">Workshop</option>
-                    <option value="FDP">FDP</option>
-                    <option value="Seminar">Seminar</option>
-                    <option value="Webinar">Webinar</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Event Scope</label>
-                  <select value={item.eventScope || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventScope', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="National">National</option>
-                    <option value="International">International</option>
-                  </select>
-                </div>
-                <div className="form-group full-width">
-                  <label>Event Title</label>
-                  <input type="text" value={item.eventTitle || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventTitle', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Name of the Organizer</label>
-                  <input type="text" value={item.organizerName || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'organizerName', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Date</label>
-                  <input type="date" value={item.eventDate || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventDate', e.target.value)} disabled={disabled} />
-                </div>
-                <div className="form-group">
-                  <label>Type of Attend</label>
-                  <select value={item.attendanceType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'attendanceType', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="Online">Online</option>
-                    <option value="Offline">Offline</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Location</label>
-                  <input type="text" value={item.location || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'location', e.target.value)} disabled={disabled} placeholder="City, Venue" />
-                </div>
-                <div className="form-group">
-                  <label>Role</label>
-                  <select value={item.roleInEvent || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'roleInEvent', e.target.value)} disabled={disabled}>
-                    <option value="">Select</option>
-                    <option value="participant">Participant</option>
-                    <option value="presenter">Presenter</option>
-                    <option value="organizer">Organizer</option>
-                  </select>
-                </div>
-              </div>
-              <div className="upload-grid inline-uploads">
-                <FileUploadField type="certificate" fileType={`participationCertificate_${index}`} label="📄 Participation Certificate" currentUrl={item.certificate} />
-              </div>
-            </div>
-          ))}
-          {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('participations')}>➕ Add Participation</button>}
-        </FormSection>
-
-        {/* Section 15: Statutory Info */}
-        <FormSection id="statutoryInfo" title="Statutory Information" icon="📋" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('statutoryInfo')}>
-          <div className="form-group">
-            <label>PF Number</label>
-            <input type="text" value={formData.statutoryInfo.pfNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'pfNo', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>PF UAN Number</label>
-            <input type="text" value={formData.statutoryInfo.pfUanNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'pfUanNo', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>ESI Number</label>
-            <input type="text" value={formData.statutoryInfo.esiNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'esiNo', e.target.value)} disabled={disabled} />
-          </div>
-        </FormSection>
-
-        {/* Section 16: Bank Details */}
-        <FormSection id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
-          <div className="form-group">
-            <label>Bank Name</label>
-            <input type="text" value={formData.bankInfo.bankName || ''} onChange={(e) => handleInputChange('bankInfo', 'bankName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Branch Name</label>
-            <input type="text" value={formData.bankInfo.branchName || ''} onChange={(e) => handleInputChange('bankInfo', 'branchName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Account Number</label>
-            <input type="text" value={formData.bankInfo.accountNo || ''} onChange={(e) => handleInputChange('bankInfo', 'accountNo', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>IFSC Code</label>
-            <input type="text" value={formData.bankInfo.ifscCode || ''} onChange={(e) => handleInputChange('bankInfo', 'ifscCode', e.target.value)} disabled={disabled} />
-          </div>
-
-          {/* Bank Passbook Upload */}
-          <div className="form-group full-width">
-            <label>Bank Passbook Photo</label>
-            <div className="file-upload-container">
-              <input
-                type="file"
-                id="bank_passbook"
-                accept="image/*,.pdf"
-                onChange={(e) => handleFileUpload('document', 'passbook', e.target.files[0])}
-                disabled={!isEditable() || uploading['document_passbook']}
-                style={{ display: 'none' }}
-              />
-              <label htmlFor="bank_passbook" className={`file-upload-btn ${documents.passbook ? 'has-file' : ''}`}>
-                {uploading['document_passbook'] ? '⏳ Uploading...' : documents.passbook ? '✅ Re-upload' : '📤 Upload Passbook'}
-              </label>
-              {documents.passbook && (
-                <a href={documents.passbook} target="_blank" rel="noopener noreferrer" className="view-file-btn">
-                  👁️ View
-                </a>
-              )}
-            </div>
-          </div>
-        </FormSection>
-
-        {/* Section 17: Registration IDs (Dynamic) */}
-        <FormSection id="registrationIds" title="Registration IDs" icon="🆔" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
-          <div className="form-group full-width">
-            <div className="info-notice">
-              Click the ➕ button next to each registration type if you have that ID to add the details.
-            </div>
-          </div>
-
-          {/* JNTUH Registration */}
-          <div className="form-group full-width">
-            <div className="registration-toggle-header">
-              <span className="registration-label">JNTUH Registration ID</span>
-              {!formData.registrationIds.showJntuh ? (
-                <button
-                  type="button"
-                  className="add-registration-btn"
-                  onClick={() => handleInputChange('registrationIds', 'showJntuh', true)}
-                  disabled={disabled}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
-                  Add
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="remove-registration-btn"
-                  onClick={() => {
-                    handleInputChange('registrationIds', 'showJntuh', false);
-                    handleInputChange('registrationIds', 'jntuhRegId', '');
-                    handleInputChange('registrationIds', 'jntuhProof', null);
-                  }}
-                  disabled={disabled}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                  Remove
-                </button>
-              )}
-            </div>
-            {formData.registrationIds.showJntuh && (
-              <div className="registration-fields">
-                <div className="form-group">
-                  <label>JNTUH ID</label>
-                  <input type="text" value={formData.registrationIds.jntuhRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'jntuhRegId', e.target.value)} disabled={disabled} placeholder="Enter JNTUH Registration ID" />
-                </div>
-                <FileUploadField type="certificate" fileType="jntuhProof" label="📤 Upload Proof" currentUrl={formData.registrationIds.jntuhProof} />
-              </div>
-            )}
-          </div>
-
-          {/* AICTE Registration */}
-          <div className="form-group full-width">
-            <div className="registration-toggle-header">
-              <span className="registration-label">AICTE Registration ID</span>
-              {!formData.registrationIds.showAicte ? (
-                <button
-                  type="button"
-                  className="add-registration-btn"
-                  onClick={() => handleInputChange('registrationIds', 'showAicte', true)}
-                  disabled={disabled}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
-                  Add
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="remove-registration-btn"
-                  onClick={() => {
-                    handleInputChange('registrationIds', 'showAicte', false);
-                    handleInputChange('registrationIds', 'aicteRegId', '');
-                    handleInputChange('registrationIds', 'aicteProof', null);
-                  }}
-                  disabled={disabled}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                  Remove
-                </button>
-              )}
-            </div>
-            {formData.registrationIds.showAicte && (
-              <div className="registration-fields">
-                <div className="form-group">
-                  <label>AICTE ID</label>
-                  <input type="text" value={formData.registrationIds.aicteRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'aicteRegId', e.target.value)} disabled={disabled} placeholder="Enter AICTE Registration ID" />
-                </div>
-                <FileUploadField type="certificate" fileType="aicteProof" label="📤 Upload Proof" currentUrl={formData.registrationIds.aicteProof} />
-              </div>
-            )}
-          </div>
-        </FormSection>
-
-        {/* Section 18: Nominee Info */}
-        <FormSection id="nomineeInfo" title="Nominee & Dependents" icon="👥" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('nomineeInfo')}>
-          <div className="form-group">
-            <label>Nominee Name</label>
-            <input type="text" value={formData.nomineeInfo.nomineeName || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeName', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Relationship with Nominee</label>
-            <input type="text" value={formData.nomineeInfo.nomineeRelationship || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeRelationship', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group">
-            <label>Nominee Contact</label>
-            <input type="tel" value={formData.nomineeInfo.nomineeContact || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeContact', e.target.value)} disabled={disabled} />
-          </div>
-          <div className="form-group full-width">
-            <label>Dependents Data</label>
-            <textarea value={formData.nomineeInfo.dependentsData || ''} onChange={(e) => handleInputChange('nomineeInfo', 'dependentsData', e.target.value)} disabled={disabled} rows="2" placeholder="List dependents with name, age, relationship" />
-          </div>
-        </FormSection>
-
-        {/* Wizard Navigation */}
-        <div className="wizard-navigation">
-          <button
-            className="wizard-nav-btn prev-btn"
-            onClick={prevStep}
-            disabled={currentStep === 1}
-          >
-            ← Previous
-          </button>
-
-          <div className="wizard-step-info">
-            <span>Step {currentStep} of {totalSteps}</span>
-            <strong>{wizardSteps.find(s => s.step === currentStep)?.title}</strong>
-          </div>
-
-          {currentStep < totalSteps ? (
-            <button className="wizard-nav-btn next-btn" onClick={nextStep}>
-              Next Step →
-            </button>
-          ) : (
-            <div className="wizard-final-actions">
-              {isEditable() && (
+              {!formData.addressInfo.isSameAsPresent && (
                 <>
-                  <button className="save-btn" onClick={handleSave} disabled={saving}>
-                    {saving ? 'Saving...' : '💾 Save Draft'}
-                  </button>
-                  <button className="preview-btn" onClick={handlePreviewSubmit} disabled={saving}>
-                    👁️ Preview & Submit
-                  </button>
+                  <div className="form-group full-width">
+                    <label>Permanent Address</label>
+                    <textarea value={formData.addressInfo.permanentAddress || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentAddress', e.target.value)} disabled={disabled} rows="2" />
+                  </div>
+                  <div className="form-group">
+                    <label>City</label>
+                    <input type="text" value={formData.addressInfo.permanentCity || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentCity', e.target.value)} disabled={disabled} />
+                  </div>
+                  <div className="form-group">
+                    <label>State</label>
+                    <input type="text" value={formData.addressInfo.permanentState || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentState', e.target.value)} disabled={disabled} />
+                  </div>
+                  <div className="form-group">
+                    <label>Pincode</label>
+                    <input type="text" value={formData.addressInfo.permanentPincode || ''} onChange={(e) => handleInputChange('addressInfo', 'permanentPincode', e.target.value)} disabled={disabled} />
+                  </div>
                 </>
               )}
+            </FormSection>
+
+            {/* Section 6: Professional Info */}
+            <FormSection id="professionalInfo" title="Professional Information" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalInfo')}>
+              {/* HR-Provided Information Section */}
+              {userAccountInfo && (
+                <div className="form-group full-width" style={{
+                  backgroundColor: '#f0f9ff',
+                  border: '1px solid #bae6fd',
+                  borderRadius: '8px',
+                  padding: '1rem',
+                  marginBottom: '1rem'
+                }}>
+                  <h4 style={{
+                    fontSize: '0.9rem',
+                    fontWeight: 600,
+                    color: '#0369a1',
+                    marginBottom: '0.75rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}>
+                    🏢 HR-Provided Information (Read-Only)
+                  </h4>
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                    gap: '0.75rem',
+                    fontSize: '0.85rem'
+                  }}>
+                    {userAccountInfo.institute && (
+                      <div>
+                        <span style={{ color: '#6b7280', display: 'block', marginBottom: '4px' }}>Institute:</span>
+                        <span style={{ fontWeight: 500, color: '#1f2937' }}>{userAccountInfo.institute.name || 'N/A'}</span>
+                      </div>
+                    )}
+                    {userAccountInfo.branch && (
+                      <div>
+                        <span style={{ color: '#6b7280', display: 'block', marginBottom: '4px' }}>Branch/Department:</span>
+                        <span style={{ fontWeight: 500, color: '#1f2937' }}>{userAccountInfo.branch.name || 'N/A'}</span>
+                      </div>
+                    )}
+                    {userAccountInfo.role && (
+                      <div>
+                        <span style={{ color: '#6b7280', display: 'block', marginBottom: '4px' }}>Assigned Role:</span>
+                        <span style={{ fontWeight: 500, color: '#1f2937' }}>{userAccountInfo.role}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="form-group">
+                <label>
+                  Date of Joining
+                  <span style={{ marginLeft: '6px', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
+                    🔒 HR-Assigned
+                  </span>
+                </label>
+                <input
+                  type="date"
+                  value={formData.professionalInfo.doj || ''}
+                  readOnly
+                  style={{
+                    backgroundColor: '#eff6ff',
+                    border: '2px solid #bae6fd',
+                    cursor: 'default',
+                    color: '#1e40af',
+                    fontWeight: 600
+                  }}
+                />
+              </div>
+              <div className="form-group">
+                <label>
+                  Physical DOJ
+                  <span style={{ marginLeft: '6px', fontSize: '0.75rem', color: '#0369a1', fontWeight: 600 }}>
+                    🔒 HR-Assigned
+                  </span>
+                </label>
+                <input
+                  type="date"
+                  value={formData.professionalInfo.physicalDoj || ''}
+                  readOnly
+                  style={{
+                    backgroundColor: '#eff6ff',
+                    border: '2px solid #bae6fd',
+                    cursor: 'default',
+                    color: '#1e40af',
+                    fontWeight: 600
+                  }}
+                />
+              </div>
+              <div className="form-group">
+                <label>Department Name <span className="required">*</span></label>
+                <input type="text" value={formData.professionalInfo.departmentName || ''} onChange={(e) => handleInputChange('professionalInfo', 'departmentName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Working Department</label>
+                <input type="text" value={formData.professionalInfo.workingDepartment || ''} onChange={(e) => handleInputChange('professionalInfo', 'workingDepartment', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Teaching For</label>
+                <select value={formData.professionalInfo.teachingFor || ''} onChange={(e) => handleInputChange('professionalInfo', 'teachingFor', e.target.value)} disabled={disabled}>
+                  <option value="">Select</option>
+                  <option value="UG">UG</option>
+                  <option value="PG">PG</option>
+                  <option value="Both">Both</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Designation <span className="required">*</span></label>
+                <select value={formData.professionalInfo.designation || ''} onChange={(e) => handleInputChange('professionalInfo', 'designation', e.target.value)} disabled={disabled}>
+                  <option value="">Select Designation</option>
+                  <option value="Lecturer">Lecturer</option>
+                  <option value="Assistant Professor">Assistant Professor</option>
+                  <option value="Associate Professor">Associate Professor</option>
+                  <option value="Professor">Professor</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Working Designation</label>
+                <input type="text" value={formData.professionalInfo.workingDesignation || ''} onChange={(e) => handleInputChange('professionalInfo', 'workingDesignation', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Employee Category</label>
+                <select value={formData.professionalInfo.employeeCategory || ''} onChange={(e) => handleInputChange('professionalInfo', 'employeeCategory', e.target.value)} disabled={disabled}>
+                  <option value="">Select</option>
+                  <option value="Teaching">Teaching</option>
+                  <option value="Technical">Technical</option>
+                  <option value="IT Services">IT Services</option>
+                  <option value="Non Teaching">Non Teaching</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Years of Experience</label>
+                <input type="number" value={formData.professionalInfo.yearsOfExperience || ''} onChange={(e) => handleInputChange('professionalInfo', 'yearsOfExperience', e.target.value)} disabled={disabled} min="0" />
+              </div>
+              <div className="form-group">
+                <label>Reporting To (Position)</label>
+                <input type="text" value={formData.professionalInfo.reportingToPosition || ''} onChange={(e) => handleInputChange('professionalInfo', 'reportingToPosition', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Reporting To (Name)</label>
+                <input type="text" value={formData.professionalInfo.reportingToName || ''} onChange={(e) => handleInputChange('professionalInfo', 'reportingToName', e.target.value)} disabled={disabled} />
+              </div>
+            </FormSection>
+
+            {/* Section 7: Salary */}
+            <FormSection id="salaryInfo" title="Salary & Benefits" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('salaryInfo')}>
+              <div className="form-group">
+                <label>Gross Salary (₹)</label>
+                <input type="number" value={formData.salaryInfo.grossSalary || ''} onChange={(e) => handleInputChange('salaryInfo', 'grossSalary', e.target.value)} disabled={disabled} min="0" />
+              </div>
+              <div className="form-group">
+                <label>Other Allowances (₹)</label>
+                <input type="number" value={formData.salaryInfo.otherAllowances || ''} onChange={(e) => handleInputChange('salaryInfo', 'otherAllowances', e.target.value)} disabled={disabled} min="0" />
+              </div>
+              <div className="form-group checkbox-group">
+                <input type="checkbox" id="hasTransport" checked={formData.salaryInfo.hasTransport} onChange={(e) => handleInputChange('salaryInfo', 'hasTransport', e.target.checked)} disabled={disabled} />
+                <label htmlFor="hasTransport">Has Transport Facility</label>
+              </div>
+              <div className="form-group checkbox-group">
+                <input type="checkbox" id="hasAccommodation" checked={formData.salaryInfo.hasAccommodation} onChange={(e) => handleInputChange('salaryInfo', 'hasAccommodation', e.target.checked)} disabled={disabled} />
+                <label htmlFor="hasAccommodation">Has In-Campus Accommodation</label>
+              </div>
+            </FormSection>
+
+            {/* Section 7.1: Professional Experience (New) */}
+            <FormSection id="professionalExperience" title="Professional Experience" icon="💼" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('professionalExperience')}>
+              {formData.professionalExperience.map((exp, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Experience {index + 1}</span>
+                    {formData.professionalExperience.length > 1 && (
+                      <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('professionalExperience', index)} disabled={disabled}>
+                        ✕ Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group">
+                      <label>Organization Name</label>
+                      <input type="text" value={exp.organizationName || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'organizationName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Designation</label>
+                      <input type="text" value={exp.designation || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'designation', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>From Date</label>
+                      <input type="date" value={exp.fromDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'fromDate', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>To Date</label>
+                      <input type="date" value={exp.toDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'toDate', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Total Years</label>
+                      <input type="number" value={exp.totalYears || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'totalYears', e.target.value)} disabled={disabled} step="0.1" />
+                    </div>
+                    <div className="form-group">
+                      <label>Experience Type</label>
+                      <select value={exp.experienceType || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'experienceType', e.target.value)} disabled={disabled}>
+                        <option value="">Select Type</option>
+                        <option value="Industry">Industry</option>
+                        <option value="Teaching">Teaching</option>
+                        <option value="Research">Research</option>
+                      </select>
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Responsibilities</label>
+                      <textarea value={exp.responsibilities || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'responsibilities', e.target.value)} disabled={disabled} rows="2" />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`experienceCertificate_${index}`} label="📄 Experience Certificate" currentUrl={exp.experienceCertificate} />
+                  </div>
+                </div>
+              ))}
+
+              {isEditable() && (
+                <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('professionalExperience')}>
+                  ➕ Add Another Experience
+                </button>
+              )}
+            </FormSection>
+
+            {/* Section 8: Education - Matriculation */}
+            <FormSection id="educationMatriculation" title="Education - Matriculation (10th)" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationMatriculation')}>
+              <div className="form-group">
+                <label>School Name</label>
+                <input type="text" value={formData.educationMatriculation.schoolName || ''} onChange={(e) => handleInputChange('educationMatriculation', 'schoolName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Board</label>
+                <input type="text" value={formData.educationMatriculation.board || ''} onChange={(e) => handleInputChange('educationMatriculation', 'board', e.target.value)} disabled={disabled} placeholder="CBSE/ICSE/State" />
+              </div>
+              <div className="form-group">
+                <label>Year of Passing</label>
+                <input type="text" value={formData.educationMatriculation.yearOfPassing || ''} onChange={(e) => handleInputChange('educationMatriculation', 'yearOfPassing', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Hall Ticket Number</label>
+                <input type="text" value={formData.educationMatriculation.hallTicketNo || ''} onChange={(e) => handleInputChange('educationMatriculation', 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
+              </div>
+              <div className="form-group">
+                <label>Grading Type</label>
+                <select value={formData.educationMatriculation.gradingType || ''} onChange={(e) => handleInputChange('educationMatriculation', 'gradingType', e.target.value)} disabled={disabled}>
+                  <option value="">Select Type</option>
+                  <option value="Percentage">Percentage</option>
+                  <option value="CGPA">CGPA</option>
+                </select>
+              </div>
+              {formData.educationMatriculation.gradingType === 'Percentage' && (
+                <>
+                  <div className="form-group">
+                    <label>Max Percentage</label>
+                    <input type="number" value={formData.educationMatriculation.maxPercentage || ''} onChange={(e) => handleInputChange('educationMatriculation', 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+                  </div>
+                  <div className="form-group">
+                    <label>Obtained Percentage</label>
+                    <input type="number" value={formData.educationMatriculation.obtainedPercentage || ''} onChange={(e) => handleInputChange('educationMatriculation', 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+                  </div>
+                </>
+              )}
+              {formData.educationMatriculation.gradingType === 'CGPA' && (
+                <>
+                  <div className="form-group">
+                    <label>Max CGPA</label>
+                    <input type="number" value={formData.educationMatriculation.maxCgpa || ''} onChange={(e) => handleInputChange('educationMatriculation', 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+                  </div>
+                  <div className="form-group">
+                    <label>Obtained CGPA</label>
+                    <input type="number" value={formData.educationMatriculation.obtainedCgpa || ''} onChange={(e) => handleInputChange('educationMatriculation', 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+                  </div>
+                </>
+              )}
+              <div className="form-group full-width">
+                <label>Matriculation Certificate <span className="required">*</span></label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="cert_matriculation"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload('certificate', 'matriculation', e.target.files[0])}
+                    disabled={!isEditable() || uploading['certificate_matriculation']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="cert_matriculation" className={`file-upload-btn ${certificates.matriculation ? 'has-file' : ''}`}>
+                    {uploading['certificate_matriculation'] ? '⏳ Uploading...' : certificates.matriculation ? '✅ Re-upload' : '📤 Upload Certificate'}
+                  </label>
+                  {certificates.matriculation && (
+                    <a href={certificates.matriculation} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+            </FormSection>
+
+            {/* Section 9: Education - Intermediate */}
+            <FormSection id="educationIntermediate" title="Education - Intermediate (12th/Diploma)" icon="📖" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationIntermediate')}>
+              <div className="form-group">
+                <label>Education Type <span className="required">*</span></label>
+                <select value={formData.educationIntermediate.educationType || ''} onChange={(e) => handleInputChange('educationIntermediate', 'educationType', e.target.value)} disabled={disabled}>
+                  <option value="">Select Type</option>
+                  <option value="12th">12th (Intermediate)</option>
+                  <option value="Diploma">Diploma</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>College/School Name</label>
+                <input type="text" value={formData.educationIntermediate.collegeName || ''} onChange={(e) => handleInputChange('educationIntermediate', 'collegeName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Board</label>
+                <input type="text" value={formData.educationIntermediate.board || ''} onChange={(e) => handleInputChange('educationIntermediate', 'board', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Stream</label>
+                <input type="text" value={formData.educationIntermediate.stream || ''} onChange={(e) => handleInputChange('educationIntermediate', 'stream', e.target.value)} disabled={disabled} placeholder="MPC/BiPC/CEC/etc" />
+              </div>
+              <div className="form-group">
+                <label>Year of Passing</label>
+                <input type="text" value={formData.educationIntermediate.yearOfPassing || ''} onChange={(e) => handleInputChange('educationIntermediate', 'yearOfPassing', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Hall Ticket Number</label>
+                <input type="text" value={formData.educationIntermediate.hallTicketNo || ''} onChange={(e) => handleInputChange('educationIntermediate', 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
+              </div>
+              <div className="form-group">
+                <label>Grading Type</label>
+                <select value={formData.educationIntermediate.gradingType || ''} onChange={(e) => handleInputChange('educationIntermediate', 'gradingType', e.target.value)} disabled={disabled}>
+                  <option value="">Select Type</option>
+                  <option value="Percentage">Percentage</option>
+                  <option value="CGPA">CGPA</option>
+                </select>
+              </div>
+              {formData.educationIntermediate.gradingType === 'Percentage' && (
+                <>
+                  <div className="form-group">
+                    <label>Max Percentage</label>
+                    <input type="number" value={formData.educationIntermediate.maxPercentage || ''} onChange={(e) => handleInputChange('educationIntermediate', 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+                  </div>
+                  <div className="form-group">
+                    <label>Obtained Percentage</label>
+                    <input type="number" value={formData.educationIntermediate.obtainedPercentage || ''} onChange={(e) => handleInputChange('educationIntermediate', 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+                  </div>
+                </>
+              )}
+              {formData.educationIntermediate.gradingType === 'CGPA' && (
+                <>
+                  <div className="form-group">
+                    <label>Max CGPA</label>
+                    <input type="number" value={formData.educationIntermediate.maxCgpa || ''} onChange={(e) => handleInputChange('educationIntermediate', 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+                  </div>
+                  <div className="form-group">
+                    <label>Obtained CGPA</label>
+                    <input type="number" value={formData.educationIntermediate.obtainedCgpa || ''} onChange={(e) => handleInputChange('educationIntermediate', 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+                  </div>
+                </>
+              )}
+              <div className="form-group full-width">
+                <label>Intermediate Certificate <span className="required">*</span></label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="cert_intermediate"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload('certificate', 'intermediate', e.target.files[0])}
+                    disabled={!isEditable() || uploading['certificate_intermediate']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="cert_intermediate" className={`file-upload-btn ${certificates.intermediate ? 'has-file' : ''}`}>
+                    {uploading['certificate_intermediate'] ? '⏳ Uploading...' : certificates.intermediate ? '✅ Re-upload' : '📤 Upload Certificate'}
+                  </label>
+                  {certificates.intermediate && (
+                    <a href={certificates.intermediate} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+            </FormSection>
+
+            {/* Section 10: Education - UG (Dynamic Array) */}
+            <FormSection id="educationUG" title="Education - Undergraduate (UG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationUG')}>
+              {formData.educationUG.map((ug, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">UG Qualification {index + 1}</span>
+                    {formData.educationUG.length > 1 && (
+                      <button type="button" className="delete-entry-btn" onClick={() => removeEducationEntry('educationUG', index)} disabled={disabled}>
+                        ✕ Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group">
+                      <label>College Name</label>
+                      <input type="text" value={ug.collegeName || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'collegeName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>University</label>
+                      <input type="text" value={ug.university || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'university', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Degree</label>
+                      <input type="text" value={ug.degree || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'degree', e.target.value)} disabled={disabled} placeholder="B.Tech/B.E./B.Sc" />
+                    </div>
+                    <div className="form-group">
+                      <label>Specialization</label>
+                      <input type="text" value={ug.specialization || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'specialization', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Year of Passing</label>
+                      <input type="text" value={ug.yearOfPassing || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'yearOfPassing', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Hall Ticket Number</label>
+                      <input type="text" value={ug.hallTicketNo || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
+                    </div>
+                    <div className="form-group">
+                      <label>Grading Type</label>
+                      <select value={ug.gradingType || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'gradingType', e.target.value)} disabled={disabled}>
+                        <option value="">Select Type</option>
+                        <option value="Percentage">Percentage</option>
+                        <option value="CGPA">CGPA</option>
+                      </select>
+                    </div>
+                    {ug.gradingType === 'Percentage' && (
+                      <>
+                        <div className="form-group">
+                          <label>Max Percentage</label>
+                          <input type="number" value={ug.maxPercentage || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+                        </div>
+                        <div className="form-group">
+                          <label>Obtained Percentage</label>
+                          <input type="number" value={ug.obtainedPercentage || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+                        </div>
+                      </>
+                    )}
+                    {ug.gradingType === 'CGPA' && (
+                      <>
+                        <div className="form-group">
+                          <label>Max CGPA</label>
+                          <input type="number" value={ug.maxCgpa || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+                        </div>
+                        <div className="form-group">
+                          <label>Obtained CGPA</label>
+                          <input type="number" value={ug.obtainedCgpa || ''} onChange={(e) => handleArrayInputChange('educationUG', index, 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  {/* Inline uploads */}
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`ugDegree_${index}`} label="🎓 Degree Certificate *" currentUrl={ug.degreeCertificate} />
+                    <FileUploadField type="certificate" fileType={`ugConsolidated_${index}`} label="📋 Consolidated Marks *" currentUrl={ug.consolidatedMarks} />
+                  </div>
+                </div>
+              ))}
+
+              {/* Add More Button */}
+              {isEditable() && (
+                <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationUG')}>
+                  ➕ Add Another UG Qualification
+                </button>
+              )}
+            </FormSection>
+
+            {/* Section 11: Education - PG (Dynamic Array) */}
+            <FormSection id="educationPG" title="Education - Postgraduate (PG)" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPG')}>
+              {formData.educationPG.map((pg, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">PG Qualification {index + 1}</span>
+                    {formData.educationPG.length > 1 && (
+                      <button type="button" className="delete-entry-btn" onClick={() => removeEducationEntry('educationPG', index)} disabled={disabled}>
+                        ✕ Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group">
+                      <label>College Name</label>
+                      <input type="text" value={pg.collegeName || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'collegeName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>University</label>
+                      <input type="text" value={pg.university || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'university', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Degree</label>
+                      <input type="text" value={pg.degree || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'degree', e.target.value)} disabled={disabled} placeholder="M.Tech/M.E./M.Sc" />
+                    </div>
+                    <div className="form-group">
+                      <label>Specialization</label>
+                      <input type="text" value={pg.specialization || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'specialization', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Year of Passing</label>
+                      <input type="text" value={pg.yearOfPassing || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'yearOfPassing', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Hall Ticket Number</label>
+                      <input type="text" value={pg.hallTicketNo || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'hallTicketNo', e.target.value)} disabled={disabled} placeholder="Enter hall ticket/roll number" />
+                    </div>
+                    <div className="form-group">
+                      <label>Grading Type</label>
+                      <select value={pg.gradingType || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'gradingType', e.target.value)} disabled={disabled}>
+                        <option value="">Select Type</option>
+                        <option value="Percentage">Percentage</option>
+                        <option value="CGPA">CGPA</option>
+                      </select>
+                    </div>
+                    {pg.gradingType === 'Percentage' && (
+                      <>
+                        <div className="form-group">
+                          <label>Max Percentage</label>
+                          <input type="number" value={pg.maxPercentage || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'maxPercentage', e.target.value)} disabled={disabled} placeholder="100" min="0" max="100" />
+                        </div>
+                        <div className="form-group">
+                          <label>Obtained Percentage</label>
+                          <input type="number" value={pg.obtainedPercentage || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'obtainedPercentage', e.target.value)} disabled={disabled} placeholder="e.g., 85.5" min="0" max="100" step="0.01" />
+                        </div>
+                      </>
+                    )}
+                    {pg.gradingType === 'CGPA' && (
+                      <>
+                        <div className="form-group">
+                          <label>Max CGPA</label>
+                          <input type="number" value={pg.maxCgpa || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'maxCgpa', e.target.value)} disabled={disabled} placeholder="10" min="0" max="10" step="0.01" />
+                        </div>
+                        <div className="form-group">
+                          <label>Obtained CGPA</label>
+                          <input type="number" value={pg.obtainedCgpa || ''} onChange={(e) => handleArrayInputChange('educationPG', index, 'obtainedCgpa', e.target.value)} disabled={disabled} placeholder="e.g., 8.5" min="0" max="10" step="0.01" />
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`pgDegree_${index}`} label="🎓 PG Degree Certificate" currentUrl={pg.degreeCertificate} />
+                    <FileUploadField type="certificate" fileType={`pgConsolidated_${index}`} label="📋 PG Consolidated Marks" currentUrl={pg.consolidatedMarks} />
+                  </div>
+                </div>
+              ))}
+
+              {isEditable() && (
+                <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationPG')}>
+                  ➕ Add Another PG Qualification
+                </button>
+              )}
+            </FormSection>
+
+            {/* Section 12: Education - PhD (Dynamic Array) */}
+            <FormSection id="educationPhD" title="Education - PhD" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPhD')}>
+              {formData.educationPhD.map((phd, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">PhD {index + 1}</span>
+                    {formData.educationPhD.length > 1 && (
+                      <button type="button" className="delete-entry-btn" onClick={() => removeEducationEntry('educationPhD', index)} disabled={disabled}>
+                        ✕ Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group">
+                      <label>University</label>
+                      <input type="text" value={phd.university || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'university', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Research Topic</label>
+                      <input type="text" value={phd.topic || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'topic', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Year of Completion</label>
+                      <input type="text" value={phd.yearOfCompletion || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'yearOfCompletion', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Guide Name</label>
+                      <input type="text" value={phd.guideName || ''} onChange={(e) => handleArrayInputChange('educationPhD', index, 'guideName', e.target.value)} disabled={disabled} />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`phdCertificate_${index}`} label="🎓 PhD Certificate" currentUrl={phd.phdCertificate} />
+                    <FileUploadField type="certificate" fileType={`phdThesis_${index}`} label="📚 Thesis Document" currentUrl={phd.thesis} />
+                  </div>
+                </div>
+              ))}
+
+              {isEditable() && (
+                <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationPhD')}>
+                  ➕ Add Another PhD
+                </button>
+              )}
+            </FormSection>
+
+            {/* Section: Education - Post-Doctoral */}
+            <FormSection id="educationPostDoc" title="Education - Post-Doctoral" icon="🎓" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('educationPostDoc')}>
+              {formData.educationPostDoc.map((postDoc, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Post-Doc {index + 1}</span>
+                    {formData.educationPostDoc.length > 1 && (
+                      <button type="button" className="delete-entry-btn" onClick={() => removeEducationEntry('educationPostDoc', index)} disabled={disabled}>
+                        ✕ Remove
+                      </button>
+                    )}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group">
+                      <label>University</label>
+                      <input type="text" value={postDoc.university || ''} onChange={(e) => handleArrayInputChange('educationPostDoc', index, 'university', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Research Area</label>
+                      <input type="text" value={postDoc.researchArea || ''} onChange={(e) => handleArrayInputChange('educationPostDoc', index, 'researchArea', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Year of Completion</label>
+                      <input type="text" value={postDoc.yearOfCompletion || ''} onChange={(e) => handleArrayInputChange('educationPostDoc', index, 'yearOfCompletion', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Post-Doc Mentor</label>
+                      <input type="text" value={postDoc.postDocMentor || ''} onChange={(e) => handleArrayInputChange('educationPostDoc', index, 'postDocMentor', e.target.value)} disabled={disabled} />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`postDocCertificate_${index}`} label="🎓 Post-Doc Certificate" currentUrl={postDoc.postDocCertificate} />
+                    <FileUploadField type="certificate" fileType={`postDocResearch_${index}`} label="📚 Research Document" currentUrl={postDoc.researchDocument} />
+                  </div>
+                </div>
+              ))}
+
+              {isEditable() && (
+                <button type="button" className="add-entry-btn" onClick={() => addEducationEntry('educationPostDoc')}>
+                  ➕ Add Post-Doctoral
+                </button>
+              )}
+            </FormSection>
+
+            {/* Section 13: Certifications (Dynamic) */}
+            <FormSection id="certifications" title="Certifications & Qualifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('certifications')}>
+
+              {/* Competitive Exams Subsection */}
+              <div className="cert-subsection">
+                <div className="cert-subsection-header">
+                  <span className="cert-subsection-icon">🏆</span>
+                  <h4 className="cert-subsection-title">Competitive Exams</h4>
+                </div>
+
+                <div className="cert-cards-grid">
+                  {/* NET/SET Card */}
+                  <div className="cert-card">
+                    <div className="cert-card-header">
+                      <span className="cert-badge net">NET/SET/SLET</span>
+                    </div>
+                    <div className="cert-card-body">
+                      <div className="cert-field">
+                        <label>Details/Subject</label>
+                        <input type="text" value={formData.certifications.netSetSlet || ''} onChange={(e) => handleInputChange('certifications', 'netSetSlet', e.target.value)} disabled={disabled} placeholder="e.g., UGC NET - Computer Science" />
+                      </div>
+                      <div className="cert-field-row">
+                        <div className="cert-field small">
+                          <label>Year</label>
+                          <input type="text" value={formData.certifications.netSetSletYear || ''} onChange={(e) => handleInputChange('certifications', 'netSetSletYear', e.target.value)} disabled={disabled} placeholder="2023" />
+                        </div>
+                        <div className="cert-upload-area">
+                          <FileUploadField type="certificate" fileType="netSetCert" label="📤 Certificate" currentUrl={formData.certifications.netSetCertificate} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* GATE Card */}
+                  <div className="cert-card">
+                    <div className="cert-card-header">
+                      <span className="cert-badge gate">GATE</span>
+                    </div>
+                    <div className="cert-card-body">
+                      <div className="cert-field">
+                        <label>Score / Percentile</label>
+                        <input type="text" value={formData.certifications.gate || ''} onChange={(e) => handleInputChange('certifications', 'gate', e.target.value)} disabled={disabled} placeholder="e.g., Score: 520, AIR: 1500" />
+                      </div>
+                      <div className="cert-field-row">
+                        <div className="cert-field small">
+                          <label>Year</label>
+                          <input type="text" value={formData.certifications.gateYear || ''} onChange={(e) => handleInputChange('certifications', 'gateYear', e.target.value)} disabled={disabled} placeholder="2023" />
+                        </div>
+                        <div className="cert-upload-area">
+                          <FileUploadField type="certificate" fileType="gateCert" label="📤 Scorecard" currentUrl={formData.certifications.gateCertificate} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* NPTEL/Online Courses Subsection */}
+              <div className="cert-subsection">
+                <div className="cert-subsection-header">
+                  <span className="cert-subsection-icon">🎓</span>
+                  <h4 className="cert-subsection-title">NPTEL / Online Courses</h4>
+                </div>
+
+                <div className="cert-course-list">
+                  {formData.certifications.nptelCourses.length === 0 && (
+                    <p style={{ color: '#6b7280', fontSize: '0.9rem', margin: '0.5rem 0' }}>No NPTEL courses added. Click the button below to add.</p>
+                  )}
+                  {formData.certifications.nptelCourses.map((course, index) => (
+                    <div key={index} className="cert-course-item">
+                      <span className="cert-course-number">{index + 1}</span>
+                      <input
+                        type="text"
+                        value={course.name || ''}
+                        onChange={(e) => handleCourseChange('nptelCourses', index, 'name', e.target.value)}
+                        disabled={disabled}
+                        placeholder="Enter course name (e.g., Machine Learning - IIT Madras)"
+                        className="cert-course-input"
+                      />
+                      <input
+                        type="number"
+                        value={course.credits || ''}
+                        onChange={(e) => handleCourseChange('nptelCourses', index, 'credits', e.target.value)}
+                        disabled={disabled}
+                        placeholder="Credits"
+                        className="cert-credits-input"
+                        style={{ width: '80px', marginLeft: '8px' }}
+                      />
+                      <div className="cert-course-upload">
+                        <FileUploadField type="certificate" fileType={`nptel_${index}`} label="📤" currentUrl={course.certificate} />
+                      </div>
+                      <button type="button" className="cert-remove-btn" onClick={() => removeCourseEntry('nptelCourses', index)} disabled={disabled} title="Remove">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" className="cert-add-btn" onClick={() => addCourseEntry('nptelCourses')} disabled={disabled}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                  Add NPTEL Course
+                </button>
+              </div>
+
+              {/* Professional Certifications Subsection */}
+              <div className="cert-subsection">
+                <div className="cert-subsection-header">
+                  <span className="cert-subsection-icon">💼</span>
+                  <h4 className="cert-subsection-title">Professional Certifications</h4>
+                </div>
+
+                <div className="cert-course-list">
+                  {formData.certifications.additionalCourses.length === 0 && (
+                    <p style={{ color: '#6b7280', fontSize: '0.9rem', margin: '0.5rem 0' }}>No certifications added. Click the button below to add.</p>
+                  )}
+                  {formData.certifications.additionalCourses.map((course, index) => (
+                    <div key={index} className="cert-course-item">
+                      <span className="cert-course-number">{index + 1}</span>
+                      <input
+                        type="text"
+                        value={course.name || ''}
+                        onChange={(e) => handleCourseChange('additionalCourses', index, 'name', e.target.value)}
+                        disabled={disabled}
+                        placeholder="e.g., AWS Solutions Architect, Python Professional"
+                        className="cert-course-input"
+                      />
+                      <input
+                        type="number"
+                        value={course.credits || ''}
+                        onChange={(e) => handleCourseChange('additionalCourses', index, 'credits', e.target.value)}
+                        disabled={disabled}
+                        placeholder="Credits"
+                        className="cert-credits-input"
+                        style={{ width: '80px', marginLeft: '8px' }}
+                      />
+                      <div className="cert-course-upload">
+                        <FileUploadField type="certificate" fileType={`addCourse_${index}`} label="📤" currentUrl={course.certificate} />
+                      </div>
+                      <button type="button" className="cert-remove-btn" onClick={() => removeCourseEntry('additionalCourses', index)} disabled={disabled} title="Remove">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" className="cert-add-btn" onClick={() => addCourseEntry('additionalCourses')} disabled={disabled}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                  Add Certification
+                </button>
+              </div>
+
+              {/* Highest Qualification */}
+              <div className="cert-subsection">
+                <div className="cert-subsection-header">
+                  <span className="cert-subsection-icon">🎯</span>
+                  <h4 className="cert-subsection-title">Overall Summary</h4>
+                </div>
+                <div className="form-group">
+                  <label>Highest Qualification Achieved</label>
+                  <input type="text" value={formData.certifications.highestQualification || ''} onChange={(e) => handleInputChange('certifications', 'highestQualification', e.target.value)} disabled={disabled} placeholder="e.g., Ph.D in Computer Science, M.Tech with NET Qualified" />
+                </div>
+              </div>
+            </FormSection>
+
+            {/* Step 4: R&D Contributions Section */}
+
+            {/* 1. Paper Publications */}
+            <FormSection id="journalArticles" title="Paper Publications" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
+              {formData.journalArticles.map((item, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Paper Publication - {index + 1}</span>
+                    {isEditable() && (
+                      <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={disabled}>✕ Remove</button>
+                    )}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group">
+                      <label>Type of Publication</label>
+                      <select value={item.typeOfPublication || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'typeOfPublication', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="Journal Article">Journal Article</option>
+                        <option value="Conference Proceeding">Conference Proceeding</option>
+                        <option value="Book Chapter">Book Chapter</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Article Scope</label>
+                      <select value={item.articleType || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleType', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="National">National</option>
+                        <option value="International">International</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Number of Authors</label>
+                      <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'numberOfAuthors', e.target.value)} disabled={disabled} placeholder="e.g., 3" />
+                    </div>
+                    {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 && (
+                      <div className="form-group full-width">
+                        <label>Author Names</label>
+                        <div className="authors-list">
+                          {Array.from({ length: Math.min(parseInt(item.numberOfAuthors) || 0, 20) }, (_, i) => (
+                            <div key={i} className="author-input-row" style={{ display: 'flex', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
+                              <span style={{ minWidth: '80px', fontSize: '0.85rem', color: '#6b7280' }}>Author {i + 1}:</span>
+                              <input
+                                type="text"
+                                value={(item.authorNames && item.authorNames[i]) || ''}
+                                onChange={(e) => {
+                                  const newNames = [...(item.authorNames || [])];
+                                  newNames[i] = e.target.value;
+                                  handleDynamicInputChange('journalArticles', index, 'authorNames', newNames);
+                                }}
+                                disabled={disabled}
+                                placeholder={`Enter Author ${i + 1} name`}
+                                style={{ flex: 1 }}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="form-group">
+                      <label>Author Position</label>
+                      <select value={item.authorPosition || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'authorPosition', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 ? (
+                          <>
+                            {Array.from({ length: Math.min(parseInt(item.numberOfAuthors) || 0, 20) }, (_, i) => (
+                              <option key={i} value={`${i + 1}${i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'} Author`}>
+                                {i + 1}{i === 0 ? 'st' : i === 1 ? 'nd' : i === 2 ? 'rd' : 'th'} Author
+                              </option>
+                            ))}
+                            <option value="Corresponding Author">Corresponding Author</option>
+                            <option value="Co-Author">Co-Author</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="1st Author">1st Author</option>
+                            <option value="2nd Author">2nd Author</option>
+                            <option value="3rd Author">3rd Author</option>
+                            <option value="Corresponding Author">Corresponding Author</option>
+                            <option value="Co-Author">Co-Author</option>
+                          </>
+                        )}
+                      </select>
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Journal Name</label>
+                      <input type="text" value={item.journalName || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'journalName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Indexing</label>
+                      <select value={item.indexing || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'indexing', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="SCI">SCI</option>
+                        <option value="SCIE">SCIE</option>
+                        <option value="ESCI">ESCI</option>
+                        <option value="WOS">WOS</option>
+                        <option value="Scopus">Scopus</option>
+                        <option value="Peer Reviewed">Peer Reviewed</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Publication Year</label>
+                      <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'publicationYear', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>ISSN No.</label>
+                      <input type="text" value={item.issnNo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issnNo', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Volume Number</label>
+                      <input type="text" value={item.volumeNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'volumeNumber', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Issue Number</label>
+                      <input type="text" value={item.issueNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issueNumber', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Pages From</label>
+                      <input type="number" value={item.pagesFrom || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesFrom', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Pages To</label>
+                      <input type="number" value={item.pagesTo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesTo', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Article Link</label>
+                      <input type="text" value={item.articleLink || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleLink', e.target.value)} disabled={disabled} />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`journalProof_${index}`} label="📄 Proof of Publication (1MB Limit)" currentUrl={item.proofOfPublication} />
+                  </div>
+                </div>
+              ))}
+              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Paper Publication</button>}
+            </FormSection>
+
+            {/* 2. Patents */}
+            <FormSection id="patents" title="Patents" icon="💡" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('patents')}>
+              {formData.patents.map((item, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Patent {index + 1}</span>
+                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={disabled}>✕ Remove</button>}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group full-width">
+                      <label>Title of Patent</label>
+                      <input type="text" value={item.patentTitle || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentTitle', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Patent Type</label>
+                      <select value={item.patentType || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentType', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="National">National</option>
+                        <option value="International">International</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Country Name</label>
+                      <input type="text" value={item.countryName || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'countryName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>App. Number</label>
+                      <input type="text" value={item.applicationNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'applicationNumber', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Filing Date</label>
+                      <input type="date" value={item.filingDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'filingDate', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Publication Date</label>
+                      <input type="date" value={item.publicationDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publicationDate', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Journal Number</label>
+                      <input type="text" value={item.publishedJournalNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publishedJournalNumber', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Patent Web Link</label>
+                      <input type="text" value={item.patentWebLink || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentWebLink', e.target.value)} disabled={disabled} />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`patentProof_${index}`} label="📄 Patent Document" currentUrl={item.proofDocument} />
+                  </div>
+                </div>
+              ))}
+              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('patents')}>➕ Add Patent</button>}
+            </FormSection>
+
+            {/* 3. Books */}
+            <FormSection id="books" title="Books" icon="📚" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('books')}>
+              {formData.books.map((item, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Book {index + 1}</span>
+                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={disabled}>✕ Remove</button>}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group full-width">
+                      <label>Book Title</label>
+                      <input type="text" value={item.bookTitle || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookTitle', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Are you a Corresponding Author?</label>
+                      <select value={item.isCorrespondingAuthor || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isCorrespondingAuthor', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Number of Authors</label>
+                      <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('books', index, 'numberOfAuthors', e.target.value)} disabled={disabled} placeholder="e.g., 3" />
+                    </div>
+                    {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 && (
+                      <div className="form-group full-width">
+                        <label>Author Names</label>
+                        <div className="authors-list">
+                          {Array.from({ length: Math.min(parseInt(item.numberOfAuthors) || 0, 20) }, (_, i) => (
+                            <div key={i} className="author-input-row" style={{ display: 'flex', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
+                              <span style={{ minWidth: '80px', fontSize: '0.85rem', color: '#6b7280' }}>Author {i + 1}:</span>
+                              <input
+                                type="text"
+                                value={(item.authorNames && item.authorNames[i]) || ''}
+                                onChange={(e) => {
+                                  const newNames = [...(item.authorNames || [])];
+                                  newNames[i] = e.target.value;
+                                  handleDynamicInputChange('books', index, 'authorNames', newNames);
+                                }}
+                                disabled={disabled}
+                                placeholder={`Enter Author ${i + 1} name`}
+                                style={{ flex: 1 }}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="form-group">
+                      <label>Publish Type</label>
+                      <select value={item.publishType || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publishType', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="National">National</option>
+                        <option value="International">International</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Publisher</label>
+                      <input type="text" value={item.publisherName || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publisherName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>ISBN/ISSN Number</label>
+                      <input type="text" value={item.isbnNumber || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isbnNumber', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Publication Year</label>
+                      <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publicationYear', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Book Link</label>
+                      <input type="text" value={item.bookLink || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookLink', e.target.value)} disabled={disabled} />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`bookProof_${index}`} label="📄 Book Proof" currentUrl={item.proofDocument} />
+                  </div>
+                </div>
+              ))}
+              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('books')}>➕ Add Book</button>}
+            </FormSection>
+
+            {/* 4. Grants */}
+            <FormSection id="grants" title="Grants & Funded Projects" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('grants')}>
+              {formData.grants.map((item, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Project {index + 1}</span>
+                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={disabled}>✕ Remove</button>}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group full-width">
+                      <label>Project Title</label>
+                      <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectTitle', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Grant Type</label>
+                      <select value={item.grantType || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'grantType', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="Government">Government</option>
+                        <option value="Industry">Industry</option>
+                        <option value="Internal">Internal</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Funding Agency</label>
+                      <input type="text" value={item.fundingAgency || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'fundingAgency', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Amount (₹)</label>
+                      <input type="number" value={item.sanctionedAmount || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'sanctionedAmount', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Start Date</label>
+                      <input type="date" value={item.projectDurationFrom || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationFrom', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>End Date</label>
+                      <input type="date" value={item.projectDurationTo || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationTo', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Role</label>
+                      <select value={item.role || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'role', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="Principal Investigator">Principal Investigator</option>
+                        <option value="Co-Investigator">Co-Investigator</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Status</label>
+                      <select value={item.projectStatus || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectStatus', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="Ongoing">Ongoing</option>
+                        <option value="Completed">Completed</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`grantProof_${index}`} label="📄 Grant Letter" currentUrl={item.proofDocument} />
+                  </div>
+                </div>
+              ))}
+              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('grants')}>➕ Add Grant</button>}
+            </FormSection>
+
+            {/* 5. Consultancy */}
+            <FormSection id="consultancy" title="Consultancy" icon="🤝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('consultancy')}>
+              {formData.consultancy.map((item, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Consultancy {index + 1}</span>
+                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={disabled}>✕ Remove</button>}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group full-width">
+                      <label>Project Title</label>
+                      <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'projectTitle', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Organization Name</label>
+                      <input type="text" value={item.organizationName || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'organizationName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Amount (₹)</label>
+                      <input type="number" value={item.consultancyAmount || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'consultancyAmount', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>From Date</label>
+                      <input type="date" value={item.durationFrom || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationFrom', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>To Date</label>
+                      <input type="date" value={item.durationTo || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationTo', e.target.value)} disabled={disabled} />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`consultancyProof_${index}`} label="📄 Proof Document" currentUrl={item.proofDocument} />
+                  </div>
+                </div>
+              ))}
+              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('consultancy')}>➕ Add Consultancy</button>}
+            </FormSection>
+
+            {/* 6. MOOCs/Certifications */}
+            <FormSection id="moocsCertifications" title="MOOCs & Certifications" icon="📜" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('moocsCertifications')}>
+              {formData.moocsCertifications.map((item, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Certification {index + 1}</span>
+                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={disabled}>✕ Remove</button>}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group full-width">
+                      <label>Course Name</label>
+                      <input type="text" value={item.courseName || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'courseName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Platform (NPTEL/Coursera)</label>
+                      <input type="text" value={item.platform || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'platform', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Completion Date</label>
+                      <input type="date" value={item.completionDate || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'completionDate', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Certificate Link</label>
+                      <input type="text" value={item.certificateLink || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'certificateLink', e.target.value)} disabled={disabled} />
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`moocsCertificate_${index}`} label="📄 Certificate" currentUrl={item.certificate} />
+                  </div>
+                </div>
+              ))}
+              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('moocsCertifications')}>➕ Add Certification</button>}
+            </FormSection>
+
+            {/* 7. Participations */}
+            <FormSection id="participations" title="Participations (Conferences/FDPs)" icon="🎤" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('participations')}>
+              {formData.participations.map((item, index) => (
+                <div key={index} className="dynamic-entry">
+                  <div className="entry-header">
+                    <span className="entry-title">Event {index + 1}</span>
+                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={disabled}>✕ Remove</button>}
+                  </div>
+                  <div className="entry-fields">
+                    <div className="form-group">
+                      <label>Event Type</label>
+                      <select value={item.eventType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventType', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="Conference">Conference</option>
+                        <option value="Workshop">Workshop</option>
+                        <option value="FDP">FDP</option>
+                        <option value="Seminar">Seminar</option>
+                        <option value="Webinar">Webinar</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Event Scope</label>
+                      <select value={item.eventScope || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventScope', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="National">National</option>
+                        <option value="International">International</option>
+                      </select>
+                    </div>
+                    <div className="form-group full-width">
+                      <label>Event Title</label>
+                      <input type="text" value={item.eventTitle || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventTitle', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Name of the Organizer</label>
+                      <input type="text" value={item.organizerName || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'organizerName', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Date</label>
+                      <input type="date" value={item.eventDate || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventDate', e.target.value)} disabled={disabled} />
+                    </div>
+                    <div className="form-group">
+                      <label>Type of Attend</label>
+                      <select value={item.attendanceType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'attendanceType', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="Online">Online</option>
+                        <option value="Offline">Offline</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Location</label>
+                      <input type="text" value={item.location || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'location', e.target.value)} disabled={disabled} placeholder="City, Venue" />
+                    </div>
+                    <div className="form-group">
+                      <label>Role</label>
+                      <select value={item.roleInEvent || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'roleInEvent', e.target.value)} disabled={disabled}>
+                        <option value="">Select</option>
+                        <option value="participant">Participant</option>
+                        <option value="presenter">Presenter</option>
+                        <option value="organizer">Organizer</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="upload-grid inline-uploads">
+                    <FileUploadField type="certificate" fileType={`participationCertificate_${index}`} label="📄 Participation Certificate" currentUrl={item.certificate} />
+                  </div>
+                </div>
+              ))}
+              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('participations')}>➕ Add Participation</button>}
+            </FormSection>
+
+            {/* Section 15: Statutory Info */}
+            <FormSection id="statutoryInfo" title="Statutory Information" icon="📋" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('statutoryInfo')}>
+              <div className="form-group">
+                <label>PF Number</label>
+                <input type="text" value={formData.statutoryInfo.pfNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'pfNo', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>PF UAN Number</label>
+                <input type="text" value={formData.statutoryInfo.pfUanNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'pfUanNo', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>ESI Number</label>
+                <input type="text" value={formData.statutoryInfo.esiNo || ''} onChange={(e) => handleInputChange('statutoryInfo', 'esiNo', e.target.value)} disabled={disabled} />
+              </div>
+            </FormSection>
+
+            {/* Section 16: Bank Details */}
+            <FormSection id="bankInfo" title="Bank Details" icon="🏦" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('bankInfo')}>
+              <div className="form-group">
+                <label>Bank Name</label>
+                <input type="text" value={formData.bankInfo.bankName || ''} onChange={(e) => handleInputChange('bankInfo', 'bankName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Branch Name</label>
+                <input type="text" value={formData.bankInfo.branchName || ''} onChange={(e) => handleInputChange('bankInfo', 'branchName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Account Number</label>
+                <input type="text" value={formData.bankInfo.accountNo || ''} onChange={(e) => handleInputChange('bankInfo', 'accountNo', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>IFSC Code</label>
+                <input type="text" value={formData.bankInfo.ifscCode || ''} onChange={(e) => handleInputChange('bankInfo', 'ifscCode', e.target.value)} disabled={disabled} />
+              </div>
+
+              {/* Bank Passbook Upload */}
+              <div className="form-group full-width">
+                <label>Bank Passbook Photo</label>
+                <div className="file-upload-container">
+                  <input
+                    type="file"
+                    id="bank_passbook"
+                    accept="image/*,.pdf"
+                    onChange={(e) => handleFileUpload('document', 'passbook', e.target.files[0])}
+                    disabled={!isEditable() || uploading['document_passbook']}
+                    style={{ display: 'none' }}
+                  />
+                  <label htmlFor="bank_passbook" className={`file-upload-btn ${documents.passbook ? 'has-file' : ''}`}>
+                    {uploading['document_passbook'] ? '⏳ Uploading...' : documents.passbook ? '✅ Re-upload' : '📤 Upload Passbook'}
+                  </label>
+                  {documents.passbook && (
+                    <a href={documents.passbook} target="_blank" rel="noopener noreferrer" className="view-file-btn">
+                      👁️ View
+                    </a>
+                  )}
+                </div>
+              </div>
+            </FormSection>
+
+            {/* Section 17: Registration IDs (Dynamic) */}
+            <FormSection id="registrationIds" title="Registration IDs" icon="🆔" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('registrationIds')}>
+              <div className="form-group full-width">
+                <div className="info-notice">
+                  Click the ➕ button next to each registration type if you have that ID to add the details.
+                </div>
+              </div>
+
+              {/* JNTUH Registration */}
+              <div className="form-group full-width">
+                <div className="registration-toggle-header">
+                  <span className="registration-label">JNTUH Registration ID</span>
+                  {!formData.registrationIds.showJntuh ? (
+                    <button
+                      type="button"
+                      className="add-registration-btn"
+                      onClick={() => handleInputChange('registrationIds', 'showJntuh', true)}
+                      disabled={disabled}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                      Add
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="remove-registration-btn"
+                      onClick={() => {
+                        handleInputChange('registrationIds', 'showJntuh', false);
+                        handleInputChange('registrationIds', 'jntuhRegId', '');
+                        handleInputChange('registrationIds', 'jntuhProof', null);
+                      }}
+                      disabled={disabled}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {formData.registrationIds.showJntuh && (
+                  <div className="registration-fields">
+                    <div className="form-group">
+                      <label>JNTUH ID</label>
+                      <input type="text" value={formData.registrationIds.jntuhRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'jntuhRegId', e.target.value)} disabled={disabled} placeholder="Enter JNTUH Registration ID" />
+                    </div>
+                    <FileUploadField type="certificate" fileType="jntuhProof" label="📤 Upload Proof" currentUrl={formData.registrationIds.jntuhProof} />
+                  </div>
+                )}
+              </div>
+
+              {/* AICTE Registration */}
+              <div className="form-group full-width">
+                <div className="registration-toggle-header">
+                  <span className="registration-label">AICTE Registration ID</span>
+                  {!formData.registrationIds.showAicte ? (
+                    <button
+                      type="button"
+                      className="add-registration-btn"
+                      onClick={() => handleInputChange('registrationIds', 'showAicte', true)}
+                      disabled={disabled}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+                      Add
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="remove-registration-btn"
+                      onClick={() => {
+                        handleInputChange('registrationIds', 'showAicte', false);
+                        handleInputChange('registrationIds', 'aicteRegId', '');
+                        handleInputChange('registrationIds', 'aicteProof', null);
+                      }}
+                      disabled={disabled}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                      Remove
+                    </button>
+                  )}
+                </div>
+                {formData.registrationIds.showAicte && (
+                  <div className="registration-fields">
+                    <div className="form-group">
+                      <label>AICTE ID</label>
+                      <input type="text" value={formData.registrationIds.aicteRegId || ''} onChange={(e) => handleInputChange('registrationIds', 'aicteRegId', e.target.value)} disabled={disabled} placeholder="Enter AICTE Registration ID" />
+                    </div>
+                    <FileUploadField type="certificate" fileType="aicteProof" label="📤 Upload Proof" currentUrl={formData.registrationIds.aicteProof} />
+                  </div>
+                )}
+              </div>
+            </FormSection>
+
+            {/* Section 18: Nominee Info */}
+            <FormSection id="nomineeInfo" title="Nominee & Dependents" icon="👥" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('nomineeInfo')}>
+              <div className="form-group">
+                <label>Nominee Name</label>
+                <input type="text" value={formData.nomineeInfo.nomineeName || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeName', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Relationship with Nominee</label>
+                <input type="text" value={formData.nomineeInfo.nomineeRelationship || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeRelationship', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group">
+                <label>Nominee Contact</label>
+                <input type="tel" value={formData.nomineeInfo.nomineeContact || ''} onChange={(e) => handleInputChange('nomineeInfo', 'nomineeContact', e.target.value)} disabled={disabled} />
+              </div>
+              <div className="form-group full-width">
+                <label>Dependents Data</label>
+                <textarea value={formData.nomineeInfo.dependentsData || ''} onChange={(e) => handleInputChange('nomineeInfo', 'dependentsData', e.target.value)} disabled={disabled} rows="2" placeholder="List dependents with name, age, relationship" />
+              </div>
+            </FormSection>
+
+            {/* Wizard Navigation */}
+            <div className="wizard-navigation">
+              <button
+                className="wizard-nav-btn prev-btn"
+                onClick={prevStep}
+                disabled={currentStep === 1}
+              >
+                ← Previous
+              </button>
+
+              <div className="wizard-step-info">
+                <span>Step {currentStep} of {totalSteps}</span>
+                <strong>{wizardSteps.find(s => s.step === currentStep)?.title}</strong>
+              </div>
+
+              {currentStep < totalSteps ? (
+                <button className="wizard-nav-btn next-btn" onClick={nextStep}>
+                  Next Step →
+                </button>
+              ) : (
+                <div className="wizard-final-actions">
+                  {isEditable() && (
+                    <>
+                      <button className="save-btn" onClick={handleSave} disabled={saving}>
+                        {saving ? 'Saving...' : '💾 Save Draft'}
+                      </button>
+                      <button className="preview-btn" onClick={handlePreviewSubmit} disabled={saving}>
+                        👁️ Preview & Submit
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Validation Errors Display */}
+            {formErrors.length > 0 && (
+              <div className="validation-errors-panel">
+                <h4>⚠️ Please fix these issues before submitting:</h4>
+                <ul>
+                  {formErrors.map((err, idx) => (
+                    <li key={idx}>{err}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </main>
+
+          {/* File Preview Modal */}
+          {viewingFile && (
+            <div className="file-viewer-modal" onClick={() => setViewingFile(null)}>
+              <div className="file-viewer-content" onClick={e => e.stopPropagation()}>
+                <button className="close-viewer-btn" onClick={() => setViewingFile(null)}>✕</button>
+                {/* Check if it's a PDF */}
+                {viewingFile.toLowerCase().includes('.pdf') ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                    {/* Direct iframe for PDF viewing */}
+                    <iframe
+                      src={viewingFile}
+                      width="100%"
+                      style={{ flex: 1, border: 'none', borderRadius: '8px 8px 0 0', minHeight: '500px' }}
+                      title="PDF Viewer"
+                    />
+                    {/* Action buttons */}
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      gap: '16px',
+                      padding: '12px',
+                      background: '#f8fafc',
+                      borderTop: '1px solid #e2e8f0',
+                      borderRadius: '0 0 8px 8px'
+                    }}>
+                      <a
+                        href={viewingFile}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          color: '#4f46e5',
+                          textDecoration: 'none',
+                          fontWeight: 600,
+                          padding: '10px 20px',
+                          background: '#eef2ff',
+                          borderRadius: '8px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px'
+                        }}
+                      >
+                        🔗 Open in New Tab
+                      </a>
+                      <a
+                        href={viewingFile}
+                        download
+                        style={{
+                          color: '#16a34a',
+                          textDecoration: 'none',
+                          fontWeight: 600,
+                          padding: '10px 20px',
+                          background: '#f0fdf4',
+                          borderRadius: '8px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px'
+                        }}
+                      >
+                        📥 Download PDF
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                  <img src={viewingFile} alt="View" style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: '8px', margin: 'auto' }} />
+                )}
+              </div>
             </div>
           )}
-        </div>
+          {showPreview && (
+            <div className="preview-modal-overlay" onClick={closePreview}>
+              <div className="preview-modal" onClick={(e) => e.stopPropagation()}>
+                <div className="preview-header">
+                  <h2>📋 Review Your Profile Before Submitting</h2>
+                  <button className="close-preview-btn" onClick={closePreview}>✕</button>
+                </div>
 
-        {/* Validation Errors Display */}
-        {formErrors.length > 0 && (
-          <div className="validation-errors-panel">
-            <h4>⚠️ Please fix these issues before submitting:</h4>
-            <ul>
-              {formErrors.map((err, idx) => (
-                <li key={idx}>{err}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </main>
+                <div className="preview-content">
+                  {/* Basic Info Summary */}
+                  <div className="preview-section">
+                    <h3>👤 Personal Information</h3>
+                    <div className="preview-grid">
+                      <div><strong>Name:</strong> {formData.basicInfo.salutation} {formData.basicInfo.name} {formData.basicInfo.surname}</div>
+                      <div><strong>DOB:</strong> {formData.basicInfo.dateOfBirth}</div>
+                      <div><strong>Gender:</strong> {formData.basicInfo.gender}</div>
+                      <div><strong>Blood Group:</strong> {formData.identityInfo.bloodGroup}</div>
+                    </div>
+                  </div>
 
-      {/* File Preview Modal */}
-      {viewingFile && (
-        <div className="file-viewer-modal" onClick={() => setViewingFile(null)}>
-          <div className="file-viewer-content" onClick={e => e.stopPropagation()}>
-            <button className="close-viewer-btn" onClick={() => setViewingFile(null)}>✕</button>
-            {/* Check if it's a PDF */}
-            {viewingFile.toLowerCase().includes('.pdf') ? (
-              <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-                {/* Direct iframe for PDF viewing */}
-                <iframe
-                  src={viewingFile}
-                  width="100%"
-                  style={{ flex: 1, border: 'none', borderRadius: '8px 8px 0 0', minHeight: '500px' }}
-                  title="PDF Viewer"
-                />
-                {/* Action buttons */}
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'center',
-                  gap: '16px',
-                  padding: '12px',
-                  background: '#f8fafc',
-                  borderTop: '1px solid #e2e8f0',
-                  borderRadius: '0 0 8px 8px'
-                }}>
-                  <a
-                    href={viewingFile}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      color: '#4f46e5',
-                      textDecoration: 'none',
-                      fontWeight: 600,
-                      padding: '10px 20px',
-                      background: '#eef2ff',
-                      borderRadius: '8px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px'
-                    }}
+                  {/* Contact Summary */}
+                  <div className="preview-section">
+                    <h3>📞 Contact Details</h3>
+                    <div className="preview-grid">
+                      <div><strong>Mobile:</strong> {formData.contactInfo.mobile}</div>
+                      <div><strong>Email:</strong> {formData.contactInfo.personalEmail}</div>
+                      <div><strong>Emergency:</strong> {formData.contactInfo.emergencyContact}</div>
+                    </div>
+                  </div>
+
+                  {/* Professional Summary */}
+                  <div className="preview-section">
+                    <h3>💼 Professional Details</h3>
+                    <div className="preview-grid">
+                      <div><strong>Department:</strong> {formData.professionalInfo.departmentName}</div>
+                      <div><strong>Designation:</strong> {formData.professionalInfo.designation}</div>
+                      <div><strong>DOJ:</strong> {formData.professionalInfo.doj}</div>
+                    </div>
+                  </div>
+
+                  {/* Documents Summary */}
+                  <div className="preview-section">
+                    <h3>📄 Uploaded Documents</h3>
+                    <div className="preview-docs">
+                      <span className={documents.aadhar ? 'doc-uploaded' : 'doc-missing'}>
+                        {documents.aadhar ? '✅' : '❌'} Aadhar
+                      </span>
+                      <span className={documents.pan ? 'doc-uploaded' : 'doc-missing'}>
+                        {documents.pan ? '✅' : '❌'} PAN
+                      </span>
+                      <span className={certificates.matriculation ? 'doc-uploaded' : 'doc-missing'}>
+                        {certificates.matriculation ? '✅' : '❌'} Matriculation
+                      </span>
+                      <span className={certificates.intermediate ? 'doc-uploaded' : 'doc-missing'}>
+                        {certificates.intermediate ? '✅' : '❌'} Intermediate
+                      </span>
+                      <span className={certificates.ugDegree || certificates.ugConsolidated ? 'doc-uploaded' : 'doc-missing'}>
+                        {certificates.ugDegree || certificates.ugConsolidated ? '✅' : '❌'} UG Certificate
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="preview-actions">
+                  <button className="preview-cancel-btn" onClick={closePreview}>
+                    ← Go Back to Edit
+                  </button>
+                  <button
+                    className="preview-submit-btn"
+                    onClick={() => { closePreview(); handleSubmitForVerification(); }}
+                    disabled={saving}
                   >
-                    🔗 Open in New Tab
-                  </a>
-                  <a
-                    href={viewingFile}
-                    download
-                    style={{
-                      color: '#16a34a',
-                      textDecoration: 'none',
-                      fontWeight: 600,
-                      padding: '10px 20px',
-                      background: '#f0fdf4',
-                      borderRadius: '8px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px'
-                    }}
-                  >
-                    📥 Download PDF
-                  </a>
-                </div>
-              </div>
-            ) : (
-              <img src={viewingFile} alt="View" style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: '8px', margin: 'auto' }} />
-            )}
-          </div>
-        </div>
-      )}
-      {showPreview && (
-        <div className="preview-modal-overlay" onClick={closePreview}>
-          <div className="preview-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="preview-header">
-              <h2>📋 Review Your Profile Before Submitting</h2>
-              <button className="close-preview-btn" onClick={closePreview}>✕</button>
-            </div>
-
-            <div className="preview-content">
-              {/* Basic Info Summary */}
-              <div className="preview-section">
-                <h3>👤 Personal Information</h3>
-                <div className="preview-grid">
-                  <div><strong>Name:</strong> {formData.basicInfo.salutation} {formData.basicInfo.name} {formData.basicInfo.surname}</div>
-                  <div><strong>DOB:</strong> {formData.basicInfo.dateOfBirth}</div>
-                  <div><strong>Gender:</strong> {formData.basicInfo.gender}</div>
-                  <div><strong>Blood Group:</strong> {formData.identityInfo.bloodGroup}</div>
-                </div>
-              </div>
-
-              {/* Contact Summary */}
-              <div className="preview-section">
-                <h3>📞 Contact Details</h3>
-                <div className="preview-grid">
-                  <div><strong>Mobile:</strong> {formData.contactInfo.mobile}</div>
-                  <div><strong>Email:</strong> {formData.contactInfo.personalEmail}</div>
-                  <div><strong>Emergency:</strong> {formData.contactInfo.emergencyContact}</div>
-                </div>
-              </div>
-
-              {/* Professional Summary */}
-              <div className="preview-section">
-                <h3>💼 Professional Details</h3>
-                <div className="preview-grid">
-                  <div><strong>Department:</strong> {formData.professionalInfo.departmentName}</div>
-                  <div><strong>Designation:</strong> {formData.professionalInfo.designation}</div>
-                  <div><strong>DOJ:</strong> {formData.professionalInfo.doj}</div>
-                </div>
-              </div>
-
-              {/* Documents Summary */}
-              <div className="preview-section">
-                <h3>📄 Uploaded Documents</h3>
-                <div className="preview-docs">
-                  <span className={documents.aadhar ? 'doc-uploaded' : 'doc-missing'}>
-                    {documents.aadhar ? '✅' : '❌'} Aadhar
-                  </span>
-                  <span className={documents.pan ? 'doc-uploaded' : 'doc-missing'}>
-                    {documents.pan ? '✅' : '❌'} PAN
-                  </span>
-                  <span className={certificates.matriculation ? 'doc-uploaded' : 'doc-missing'}>
-                    {certificates.matriculation ? '✅' : '❌'} Matriculation
-                  </span>
-                  <span className={certificates.intermediate ? 'doc-uploaded' : 'doc-missing'}>
-                    {certificates.intermediate ? '✅' : '❌'} Intermediate
-                  </span>
-                  <span className={certificates.ugDegree || certificates.ugConsolidated ? 'doc-uploaded' : 'doc-missing'}>
-                    {certificates.ugDegree || certificates.ugConsolidated ? '✅' : '❌'} UG Certificate
-                  </span>
+                    {saving ? 'Submitting...' : '✅ Confirm & Submit for Verification'}
+                  </button>
                 </div>
               </div>
             </div>
-
-            <div className="preview-actions">
-              <button className="preview-cancel-btn" onClick={closePreview}>
-                ← Go Back to Edit
-              </button>
-              <button
-                className="preview-submit-btn"
-                onClick={() => { closePreview(); handleSubmitForVerification(); }}
-                disabled={saving}
-              >
-                {saving ? 'Submitting...' : '✅ Confirm & Submit for Verification'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      </>
+          )}
+        </>
       )}
     </div>
   );

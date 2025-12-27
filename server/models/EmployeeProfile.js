@@ -175,6 +175,16 @@ const employeeProfileSchema = new mongoose.Schema({
     thesis: { type: String, default: '' }
   }],
 
+  // ===== SECTION 12.5: EDUCATION - POST-DOCTORAL =====
+  educationPostDoc: [{
+    university: { type: String, trim: true, default: '' },
+    researchArea: { type: String, trim: true, default: '' },
+    yearOfCompletion: { type: String, trim: true, default: '' },
+    postDocMentor: { type: String, trim: true, default: '' },
+    postDocCertificate: { type: String, default: '' },
+    researchDocument: { type: String, default: '' }
+  }],
+
   // ===== SECTION 13: CERTIFICATIONS =====
   certifications: {
     netSetSlet: { type: String, trim: true, default: '' },
@@ -185,10 +195,12 @@ const employeeProfileSchema = new mongoose.Schema({
     gateCertificate: { type: String, default: '' },
     nptelCourses: [{
       name: { type: String, trim: true, default: '' },
+      credits: { type: Number, default: 0 },
       certificate: { type: String, default: '' }
     }],
     additionalCourses: [{
       name: { type: String, trim: true, default: '' },
+      credits: { type: Number, default: 0 },
       certificate: { type: String, default: '' }
     }],
     highestQualification: { type: String, trim: true, default: '' }
@@ -201,7 +213,9 @@ const employeeProfileSchema = new mongoose.Schema({
   journalArticles: [{
     typeOfPublication: { type: String, enum: ['Journal Article', 'Conference Proceeding', 'Book Chapter', ''], default: '' },
     articleType: { type: String, enum: ['National', 'International', ''], default: '' },
-    authorPosition: { type: String, enum: ['1st Author', '2nd Author', '3rd Author', 'Corresponding Author', 'Co-Author', ''], default: '' },
+    numberOfAuthors: { type: Number },
+    authorNames: [{ type: String, trim: true }],
+    authorPosition: { type: String, trim: true, default: '' },
     journalName: { type: String, trim: true, default: '' },
     indexing: { type: String, enum: ['SCI', 'SCIE', 'ESCI', 'WOS', 'Scopus', 'Peer Reviewed', 'Other', ''], default: '' },
     publicationYear: { type: String, trim: true, default: '' },

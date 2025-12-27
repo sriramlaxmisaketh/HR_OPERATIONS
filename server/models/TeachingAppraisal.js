@@ -7,7 +7,7 @@ const teachingAppraisalSchema = new mongoose.Schema({
     ref: 'EmployeeProfile',
     required: true
   },
-  
+
   // Reference to user for quick lookups
   userId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -26,28 +26,29 @@ const teachingAppraisalSchema = new mongoose.Schema({
   // Max 10 Points total, Max 5 Credit points per semester
   sectionA: [{
     year: { type: String, trim: true, default: '' },
-    semester: { 
-      type: String, 
-      enum: ['1', '2', ''], 
-      default: '' 
+    semester: {
+      type: String,
+      enum: ['1', '2', ''],
+      default: ''
     },
     activity: { type: String, trim: true, default: '' },
     criteria: { type: String, trim: true, default: '' },
-    creditPointsFaculty: { 
-      type: Number, 
-      min: 0, 
+    creditPointsFaculty: {
+      type: Number,
+      min: 0,
       max: 5,
-      default: 0 
+      default: 0
     },
     supportingDocIndex: { type: String, trim: true, default: '' },
-    creditPointsAuthority: { 
-      type: Number, 
-      min: 0, 
+    supportingDoc: { type: String, trim: true, default: '' },  // Cloudinary URL
+    creditPointsAuthority: {
+      type: Number,
+      min: 0,
       max: 5,
-      default: 0 
+      default: 0
     }
   }],
-  
+
   // Average weightage calculated from Section A
   sectionAAverageWeightage: {
     type: Number,
@@ -68,7 +69,7 @@ const teachingAppraisalSchema = new mongoose.Schema({
 
   // Submission tracking
   submittedAt: { type: Date },
-  
+
   // Review tracking
   reviewedBy: {
     type: mongoose.Schema.Types.ObjectId,
@@ -98,7 +99,7 @@ teachingAppraisalSchema.index({ employeeId: 1 });
 teachingAppraisalSchema.index({ status: 1 });
 
 // Method to calculate Section A average weightage
-teachingAppraisalSchema.methods.calculateSectionAAverage = function() {
+teachingAppraisalSchema.methods.calculateSectionAAverage = function () {
   if (!this.sectionA || this.sectionA.length === 0) {
     this.sectionAAverageWeightage = 0;
     return 0;
@@ -115,7 +116,7 @@ teachingAppraisalSchema.methods.calculateSectionAAverage = function() {
 };
 
 // Pre-save hook to calculate averages
-teachingAppraisalSchema.pre('save', function(next) {
+teachingAppraisalSchema.pre('save', function (next) {
   this.calculateSectionAAverage();
   next();
 });

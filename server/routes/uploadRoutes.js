@@ -48,7 +48,7 @@ router.post('/document/:documentType', requireEmployee, uploadDocument.single('f
 
     const { documentType } = req.params;
     const validTypes = ['aadhar', 'pan', 'voterId', 'passport'];
-    
+
     if (!validTypes.includes(documentType)) {
       return res.status(400).json({ message: 'Invalid document type' });
     }
@@ -91,10 +91,10 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
     }
 
     const { certificateType } = req.params;
-    
+
     // Base certificate types (simple)
     const simpleTypes = ['matriculation', 'intermediate', 'ug', 'pg', 'phd', 'experience', 'other'];
-    
+
     // Dynamic certificate type patterns for education arrays and certifications
     // Matches: ugDegree_0, ugConsolidated_1, pgDegree_0, phdCertificate_0, phdThesis_0, 
     //          nptel_0, addCourse_1, netSetCert, gateCert, etc.
@@ -120,10 +120,10 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
       /^jntuhProof$/,
       /^aicteProof$/
     ];
-    
-    const isValidType = simpleTypes.includes(certificateType) || 
-                        dynamicPatterns.some(pattern => pattern.test(certificateType));
-    
+
+    const isValidType = simpleTypes.includes(certificateType) ||
+      dynamicPatterns.some(pattern => pattern.test(certificateType));
+
     if (!isValidType) {
       return res.status(400).json({ message: 'Invalid certificate type' });
     }
@@ -294,7 +294,7 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
         uploadedAt: new Date()
       };
     }
-    
+
     await profile.save();
 
     res.json({
@@ -314,7 +314,7 @@ router.post('/certificate/:certificateType', requireEmployee, uploadCertificate.
 router.delete('/:fileType/:documentType', requireEmployee, async (req, res) => {
   try {
     const { fileType, documentType } = req.params;
-    
+
     const profile = await EmployeeProfile.findOne({ userId: req.user._id });
     if (!profile) {
       return res.status(404).json({ message: 'Profile not found' });
@@ -333,6 +333,28 @@ router.delete('/:fileType/:documentType', requireEmployee, async (req, res) => {
   } catch (error) {
     console.error('Delete error:', error);
     res.status(500).json({ message: 'Delete failed' });
+  }
+});
+
+// @desc    Upload appraisal document (supporting docs for appraisal form)
+// @route   POST /api/upload/appraisal-document
+// @access  Private (Employee)
+router.post('/appraisal-document', requireEmployee, uploadCertificate.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file uploaded' });
+    }
+
+    // Just upload to Cloudinary and return the URL
+    // The appraisal controller will handle storing this in the appraisal document
+    res.json({
+      success: true,
+      message: 'Appraisal document uploaded successfully',
+      url: req.file.path
+    });
+  } catch (error) {
+    console.error('Upload error:', error);
+    res.status(500).json({ message: error.message || 'Upload failed' });
   }
 });
 

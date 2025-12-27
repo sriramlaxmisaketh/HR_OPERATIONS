@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { appraisalAPI } from '../services/api';
+import { appraisalAPI, uploadAPI } from '../services/api';
 import './TeachingAppraisal.css';
 
 const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
@@ -7,7 +7,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  
+
   // Academic year state
   const [academicYear, setAcademicYear] = useState(() => {
     const now = new Date();
@@ -21,15 +21,29 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   const [sectionA, setSectionA] = useState([]);
   const [sectionAAverageWeightage, setSectionAAverageWeightage] = useState(0);
 
+  // Create empty row template - defined before use in fetchAppraisal
+  const createEmptyRow = () => ({
+    year: '',
+    semester: '',
+    activity: '',
+    criteria: '',
+    creditPointsFaculty: 0,
+    supportingDocIndex: '',
+    supportingDoc: '',
+    creditPointsAuthority: 0
+  });
+
   // Fetch appraisal data
   const fetchAppraisal = useCallback(async () => {
     try {
       setLoading(true);
       const response = await appraisalAPI.getMe(academicYear);
-      
-      if (response.data.appraisal) {
+
+      console.log('Appraisal API response:', response.data); // Debug log
+
+      if (response.data.appraisal && response.data.appraisal.sectionA && response.data.appraisal.sectionA.length > 0) {
         setAppraisalData(response.data.appraisal);
-        setSectionA(response.data.appraisal.sectionA || []);
+        setSectionA(response.data.appraisal.sectionA);
         setSectionAAverageWeightage(response.data.appraisal.sectionAAverageWeightage || 0);
       } else {
         // Initialize with one empty row
@@ -38,6 +52,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     } catch (err) {
       console.error('Error fetching appraisal:', err);
       setError('Failed to load appraisal data');
+      setSectionA([createEmptyRow()]);
     } finally {
       setLoading(false);
     }
@@ -57,27 +72,55 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     setSectionAAverageWeightage(Math.min(total, 10));
   }, [sectionA]);
 
-  // Create empty row template
-  const createEmptyRow = () => ({
-    year: '',
-    semester: '',
-    activity: '',
-    criteria: '',
-    creditPointsFaculty: 0,
-    supportingDocIndex: '',
-    creditPointsAuthority: 0
-  });
+  // Check if a row has required fields filled
+  const isRowFilled = (row) => {
+    return row.year && row.semester && row.activity;
+  };
 
   // Handle row input change
   const handleRowChange = (index, field, value) => {
-    setSectionA(prev => prev.map((row, i) => 
+    setSectionA(prev => prev.map((row, i) =>
       i === index ? { ...row, [field]: value } : row
     ));
   };
 
-  // Add new row with animation
+  // Add new row with animation (only if last row is filled)
   const addRow = () => {
+    // Check if last row has required fields filled
+    if (sectionA.length > 0) {
+      const lastRow = sectionA[sectionA.length - 1];
+      if (!isRowFilled(lastRow)) {
+        setError('Please fill the Year, Semester, and Activity fields before adding a new row.');
+        setTimeout(() => setError(''), 3000);
+        return;
+      }
+    }
     setSectionA(prev => [...prev, createEmptyRow()]);
+  };
+
+  // Handle file upload for a row - uploads to Cloudinary
+  const handleFileUpload = async (index, file) => {
+    if (!file) return;
+
+    try {
+      setError('');
+      // Show uploading state
+      handleRowChange(index, 'supportingDoc', 'Uploading...');
+
+      const response = await uploadAPI.appraisalDocument(file);
+
+      if (response.data.success) {
+        // Store the Cloudinary URL
+        handleRowChange(index, 'supportingDoc', response.data.url);
+        setSuccess('Document uploaded successfully!');
+        setTimeout(() => setSuccess(''), 2000);
+      }
+    } catch (err) {
+      console.error('Upload error:', err);
+      handleRowChange(index, 'supportingDoc', null);
+      setError(err.response?.data?.message || 'Failed to upload document');
+      setTimeout(() => setError(''), 3000);
+    }
   };
 
   // Remove row
@@ -86,26 +129,52 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     setSectionA(prev => prev.filter((_, i) => i !== index));
   };
 
-  // Save appraisal
-  const handleSave = async () => {
+  // Save appraisal (used by both manual save and auto-save)
+  const handleSave = async (silent = false) => {
     try {
       setSaving(true);
-      setError('');
-      
+      if (!silent) setError('');
+
       await appraisalAPI.save({
         academicYear,
         sectionA
       });
-      
-      setSuccess('Appraisal saved successfully!');
-      setTimeout(() => setSuccess(''), 3000);
+
+      if (!silent) {
+        setSuccess('Appraisal saved successfully!');
+        setTimeout(() => setSuccess(''), 3000);
+      } else {
+        // Show brief auto-save indicator
+        setSuccess('Auto-saved ✓');
+        setTimeout(() => setSuccess(''), 1500);
+      }
     } catch (err) {
       console.error('Error saving appraisal:', err);
-      setError(err.response?.data?.message || 'Failed to save appraisal');
+      if (!silent) {
+        setError(err.response?.data?.message || 'Failed to save appraisal');
+      }
     } finally {
       setSaving(false);
     }
   };
+
+  // Auto-save with debounce (saves 2 seconds after user stops changing data)
+  useEffect(() => {
+    // Skip auto-save on initial load or if data is empty
+    if (loading || sectionA.length === 0) return;
+
+    // Check if there's any data worth saving
+    const hasData = sectionA.some(row =>
+      row.year || row.semester || row.activity || row.criteria || row.supportingDocIndex
+    );
+    if (!hasData) return;
+
+    const autoSaveTimer = setTimeout(() => {
+      handleSave(true); // Silent save
+    }, 2000); // 2 second debounce
+
+    return () => clearTimeout(autoSaveTimer);
+  }, [sectionA, academicYear]);
 
   // Calculate age from DOB
   const calculateAge = (dob) => {
@@ -156,7 +225,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
           <div className="nav-actions">
             <button className="btn-back-nav" onClick={onClose}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M19 12H5M12 19l-7-7 7-7"/>
+                <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
               <span>Back to Dashboard</span>
             </button>
@@ -205,8 +274,8 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
         <div className="nav-center">
           <div className="year-selector-pill">
             <span className="year-label">Academic Year</span>
-            <select 
-              value={academicYear} 
+            <select
+              value={academicYear}
               onChange={(e) => setAcademicYear(e.target.value)}
               className="year-select"
             >
@@ -218,9 +287,15 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
         </div>
 
         <div className="nav-actions">
+          {/* Auto-save indicator in nav */}
+          {success && (
+            <span className="nav-save-indicator">
+              {success}
+            </span>
+          )}
           <button className="btn-back-nav" onClick={onClose}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M19 12H5M12 19l-7-7 7-7"/>
+              <path d="M19 12H5M12 19l-7-7 7-7" />
             </svg>
             <span>Back to Dashboard</span>
           </button>
@@ -273,7 +348,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
           <div className="info-item">
             <label>DOB / Age</label>
             <span className="info-value">
-              {formatDate(employeeInfo?.dob)} 
+              {formatDate(employeeInfo?.dob)}
               <span className="age-badge">{calculateAge(employeeInfo?.dob)} yrs</span>
             </span>
           </div>
@@ -289,9 +364,8 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
         </div>
       </section>
 
-      {/* Messages */}
+      {/* Messages - only errors shown here, success shown in nav */}
       {error && <div className="appraisal-message error">⚠️ {error}</div>}
-      {success && <div className="appraisal-message success">✅ {success}</div>}
 
       {/* Section A: Additional Responsibilities */}
       <section className="appraisal-section section-a">
@@ -317,9 +391,9 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                 <th className="col-semester">Sem.</th>
                 <th className="col-activity">Activity</th>
                 <th className="col-criteria">Criteria</th>
-                <th className="col-credit">Credit Pts<br/>(Self)</th>
+                <th className="col-credit">Credit Pts<br />(Self)</th>
                 <th className="col-doc">Doc Index</th>
-                <th className="col-authority">Credit Pts<br/>(Authority)</th>
+                <th className="col-upload">Upload</th>
                 <th className="col-actions"></th>
               </tr>
             </thead>
@@ -388,15 +462,34 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                     />
                   </td>
                   <td>
-                    <input
-                      type="number"
-                      min="0"
-                      max="5"
-                      step="0.5"
-                      value={row.creditPointsAuthority}
-                      onChange={(e) => handleRowChange(index, 'creditPointsAuthority', parseFloat(e.target.value) || 0)}
-                      className="input-number"
-                    />
+                    <div className="file-upload-cell">
+                      <input
+                        type="file"
+                        id={`file-upload-${index}`}
+                        onChange={(e) => handleFileUpload(index, e.target.files[0])}
+                        className="file-input-hidden"
+                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                      />
+                      <label htmlFor={`file-upload-${index}`} className="file-upload-btn" title="Upload Document">
+                        {row.supportingDoc && row.supportingDoc !== 'Uploading...' ? (
+                          <span className="file-uploaded">✓</span>
+                        ) : row.supportingDoc === 'Uploading...' ? (
+                          <span className="file-uploading">⏳</span>
+                        ) : (
+                          <span className="file-icon">📤</span>
+                        )}
+                      </label>
+                      {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
+                        <button
+                          type="button"
+                          className="file-view-btn"
+                          onClick={() => window.open(row.supportingDoc, '_blank')}
+                          title="View Document"
+                        >
+                          👁️
+                        </button>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <button
@@ -407,7 +500,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                       title="Remove row"
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                        <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2" />
                       </svg>
                     </button>
                   </td>
@@ -420,7 +513,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
         <div className="table-actions">
           <button type="button" onClick={addRow} className="btn-add-row">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+              <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
             </svg>
             Add Entry
           </button>
@@ -443,22 +536,22 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
 
       {/* Action Buttons */}
       <div className="appraisal-actions">
-        <button 
-          type="button" 
-          onClick={handleSave} 
+        <button
+          type="button"
+          onClick={() => handleSave(false)}
           className="btn-save"
           disabled={saving}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
-            <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+            <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
           </svg>
           {saving ? 'Saving...' : 'Save Draft'}
         </button>
         <button type="button" className="btn-next" disabled>
           <span>Next Section</span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M5 12h14M12 5l7 7-7 7"/>
+            <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
         </button>
       </div>

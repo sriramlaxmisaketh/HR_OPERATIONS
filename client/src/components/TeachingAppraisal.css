@@ -104,6 +104,21 @@
   gap: 12px;
 }
 
+/* Auto-save indicator - fixed width to prevent layout shift */
+.nav-save-indicator {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.15) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 50px;
+  color: #10b981;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  animation: fadeInOut 0.3s ease;
+}
+
 .btn-back-nav {
   display: flex;
   align-items: center;
@@ -422,14 +437,120 @@
 }
 
 /* Table column widths */
-.col-year { width: 11%; min-width: 100px; }
-.col-semester { width: 7%; min-width: 60px; }
-.col-activity { width: 22%; min-width: 180px; }
-.col-criteria { width: 22%; min-width: 180px; }
-.col-credit { width: 10%; min-width: 80px; }
-.col-doc { width: 10%; min-width: 70px; }
-.col-authority { width: 10%; min-width: 80px; }
-.col-actions { width: 8%; min-width: 50px; }
+.col-year {
+  width: 10%;
+  min-width: 100px;
+}
+
+.col-semester {
+  width: 6%;
+  min-width: 60px;
+}
+
+.col-activity {
+  width: 20%;
+  min-width: 160px;
+}
+
+.col-criteria {
+  width: 20%;
+  min-width: 160px;
+}
+
+.col-credit {
+  width: 10%;
+  min-width: 80px;
+}
+
+.col-doc {
+  width: 10%;
+  min-width: 70px;
+}
+
+.col-upload {
+  width: 12%;
+  min-width: 90px;
+}
+
+.col-authority {
+  width: 10%;
+  min-width: 80px;
+}
+
+.col-actions {
+  width: 6%;
+  min-width: 50px;
+}
+
+/* File Upload Styles */
+.file-upload-cell {
+  display: flex;
+  justify-content: center;
+}
+
+.file-input-hidden {
+  display: none;
+}
+
+.file-upload-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, rgba(236, 72, 153, 0.08) 100%);
+  border: 1px solid rgba(79, 70, 229, 0.2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.85rem;
+}
+
+.file-upload-btn:hover {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.15) 0%, rgba(236, 72, 153, 0.15) 100%);
+  border-color: #4f46e5;
+}
+
+.file-icon {
+  font-size: 1.1rem;
+}
+
+.file-uploaded {
+  color: #10b981;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.file-uploading {
+  font-size: 1rem;
+  animation: pulse 1s infinite;
+}
+
+.file-view-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.file-view-btn:hover {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  transform: scale(1.05);
+}
+
+.file-upload-cell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
 
 /* ===== INPUT STYLES ===== */
 .input-select,
@@ -657,7 +778,8 @@
   cursor: not-allowed;
 }
 
-.btn-save svg, .btn-next svg {
+.btn-save svg,
+.btn-next svg {
   width: 18px;
   height: 18px;
 }
@@ -792,22 +914,45 @@
 
 /* ===== ANIMATIONS ===== */
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes slideIn {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.05); }
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
 }
 
 /* ===== RESPONSIVE DESIGN ===== */
