@@ -105,8 +105,9 @@ const Sidebar = ({ isExpanded, onToggle, onLogout }) => {
     useEffect(() => {
         const checkAppraisalStatus = async () => {
             try {
-                const response = await appraisalAPI.getInfo();
-                if (response.data && response.data.isActive) {
+                const response = await appraisalAPI.getMe();
+                // Check isAppraisalActive in the response data
+                if (response.data && response.data.isAppraisalActive) {
                     setAppraisalActive(true);
                 }
             } catch (err) {
@@ -134,6 +135,7 @@ const Sidebar = ({ isExpanded, onToggle, onLogout }) => {
             label: 'Appraisal', 
             icon: <AppraisalIcon />, 
             path: '/employee-profile', // Navigate to profile where appraisal is accessible
+            state: { openAppraisal: true },
             hasNotification: true 
         });
     }
@@ -149,7 +151,7 @@ const Sidebar = ({ isExpanded, onToggle, onLogout }) => {
             return;
         }
         if (item.path) {
-            navigate(item.path);
+            navigate(item.path, { state: item.state });
         }
     };
 

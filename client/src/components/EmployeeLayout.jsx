@@ -1,21 +1,48 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import NotificationBell from './NotificationBell';
+import { appraisalAPI } from '../services/api';
 import './EmployeeLayout.css';
 
 const EmployeeLayout = ({ children, user, profilePicture }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [sidebarExpanded, setSidebarExpanded] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+
+    // Check for active appraisal and set notification
+    useEffect(() => {
+        const checkNotifications = async () => {
+            try {
+                const response = await appraisalAPI.getMe();
+                if (response.data && response.data.isAppraisalActive) {
+                    setNotifications([{
+                        id: 'appraisal-active',
+                        type: 'appraisal',
+                        title: 'Appraisal Cycle Active',
+                        message: 'Teaching Appraisal Form is now open for submission.',
+                        time: 'Just now',
+                        read: false,
+                        icon: <span>📋</span>
+                    }]);
+                }
+            } catch (err) {
+                console.error("Failed to check appraisal notifications", err);
+            }
+        };
+        checkNotifications();
+    }, []);
 
     const handleLogout = () => {
+        // ... existing logout logic ...
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         navigate('/login');
     };
 
     const getPageTitle = () => {
+        // ... existing logic ...
         switch (location.pathname) {
             case '/employee-dashboard':
                 return { title: 'Dashboard', subtitle: 'Welcome back to your portal' };
@@ -55,7 +82,7 @@ const EmployeeLayout = ({ children, user, profilePicture }) => {
                     </div>
 
                     <div className="header-actions">
-                        <NotificationBell />
+                        <NotificationBell notifications={notifications} />
                         <div className="user-profile-pill">
                             {profilePicture ? (
                                 <img src={profilePicture} alt="Profile" className="user-avatar-img" />

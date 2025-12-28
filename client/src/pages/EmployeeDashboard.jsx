@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { profileAPI, uploadAPI, validators, appraisalAPI } from '../services/api';
 import TeachingAppraisal from '../components/TeachingAppraisal';
 import EmployeeLayout from '../components/EmployeeLayout';
@@ -57,6 +57,7 @@ const FileUploadFieldComponent = ({ id, label, currentUrl, onUpload, onView, isU
 
 const EmployeeDashboard = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState({});
@@ -470,6 +471,13 @@ const EmployeeDashboard = () => {
   const handleCloseAppraisal = () => {
     setShowAppraisal(false);
   };
+
+  // Auto-open appraisal if navigated with state
+  useEffect(() => {
+    if (location.state?.openAppraisal && !showAppraisal) {
+      handleOpenAppraisal();
+    }
+  }, [location.state]);
 
   // Auto-save effect - debounced save when formData changes
   useEffect(() => {

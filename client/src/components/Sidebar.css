@@ -191,7 +191,9 @@
 
 /* Bottom Menu */
 .bottom-menu {
-    margin-top: auto;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(37, 99, 235, 0.08);
 }
 
 .logout-item {
