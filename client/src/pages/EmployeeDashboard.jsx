@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { profileAPI, uploadAPI, validators, appraisalAPI } from '../services/api';
 import TeachingAppraisal from '../components/TeachingAppraisal';
+import EmployeeLayout from '../components/EmployeeLayout';
+import { UserIcon, GraduationIcon, BriefcaseIcon, ResearchIcon, BankIcon, HomeIcon, LogoutIcon, ChevronDownIcon, SaveIcon, SendIcon, EyeIcon, UploadIcon, PlusIcon, TrashIcon, HelpIcon, CheckCircleIcon, DocumentIcon, ClipboardIcon, AlertIcon, CheckIcon } from '../components/icons/Icons';
 import './EmployeeDashboard.css';
 
 // Define FormSection outside main component to prevent recreation on every render
@@ -144,11 +146,11 @@ const EmployeeDashboard = () => {
   // Wizard Step Configuration
   const [currentStep, setCurrentStep] = useState(1);
   const wizardSteps = [
-    { step: 1, title: 'Personal Info', icon: '👤', sections: ['basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo'] },
-    { step: 2, title: 'Education', icon: '🎓', sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'educationPostDoc', 'certifications'] },
-    { step: 3, title: 'Professional & Experience', icon: '💼', sections: ['professionalInfo', 'salaryInfo', 'professionalExperience'] },
-    { step: 4, title: 'R&D Contributions', icon: '🔬', sections: ['journalArticles', 'patents', 'books', 'grants', 'consultancy', 'participations'] },
-    { step: 5, title: 'Bank & Nominee', icon: '🏦', sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
+    { step: 1, title: 'Personal Info', icon: UserIcon, sections: ['basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo'] },
+    { step: 2, title: 'Education', icon: GraduationIcon, sections: ['educationMatriculation', 'educationIntermediate', 'educationUG', 'educationPG', 'educationPhD', 'educationPostDoc', 'certifications'] },
+    { step: 3, title: 'Professional & Experience', icon: BriefcaseIcon, sections: ['professionalInfo', 'salaryInfo', 'professionalExperience'] },
+    { step: 4, title: 'R&D Contributions', icon: ResearchIcon, sections: ['journalArticles', 'patents', 'books', 'grants', 'consultancy', 'participations'] },
+    { step: 5, title: 'Bank & Nominee', icon: BankIcon, sections: ['statutoryInfo', 'bankInfo', 'nomineeInfo'] }
   ];
   const totalSteps = wizardSteps.length;
 
@@ -477,8 +479,13 @@ const EmployeeDashboard = () => {
       return;
     }
 
-    // Skip if profile is not editable
-    if (!isEditable()) return;
+    // Check status locally since helper is defined below
+    const status = profile?.verificationStatus?.status;
+    const isEdit = status !== 'verified' && status !== 'submitted' && status !== 'approved';
+    const isRnd = status === 'verified' || status === 'approved';
+
+    // Skip if not editable AND not in R&D mode
+    if (!isEdit && !isRnd) return;
 
     // Clear existing timeout
     if (autoSaveTimeoutRef.current) {
@@ -1005,7 +1012,21 @@ const EmployeeDashboard = () => {
 
   const isEditable = () => {
     const status = profile?.verificationStatus?.status;
-    return status !== 'verified' && status !== 'submitted';
+    return status !== 'verified' && status !== 'submitted' && status !== 'approved';
+  };
+
+  const isRndReadOnly = () => {
+     const status = profile?.verificationStatus?.status;
+     return status === 'verified' || status === 'approved';
+  };
+
+  const canEditRndEntry = (section, index) => {
+    if (isEditable()) return true;
+    if (isRndReadOnly()) {
+        const initialLength = profile?.[section]?.length || 0;
+        return index >= initialLength;
+    }
+    return false;
   };
 
   const canSubmit = () => {
@@ -1061,117 +1082,20 @@ const EmployeeDashboard = () => {
   const disabled = !isEditable() || saving;
 
   return (
-    <div className="employee-dashboard">
-      {/* Teaching Appraisal Form - Full Screen Overlay */}
-      {showAppraisal && (
-        <TeachingAppraisal
-          employeeInfo={appraisalInfo.employeeInfo}
-          isAppraisalActive={appraisalInfo.isActive}
-          onClose={handleCloseAppraisal}
-        />
-      )}
+    <EmployeeLayout user={user} profilePicture={formData.basicInfo.profilePicture}>
+      <div className="employee-dashboard-content">
+        {/* Teaching Appraisal Form - Full Screen Overlay */}
+        {showAppraisal && (
+          <TeachingAppraisal
+            employeeInfo={appraisalInfo.employeeInfo}
+            isAppraisalActive={appraisalInfo.isActive}
+            onClose={handleCloseAppraisal}
+          />
+        )}
 
-      {/* Main Dashboard - Hidden when appraisal is open */}
-      {!showAppraisal && (
-        <>
-          {/* Top Navigation */}
-          <nav className="employee-nav-top">
-            <div className="nav-brand">
-              <img src="/logo.png" alt="Logo" className="nav-logo" />
-              <div className="brand-text">
-                <h1>Employee Portal</h1>
-                <p>Profile Management</p>
-              </div>
-            </div>
-
-            <div className="nav-pills-container">
-              <button className="nav-pill" onClick={() => navigate('/employee-dashboard')}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                  <polyline points="9 22 9 12 15 12 15 22" />
-                </svg>
-                <span>Home</span>
-              </button>
-              <button className={`nav-pill active`}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-                </svg>
-                <span>My Profile</span>
-              </button>
-              <button className={`nav-pill`} disabled>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
-                </svg>
-                <span>Documents</span>
-              </button>
-              <button className={`nav-pill ${showAppraisal ? 'active' : ''}`} onClick={handleOpenAppraisal}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                </svg>
-                <span>Appraisal</span>
-              </button>
-            </div>
-
-            {/* Auto-save Status Indicator */}
-            {autoSaveStatus && (
-              <div className={`auto-save-indicator ${autoSaveStatus}`}>
-                {autoSaveStatus === 'saving' && <><span className="save-spinner"></span> Saving...</>}
-                {autoSaveStatus === 'saved' && <>✓ Saved</>}
-                {autoSaveStatus === 'error' && <>⚠ Save failed</>}
-              </div>
-            )}
-
-            <div className="nav-user">
-              <button className="profile-pill-btn">
-                {formData.basicInfo.profilePicture ? (
-                  <img src={formData.basicInfo.profilePicture} alt="Profile" className="profile-avatar-img" />
-                ) : (
-                  <div className="profile-avatar">{user.username?.charAt(0).toUpperCase()}</div>
-                )}
-                <span className="profile-name">{user.username}</span>
-              </button>
-              <div className="logout-container">
-                <button onClick={handleLogout} className="logout-pill-btn" title="Logout">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
-                  </svg>
-                </button>
-                {showLogoutConfirm && (
-                  <div className="logout-popover">
-                    <div className="logout-popover-content">
-                      <p>Are you sure you want to logout?</p>
-                      <div className="logout-popover-actions">
-                        <button className="logout-cancel-btn" onClick={cancelLogout}>Cancel</button>
-                        <button className="logout-confirm-btn" onClick={confirmLogout}>Logout</button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </nav>
-
-          {/* Mobile Bottom Navigation */}
-          <div className="mobile-bottom-nav">
-            <button className={`mobile-nav-item ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
-              </svg>
-              Profile
-            </button>
-            <button className="mobile-nav-item" disabled>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
-              </svg>
-              Documents
-            </button>
-            <button className="mobile-nav-item" disabled>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82" />
-              </svg>
-              Settings
-            </button>
-          </div>
+        {/* Main Form Content - Hidden when appraisal is open */}
+        {!showAppraisal && (
+          <>
 
           {/* Status Banner */}
           <div className={`status-banner ${statusInfo.class}`}>
@@ -1185,7 +1109,7 @@ const EmployeeDashboard = () => {
           {/* Wizard Progress Bar */}
           <div className="wizard-progress">
             <div className="wizard-progress-header">
-              <h3>📋 Complete Your Profile</h3>
+              <h3><ClipboardIcon size={20} className="inline-icon" /> Complete Your Profile</h3>
               <span className="progress-percentage">{getStepProgress()}% Complete</span>
             </div>
             <div className="wizard-steps">
@@ -1201,7 +1125,7 @@ const EmployeeDashboard = () => {
                     onClick={() => goToStep(step.step)}
                   >
                     <span className={`step-icon ${showError ? 'error' : ''}`}>
-                      {isVisited ? (isComplete ? '✅' : '❌') : step.icon}
+                      {isVisited ? (isComplete ? '✅' : '❌') : <step.icon size={24} />}
                     </span>
                     <span className="step-title">{step.title}</span>
                     <span className="step-number">Step {step.step}</span>
@@ -2357,19 +2281,19 @@ const EmployeeDashboard = () => {
             {/* Step 4: R&D Contributions Section */}
 
             {/* 1. Paper Publications */}
-            <FormSection id="journalArticles" title="Paper Publications" icon="📝" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
+            <FormSection id="journalArticles" title="Paper Publications" icon={<ResearchIcon size={20} />} expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('journalArticles')}>
               {formData.journalArticles.map((item, index) => (
                 <div key={index} className="dynamic-entry">
                   <div className="entry-header">
                     <span className="entry-title">Paper Publication - {index + 1}</span>
-                    {isEditable() && (
-                      <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={disabled}>✕ Remove</button>
+                    {(isEditable() || canEditRndEntry('journalArticles', index)) && (
+                      <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={!canEditRndEntry('journalArticles', index) || saving}>✕ Remove</button>
                     )}
                   </div>
                   <div className="entry-fields">
                     <div className="form-group">
                       <label>Type of Publication</label>
-                      <select value={item.typeOfPublication || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'typeOfPublication', e.target.value)} disabled={disabled}>
+                      <select value={item.typeOfPublication || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'typeOfPublication', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving}>
                         <option value="">Select</option>
                         <option value="Journal Article">Journal Article</option>
                         <option value="Conference Proceeding">Conference Proceeding</option>
@@ -2378,7 +2302,7 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Article Scope</label>
-                      <select value={item.articleType || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleType', e.target.value)} disabled={disabled}>
+                      <select value={item.articleType || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleType', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving}>
                         <option value="">Select</option>
                         <option value="National">National</option>
                         <option value="International">International</option>
@@ -2386,7 +2310,7 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Number of Authors</label>
-                      <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'numberOfAuthors', e.target.value)} disabled={disabled} placeholder="e.g., 3" />
+                      <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'numberOfAuthors', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} placeholder="e.g., 3" />
                     </div>
                     {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 && (
                       <div className="form-group full-width">
@@ -2403,7 +2327,7 @@ const EmployeeDashboard = () => {
                                   newNames[i] = e.target.value;
                                   handleDynamicInputChange('journalArticles', index, 'authorNames', newNames);
                                 }}
-                                disabled={disabled}
+                                disabled={!canEditRndEntry('journalArticles', index) || saving}
                                 placeholder={`Enter Author ${i + 1} name`}
                                 style={{ flex: 1 }}
                               />
@@ -2414,7 +2338,7 @@ const EmployeeDashboard = () => {
                     )}
                     <div className="form-group">
                       <label>Author Position</label>
-                      <select value={item.authorPosition || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'authorPosition', e.target.value)} disabled={disabled}>
+                      <select value={item.authorPosition || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'authorPosition', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving}>
                         <option value="">Select</option>
                         {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 ? (
                           <>
@@ -2439,11 +2363,11 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group full-width">
                       <label>Journal Name</label>
-                      <input type="text" value={item.journalName || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'journalName', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.journalName || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'journalName', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Indexing</label>
-                      <select value={item.indexing || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'indexing', e.target.value)} disabled={disabled}>
+                      <select value={item.indexing || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'indexing', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving}>
                         <option value="">Select</option>
                         <option value="SCI">SCI</option>
                         <option value="SCIE">SCIE</option>
@@ -2456,39 +2380,39 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Publication Year</label>
-                      <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'publicationYear', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'publicationYear', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>ISSN No.</label>
-                      <input type="text" value={item.issnNo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issnNo', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.issnNo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issnNo', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Volume Number</label>
-                      <input type="text" value={item.volumeNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'volumeNumber', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.volumeNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'volumeNumber', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Issue Number</label>
-                      <input type="text" value={item.issueNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issueNumber', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.issueNumber || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'issueNumber', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Pages From</label>
-                      <input type="number" value={item.pagesFrom || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesFrom', e.target.value)} disabled={disabled} />
+                      <input type="number" value={item.pagesFrom || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesFrom', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Pages To</label>
-                      <input type="number" value={item.pagesTo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesTo', e.target.value)} disabled={disabled} />
+                      <input type="number" value={item.pagesTo || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'pagesTo', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                     <div className="form-group full-width">
                       <label>Article Link</label>
-                      <input type="text" value={item.articleLink || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleLink', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.articleLink || ''} onChange={(e) => handleDynamicInputChange('journalArticles', index, 'articleLink', e.target.value)} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                     </div>
                   </div>
                   <div className="upload-grid inline-uploads">
-                    <FileUploadField type="certificate" fileType={`journalProof_${index}`} label="📄 Proof of Publication (1MB Limit)" currentUrl={item.proofOfPublication} />
+                    <FileUploadField type="certificate" fileType={`journalProof_${index}`} label="📄 Proof of Publication (1MB Limit)" currentUrl={item.proofOfPublication} disabled={!canEditRndEntry('journalArticles', index) || saving} />
                   </div>
                 </div>
               ))}
-              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Paper Publication</button>}
+              {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Paper Publication</button>}
             </FormSection>
 
             {/* 2. Patents */}
@@ -2497,16 +2421,16 @@ const EmployeeDashboard = () => {
                 <div key={index} className="dynamic-entry">
                   <div className="entry-header">
                     <span className="entry-title">Patent {index + 1}</span>
-                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={disabled}>✕ Remove</button>}
+                    {(isEditable() || canEditRndEntry('patents', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={!canEditRndEntry('patents', index) || saving}>✕ Remove</button>}
                   </div>
                   <div className="entry-fields">
                     <div className="form-group full-width">
                       <label>Title of Patent</label>
-                      <input type="text" value={item.patentTitle || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentTitle', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.patentTitle || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentTitle', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Patent Type</label>
-                      <select value={item.patentType || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentType', e.target.value)} disabled={disabled}>
+                      <select value={item.patentType || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentType', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving}>
                         <option value="">Select</option>
                         <option value="National">National</option>
                         <option value="International">International</option>
@@ -2514,35 +2438,35 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Country Name</label>
-                      <input type="text" value={item.countryName || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'countryName', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.countryName || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'countryName', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>App. Number</label>
-                      <input type="text" value={item.applicationNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'applicationNumber', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.applicationNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'applicationNumber', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Filing Date</label>
-                      <input type="date" value={item.filingDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'filingDate', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.filingDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'filingDate', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Publication Date</label>
-                      <input type="date" value={item.publicationDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publicationDate', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.publicationDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publicationDate', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Journal Number</label>
-                      <input type="text" value={item.publishedJournalNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publishedJournalNumber', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.publishedJournalNumber || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publishedJournalNumber', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
                     </div>
                     <div className="form-group full-width">
                       <label>Patent Web Link</label>
-                      <input type="text" value={item.patentWebLink || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentWebLink', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.patentWebLink || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'patentWebLink', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
                     </div>
                   </div>
                   <div className="upload-grid inline-uploads">
-                    <FileUploadField type="certificate" fileType={`patentProof_${index}`} label="📄 Patent Document" currentUrl={item.proofDocument} />
+                    <FileUploadField type="certificate" fileType={`patentProof_${index}`} label="📄 Patent Document" currentUrl={item.proofDocument} disabled={!canEditRndEntry('patents', index) || saving} />
                   </div>
                 </div>
               ))}
-              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('patents')}>➕ Add Patent</button>}
+              {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('patents')}>➕ Add Patent</button>}
             </FormSection>
 
             {/* 3. Books */}
@@ -2551,16 +2475,16 @@ const EmployeeDashboard = () => {
                 <div key={index} className="dynamic-entry">
                   <div className="entry-header">
                     <span className="entry-title">Book {index + 1}</span>
-                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={disabled}>✕ Remove</button>}
+                    {(isEditable() || canEditRndEntry('books', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={!canEditRndEntry('books', index) || saving}>✕ Remove</button>}
                   </div>
                   <div className="entry-fields">
                     <div className="form-group full-width">
                       <label>Book Title</label>
-                      <input type="text" value={item.bookTitle || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookTitle', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.bookTitle || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookTitle', e.target.value)} disabled={!canEditRndEntry('books', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Are you a Corresponding Author?</label>
-                      <select value={item.isCorrespondingAuthor || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isCorrespondingAuthor', e.target.value)} disabled={disabled}>
+                      <select value={item.isCorrespondingAuthor || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isCorrespondingAuthor', e.target.value)} disabled={!canEditRndEntry('books', index) || saving}>
                         <option value="">Select</option>
                         <option value="Yes">Yes</option>
                         <option value="No">No</option>
@@ -2568,7 +2492,7 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Number of Authors</label>
-                      <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('books', index, 'numberOfAuthors', e.target.value)} disabled={disabled} placeholder="e.g., 3" />
+                      <input type="number" min="1" max="20" value={item.numberOfAuthors || ''} onChange={(e) => handleDynamicInputChange('books', index, 'numberOfAuthors', e.target.value)} disabled={!canEditRndEntry('books', index) || saving} placeholder="e.g., 3" />
                     </div>
                     {item.numberOfAuthors && parseInt(item.numberOfAuthors) > 0 && (
                       <div className="form-group full-width">
@@ -2585,7 +2509,7 @@ const EmployeeDashboard = () => {
                                   newNames[i] = e.target.value;
                                   handleDynamicInputChange('books', index, 'authorNames', newNames);
                                 }}
-                                disabled={disabled}
+                                disabled={!canEditRndEntry('books', index) || saving}
                                 placeholder={`Enter Author ${i + 1} name`}
                                 style={{ flex: 1 }}
                               />
@@ -2596,7 +2520,7 @@ const EmployeeDashboard = () => {
                     )}
                     <div className="form-group">
                       <label>Publish Type</label>
-                      <select value={item.publishType || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publishType', e.target.value)} disabled={disabled}>
+                      <select value={item.publishType || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publishType', e.target.value)} disabled={!canEditRndEntry('books', index) || saving}>
                         <option value="">Select</option>
                         <option value="National">National</option>
                         <option value="International">International</option>
@@ -2604,27 +2528,27 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Publisher</label>
-                      <input type="text" value={item.publisherName || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publisherName', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.publisherName || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publisherName', e.target.value)} disabled={!canEditRndEntry('books', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>ISBN/ISSN Number</label>
-                      <input type="text" value={item.isbnNumber || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isbnNumber', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.isbnNumber || ''} onChange={(e) => handleDynamicInputChange('books', index, 'isbnNumber', e.target.value)} disabled={!canEditRndEntry('books', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Publication Year</label>
-                      <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publicationYear', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.publicationYear || ''} onChange={(e) => handleDynamicInputChange('books', index, 'publicationYear', e.target.value)} disabled={!canEditRndEntry('books', index) || saving} />
                     </div>
                     <div className="form-group full-width">
                       <label>Book Link</label>
-                      <input type="text" value={item.bookLink || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookLink', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.bookLink || ''} onChange={(e) => handleDynamicInputChange('books', index, 'bookLink', e.target.value)} disabled={!canEditRndEntry('books', index) || saving} />
                     </div>
                   </div>
                   <div className="upload-grid inline-uploads">
-                    <FileUploadField type="certificate" fileType={`bookProof_${index}`} label="📄 Book Proof" currentUrl={item.proofDocument} />
+                    <FileUploadField type="certificate" fileType={`bookProof_${index}`} label="📄 Book Proof" currentUrl={item.proofDocument} disabled={!canEditRndEntry('books', index) || saving} />
                   </div>
                 </div>
               ))}
-              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('books')}>➕ Add Book</button>}
+              {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('books')}>➕ Add Book</button>}
             </FormSection>
 
             {/* 4. Grants */}
@@ -2633,16 +2557,16 @@ const EmployeeDashboard = () => {
                 <div key={index} className="dynamic-entry">
                   <div className="entry-header">
                     <span className="entry-title">Project {index + 1}</span>
-                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={disabled}>✕ Remove</button>}
+                    {(isEditable() || canEditRndEntry('grants', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={!canEditRndEntry('grants', index) || saving}>✕ Remove</button>}
                   </div>
                   <div className="entry-fields">
                     <div className="form-group full-width">
                       <label>Project Title</label>
-                      <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectTitle', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectTitle', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Grant Type</label>
-                      <select value={item.grantType || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'grantType', e.target.value)} disabled={disabled}>
+                      <select value={item.grantType || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'grantType', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving}>
                         <option value="">Select</option>
                         <option value="Government">Government</option>
                         <option value="Industry">Industry</option>
@@ -2652,23 +2576,23 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Funding Agency</label>
-                      <input type="text" value={item.fundingAgency || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'fundingAgency', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.fundingAgency || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'fundingAgency', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Amount (₹)</label>
-                      <input type="number" value={item.sanctionedAmount || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'sanctionedAmount', e.target.value)} disabled={disabled} />
+                      <input type="number" value={item.sanctionedAmount || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'sanctionedAmount', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Start Date</label>
-                      <input type="date" value={item.projectDurationFrom || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationFrom', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.projectDurationFrom || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationFrom', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>End Date</label>
-                      <input type="date" value={item.projectDurationTo || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationTo', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.projectDurationTo || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationTo', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Role</label>
-                      <select value={item.role || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'role', e.target.value)} disabled={disabled}>
+                      <select value={item.role || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'role', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving}>
                         <option value="">Select</option>
                         <option value="Principal Investigator">Principal Investigator</option>
                         <option value="Co-Investigator">Co-Investigator</option>
@@ -2677,7 +2601,7 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Status</label>
-                      <select value={item.projectStatus || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectStatus', e.target.value)} disabled={disabled}>
+                      <select value={item.projectStatus || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectStatus', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving}>
                         <option value="">Select</option>
                         <option value="Ongoing">Ongoing</option>
                         <option value="Completed">Completed</option>
@@ -2685,11 +2609,11 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                   <div className="upload-grid inline-uploads">
-                    <FileUploadField type="certificate" fileType={`grantProof_${index}`} label="📄 Grant Letter" currentUrl={item.proofDocument} />
+                    <FileUploadField type="certificate" fileType={`grantProof_${index}`} label="📄 Grant Letter" currentUrl={item.proofDocument} disabled={!canEditRndEntry('grants', index) || saving} />
                   </div>
                 </div>
               ))}
-              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('grants')}>➕ Add Grant</button>}
+              {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('grants')}>➕ Add Grant</button>}
             </FormSection>
 
             {/* 5. Consultancy */}
@@ -2698,36 +2622,36 @@ const EmployeeDashboard = () => {
                 <div key={index} className="dynamic-entry">
                   <div className="entry-header">
                     <span className="entry-title">Consultancy {index + 1}</span>
-                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={disabled}>✕ Remove</button>}
+                    {(isEditable() || canEditRndEntry('consultancy', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={!canEditRndEntry('consultancy', index) || saving}>✕ Remove</button>}
                   </div>
                   <div className="entry-fields">
                     <div className="form-group full-width">
                       <label>Project Title</label>
-                      <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'projectTitle', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.projectTitle || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'projectTitle', e.target.value)} disabled={!canEditRndEntry('consultancy', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Organization Name</label>
-                      <input type="text" value={item.organizationName || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'organizationName', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.organizationName || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'organizationName', e.target.value)} disabled={!canEditRndEntry('consultancy', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Amount (₹)</label>
-                      <input type="number" value={item.consultancyAmount || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'consultancyAmount', e.target.value)} disabled={disabled} />
+                      <input type="number" value={item.consultancyAmount || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'consultancyAmount', e.target.value)} disabled={!canEditRndEntry('consultancy', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>From Date</label>
-                      <input type="date" value={item.durationFrom || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationFrom', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.durationFrom || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationFrom', e.target.value)} disabled={!canEditRndEntry('consultancy', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>To Date</label>
-                      <input type="date" value={item.durationTo || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationTo', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.durationTo || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationTo', e.target.value)} disabled={!canEditRndEntry('consultancy', index) || saving} />
                     </div>
                   </div>
                   <div className="upload-grid inline-uploads">
-                    <FileUploadField type="certificate" fileType={`consultancyProof_${index}`} label="📄 Proof Document" currentUrl={item.proofDocument} />
+                    <FileUploadField type="certificate" fileType={`consultancyProof_${index}`} label="📄 Proof Document" currentUrl={item.proofDocument} disabled={!canEditRndEntry('consultancy', index) || saving} />
                   </div>
                 </div>
               ))}
-              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('consultancy')}>➕ Add Consultancy</button>}
+              {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('consultancy')}>➕ Add Consultancy</button>}
             </FormSection>
 
             {/* 6. MOOCs/Certifications */}
@@ -2736,32 +2660,32 @@ const EmployeeDashboard = () => {
                 <div key={index} className="dynamic-entry">
                   <div className="entry-header">
                     <span className="entry-title">Certification {index + 1}</span>
-                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={disabled}>✕ Remove</button>}
+                    {(isEditable() || canEditRndEntry('moocsCertifications', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={!canEditRndEntry('moocsCertifications', index) || saving}>✕ Remove</button>}
                   </div>
                   <div className="entry-fields">
                     <div className="form-group full-width">
                       <label>Course Name</label>
-                      <input type="text" value={item.courseName || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'courseName', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.courseName || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'courseName', e.target.value)} disabled={!canEditRndEntry('moocsCertifications', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Platform (NPTEL/Coursera)</label>
-                      <input type="text" value={item.platform || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'platform', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.platform || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'platform', e.target.value)} disabled={!canEditRndEntry('moocsCertifications', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Completion Date</label>
-                      <input type="date" value={item.completionDate || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'completionDate', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.completionDate || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'completionDate', e.target.value)} disabled={!canEditRndEntry('moocsCertifications', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Certificate Link</label>
-                      <input type="text" value={item.certificateLink || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'certificateLink', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.certificateLink || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'certificateLink', e.target.value)} disabled={!canEditRndEntry('moocsCertifications', index) || saving} />
                     </div>
                   </div>
                   <div className="upload-grid inline-uploads">
-                    <FileUploadField type="certificate" fileType={`moocsCertificate_${index}`} label="📄 Certificate" currentUrl={item.certificate} />
+                    <FileUploadField type="certificate" fileType={`moocsCertificate_${index}`} label="📄 Certificate" currentUrl={item.certificate} disabled={!canEditRndEntry('moocsCertifications', index) || saving} />
                   </div>
                 </div>
               ))}
-              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('moocsCertifications')}>➕ Add Certification</button>}
+              {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('moocsCertifications')}>➕ Add Certification</button>}
             </FormSection>
 
             {/* 7. Participations */}
@@ -2770,12 +2694,12 @@ const EmployeeDashboard = () => {
                 <div key={index} className="dynamic-entry">
                   <div className="entry-header">
                     <span className="entry-title">Event {index + 1}</span>
-                    {isEditable() && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={disabled}>✕ Remove</button>}
+                    {(isEditable() || canEditRndEntry('participations', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={!canEditRndEntry('participations', index) || saving}>✕ Remove</button>}
                   </div>
                   <div className="entry-fields">
                     <div className="form-group">
                       <label>Event Type</label>
-                      <select value={item.eventType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventType', e.target.value)} disabled={disabled}>
+                      <select value={item.eventType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventType', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving}>
                         <option value="">Select</option>
                         <option value="Conference">Conference</option>
                         <option value="Workshop">Workshop</option>
@@ -2786,7 +2710,7 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Event Scope</label>
-                      <select value={item.eventScope || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventScope', e.target.value)} disabled={disabled}>
+                      <select value={item.eventScope || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventScope', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving}>
                         <option value="">Select</option>
                         <option value="National">National</option>
                         <option value="International">International</option>
@@ -2794,19 +2718,19 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group full-width">
                       <label>Event Title</label>
-                      <input type="text" value={item.eventTitle || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventTitle', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.eventTitle || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventTitle', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Name of the Organizer</label>
-                      <input type="text" value={item.organizerName || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'organizerName', e.target.value)} disabled={disabled} />
+                      <input type="text" value={item.organizerName || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'organizerName', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Date</label>
-                      <input type="date" value={item.eventDate || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventDate', e.target.value)} disabled={disabled} />
+                      <input type="date" value={item.eventDate || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventDate', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving} />
                     </div>
                     <div className="form-group">
                       <label>Type of Attend</label>
-                      <select value={item.attendanceType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'attendanceType', e.target.value)} disabled={disabled}>
+                      <select value={item.attendanceType || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'attendanceType', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving}>
                         <option value="">Select</option>
                         <option value="Online">Online</option>
                         <option value="Offline">Offline</option>
@@ -2814,11 +2738,11 @@ const EmployeeDashboard = () => {
                     </div>
                     <div className="form-group">
                       <label>Location</label>
-                      <input type="text" value={item.location || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'location', e.target.value)} disabled={disabled} placeholder="City, Venue" />
+                      <input type="text" value={item.location || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'location', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving} placeholder="City, Venue" />
                     </div>
                     <div className="form-group">
                       <label>Role</label>
-                      <select value={item.roleInEvent || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'roleInEvent', e.target.value)} disabled={disabled}>
+                      <select value={item.roleInEvent || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'roleInEvent', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving}>
                         <option value="">Select</option>
                         <option value="participant">Participant</option>
                         <option value="presenter">Presenter</option>
@@ -2827,11 +2751,11 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                   <div className="upload-grid inline-uploads">
-                    <FileUploadField type="certificate" fileType={`participationCertificate_${index}`} label="📄 Participation Certificate" currentUrl={item.certificate} />
+                    <FileUploadField type="certificate" fileType={`participationCertificate_${index}`} label="📄 Participation Certificate" currentUrl={item.certificate} disabled={!canEditRndEntry('participations', index) || saving} />
                   </div>
                 </div>
               ))}
-              {isEditable() && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('participations')}>➕ Add Participation</button>}
+              {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('participations')}>➕ Add Participation</button>}
             </FormSection>
 
             {/* Section 15: Statutory Info */}
@@ -3025,15 +2949,10 @@ const EmployeeDashboard = () => {
                 </button>
               ) : (
                 <div className="wizard-final-actions">
-                  {isEditable() && (
-                    <>
-                      <button className="save-btn" onClick={handleSave} disabled={saving}>
-                        {saving ? 'Saving...' : '💾 Save Draft'}
-                      </button>
-                      <button className="preview-btn" onClick={handlePreviewSubmit} disabled={saving}>
-                        👁️ Preview & Submit
-                      </button>
-                    </>
+                  {(isEditable() || isRndReadOnly()) && (
+                    <button className="preview-btn" onClick={handlePreviewSubmit} disabled={saving}>
+                      👁️ Preview & Submit
+                    </button>
                   )}
                 </div>
               )}
@@ -3200,7 +3119,8 @@ const EmployeeDashboard = () => {
           )}
         </>
       )}
-    </div>
+      </div>
+    </EmployeeLayout>
   );
 };
 
