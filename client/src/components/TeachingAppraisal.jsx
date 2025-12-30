@@ -21,6 +21,13 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   const [sectionA, setSectionA] = useState([]);
   const [sectionAAverageWeightage, setSectionAAverageWeightage] = useState(0);
 
+  // Section B state
+  const [sectionB, setSectionB] = useState([]);
+  const [sectionBAverageWeightage, setSectionBAverageWeightage] = useState(0);
+
+  // Current section being viewed (1 = Section A, 2 = Section B)
+  const [currentSection, setCurrentSection] = useState(1);
+
   // Create empty row template - defined before use in fetchAppraisal
   const createEmptyRow = () => ({
     year: '',
@@ -45,14 +52,23 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
         setAppraisalData(response.data.appraisal);
         setSectionA(response.data.appraisal.sectionA);
         setSectionAAverageWeightage(response.data.appraisal.sectionAAverageWeightage || 0);
+        // Load Section B if exists
+        if (response.data.appraisal.sectionB && response.data.appraisal.sectionB.length > 0) {
+          setSectionB(response.data.appraisal.sectionB);
+          setSectionBAverageWeightage(response.data.appraisal.sectionBAverageWeightage || 0);
+        } else {
+          setSectionB([createEmptyRow()]);
+        }
       } else {
         // Initialize with one empty row
         setSectionA([createEmptyRow()]);
+        setSectionB([createEmptyRow()]);
       }
     } catch (err) {
       console.error('Error fetching appraisal:', err);
       setError('Failed to load appraisal data');
       setSectionA([createEmptyRow()]);
+      setSectionB([createEmptyRow()]);
     } finally {
       setLoading(false);
     }
@@ -72,19 +88,49 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     setSectionAAverageWeightage(Math.min(total, 10));
   }, [sectionA]);
 
-  // Check if a row has required fields filled
+  // Calculate average weightage whenever sectionB changes
+  useEffect(() => {
+    const total = sectionB.reduce((sum, row) => sum + (parseFloat(row.creditPointsFaculty) || 0), 0);
+    setSectionBAverageWeightage(Math.min(total, 10));
+  }, [sectionB]);
+
+  // Check if a row has all fields filled (for adding new row validation)
   const isRowFilled = (row) => {
     return row.year && row.semester && row.activity;
   };
 
-  // Handle row input change
+  // Check if a row has ALL fields completely filled (for Next Section validation)
+  const isRowComplete = (row) => {
+    return row.year &&
+      row.semester &&
+      row.activity &&
+      row.criteria &&
+      row.creditPointsFaculty > 0 &&
+      row.supportingDocIndex &&
+      row.supportingDoc && row.supportingDoc !== 'Uploading...';
+  };
+
+  // Check if Section A is complete (all rows have ALL fields filled)
+  const isSectionAComplete = () => {
+    if (sectionA.length === 0) return false;
+    return sectionA.every(row => isRowComplete(row));
+  };
+
+  // Handle row input change for Section A
   const handleRowChange = (index, field, value) => {
     setSectionA(prev => prev.map((row, i) =>
       i === index ? { ...row, [field]: value } : row
     ));
   };
 
-  // Add new row with animation (only if last row is filled)
+  // Handle row input change for Section B
+  const handleRowChangeB = (index, field, value) => {
+    setSectionB(prev => prev.map((row, i) =>
+      i === index ? { ...row, [field]: value } : row
+    ));
+  };
+
+  // Add new row with animation (only if last row is filled) - Section A
   const addRow = () => {
     // Check if last row has required fields filled
     if (sectionA.length > 0) {
@@ -98,7 +144,21 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     setSectionA(prev => [...prev, createEmptyRow()]);
   };
 
-  // Handle file upload for a row - uploads to Cloudinary
+  // Add new row for Section B
+  const addRowB = () => {
+    // Check if last row has required fields filled
+    if (sectionB.length > 0) {
+      const lastRow = sectionB[sectionB.length - 1];
+      if (!isRowFilled(lastRow)) {
+        setError('Please fill the Year, Semester, and Activity fields before adding a new row.');
+        setTimeout(() => setError(''), 3000);
+        return;
+      }
+    }
+    setSectionB(prev => [...prev, createEmptyRow()]);
+  };
+
+  // Handle file upload for a row - uploads to Cloudinary (Section A)
   const handleFileUpload = async (index, file) => {
     if (!file) return;
 
@@ -123,10 +183,41 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     }
   };
 
-  // Remove row
+  // Handle file upload for Section B
+  const handleFileUploadB = async (index, file) => {
+    if (!file) return;
+
+    try {
+      setError('');
+      // Show uploading state
+      handleRowChangeB(index, 'supportingDoc', 'Uploading...');
+
+      const response = await uploadAPI.appraisalDocument(file);
+
+      if (response.data.success) {
+        // Store the Cloudinary URL
+        handleRowChangeB(index, 'supportingDoc', response.data.url);
+        setSuccess('Document uploaded successfully!');
+        setTimeout(() => setSuccess(''), 2000);
+      }
+    } catch (err) {
+      console.error('Upload error:', err);
+      handleRowChangeB(index, 'supportingDoc', null);
+      setError(err.response?.data?.message || 'Failed to upload document');
+      setTimeout(() => setError(''), 3000);
+    }
+  };
+
+  // Remove row - Section A
   const removeRow = (index) => {
     if (sectionA.length <= 1) return;
     setSectionA(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Remove row - Section B
+  const removeRowB = (index) => {
+    if (sectionB.length <= 1) return;
+    setSectionB(prev => prev.filter((_, i) => i !== index));
   };
 
   // Save appraisal (used by both manual save and auto-save)
@@ -137,7 +228,8 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
 
       await appraisalAPI.save({
         academicYear,
-        sectionA
+        sectionA,
+        sectionB
       });
 
       if (!silent) {
@@ -161,20 +253,23 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   // Auto-save with debounce (saves 2 seconds after user stops changing data)
   useEffect(() => {
     // Skip auto-save on initial load or if data is empty
-    if (loading || sectionA.length === 0) return;
+    if (loading || (sectionA.length === 0 && sectionB.length === 0)) return;
 
     // Check if there's any data worth saving
-    const hasData = sectionA.some(row =>
+    const hasDataA = sectionA.some(row =>
       row.year || row.semester || row.activity || row.criteria || row.supportingDocIndex
     );
-    if (!hasData) return;
+    const hasDataB = sectionB.some(row =>
+      row.year || row.semester || row.activity || row.criteria || row.supportingDocIndex
+    );
+    if (!hasDataA && !hasDataB) return;
 
     const autoSaveTimer = setTimeout(() => {
       handleSave(true); // Silent save
     }, 2000); // 2 second debounce
 
     return () => clearTimeout(autoSaveTimer);
-  }, [sectionA, academicYear]);
+  }, [sectionA, sectionB, academicYear]);
 
   // Calculate age from DOB
   const calculateAge = (dob) => {
@@ -367,194 +462,402 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
       {/* Messages - only errors shown here, success shown in nav */}
       {error && <div className="appraisal-message error">⚠️ {error}</div>}
 
-      {/* Section A: Additional Responsibilities */}
-      <section className="appraisal-section section-a">
-        <div className="section-header-bar">
-          <div className="section-title">
-            <span className="section-letter">A</span>
-            <div>
-              <h3>Additional Responsibilities (Institute Level)</h3>
-              <p className="section-subtitle">Contributions beyond regular teaching duties</p>
+      {/* Section A View */}
+      {currentSection === 1 && (
+        <>
+          {/* Section A: Additional Responsibilities */}
+          <section className="appraisal-section section-a">
+            <div className="section-header-bar">
+              <div className="section-title">
+                <span className="section-letter">A</span>
+                <div>
+                  <h3>Additional Responsibilities (Institute Level)</h3>
+                  <p className="section-subtitle">Contributions beyond regular teaching duties</p>
+                </div>
+              </div>
+              <div className="section-meta">
+                <span className="points-badge">Max 10 Points</span>
+                <span className="section-note">⚠️ Max 5 points per semester</span>
+              </div>
             </div>
-          </div>
-          <div className="section-meta">
-            <span className="points-badge">Max 10 Points</span>
-            <span className="section-note">⚠️ Max 5 points per semester</span>
-          </div>
-        </div>
 
-        <div className="section-table-wrapper">
-          <table className="appraisal-table">
-            <thead>
-              <tr>
-                <th className="col-year">Year</th>
-                <th className="col-semester">Sem.</th>
-                <th className="col-activity">Activity</th>
-                <th className="col-criteria">Criteria</th>
-                <th className="col-credit">Credit Pts<br />(Self)</th>
-                <th className="col-doc">Doc Index</th>
-                <th className="col-upload">Upload</th>
-                <th className="col-actions"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {sectionA.map((row, index) => (
-                <tr key={index} className="table-row">
-                  <td>
-                    <select
-                      value={row.year}
-                      onChange={(e) => handleRowChange(index, 'year', e.target.value)}
-                      className="input-select"
-                    >
-                      <option value="">--</option>
-                      {generateYearOptions().map(year => (
-                        <option key={year} value={year}>{year}</option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <select
-                      value={row.semester}
-                      onChange={(e) => handleRowChange(index, 'semester', e.target.value)}
-                      className="input-select input-small"
-                    >
-                      <option value="">--</option>
-                      <option value="1">1</option>
-                      <option value="2">2</option>
-                    </select>
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      value={row.activity}
-                      onChange={(e) => handleRowChange(index, 'activity', e.target.value)}
-                      placeholder="e.g., Exam Coordinator"
-                      className="input-text"
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      value={row.criteria}
-                      onChange={(e) => handleRowChange(index, 'criteria', e.target.value)}
-                      placeholder="e.g., Managed 500+ students"
-                      className="input-text"
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      min="0"
-                      max="5"
-                      step="0.5"
-                      value={row.creditPointsFaculty}
-                      onChange={(e) => handleRowChange(index, 'creditPointsFaculty', parseFloat(e.target.value) || 0)}
-                      className="input-number"
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="text"
-                      value={row.supportingDocIndex}
-                      onChange={(e) => handleRowChange(index, 'supportingDocIndex', e.target.value)}
-                      placeholder="A1"
-                      className="input-text input-small"
-                    />
-                  </td>
-                  <td>
-                    <div className="file-upload-cell">
-                      <input
-                        type="file"
-                        id={`file-upload-${index}`}
-                        onChange={(e) => handleFileUpload(index, e.target.files[0])}
-                        className="file-input-hidden"
-                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                      />
-                      <label htmlFor={`file-upload-${index}`} className="file-upload-btn" title="Upload Document">
-                        {row.supportingDoc && row.supportingDoc !== 'Uploading...' ? (
-                          <span className="file-uploaded">✓</span>
-                        ) : row.supportingDoc === 'Uploading...' ? (
-                          <span className="file-uploading">⏳</span>
-                        ) : (
-                          <span className="file-icon">📤</span>
-                        )}
-                      </label>
-                      {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
+            <div className="section-table-wrapper">
+              <table className="appraisal-table">
+                <thead>
+                  <tr>
+                    <th className="col-year">Year</th>
+                    <th className="col-semester">Sem.</th>
+                    <th className="col-activity">Activity</th>
+                    <th className="col-criteria">Criteria</th>
+                    <th className="col-credit">Credit Pts<br />(Self)</th>
+                    <th className="col-doc">Doc Index</th>
+                    <th className="col-upload">Upload</th>
+                    <th className="col-actions"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sectionA.map((row, index) => (
+                    <tr key={index} className="table-row">
+                      <td>
+                        <select
+                          value={row.year}
+                          onChange={(e) => handleRowChange(index, 'year', e.target.value)}
+                          className="input-select"
+                        >
+                          <option value="">--</option>
+                          {generateYearOptions().map(year => (
+                            <option key={year} value={year}>{year}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          value={row.semester}
+                          onChange={(e) => handleRowChange(index, 'semester', e.target.value)}
+                          className="input-select input-small"
+                        >
+                          <option value="">--</option>
+                          <option value="1">1</option>
+                          <option value="2">2</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.activity}
+                          onChange={(e) => handleRowChange(index, 'activity', e.target.value)}
+                          placeholder="e.g., Exam Coordinator"
+                          className="input-text"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.criteria}
+                          onChange={(e) => handleRowChange(index, 'criteria', e.target.value)}
+                          placeholder="e.g., Managed 500+ students"
+                          className="input-text"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          max="5"
+                          step="0.5"
+                          value={row.creditPointsFaculty}
+                          onChange={(e) => handleRowChange(index, 'creditPointsFaculty', parseFloat(e.target.value) || 0)}
+                          className="input-number"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.supportingDocIndex}
+                          onChange={(e) => handleRowChange(index, 'supportingDocIndex', e.target.value)}
+                          placeholder="A1"
+                          className="input-text input-small"
+                        />
+                      </td>
+                      <td>
+                        <div className="file-upload-cell">
+                          <input
+                            type="file"
+                            id={`file-upload-${index}`}
+                            onChange={(e) => handleFileUpload(index, e.target.files[0])}
+                            className="file-input-hidden"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                          />
+                          <label htmlFor={`file-upload-${index}`} className="file-upload-btn" title="Upload Document">
+                            {row.supportingDoc && row.supportingDoc !== 'Uploading...' ? (
+                              <span className="file-uploaded">✓</span>
+                            ) : row.supportingDoc === 'Uploading...' ? (
+                              <span className="file-uploading">⏳</span>
+                            ) : (
+                              <span className="file-icon">📤</span>
+                            )}
+                          </label>
+                          {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
+                            <button
+                              type="button"
+                              className="file-view-btn"
+                              onClick={() => window.open(row.supportingDoc, '_blank')}
+                              title="View Document"
+                            >
+                              👁️
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td>
                         <button
                           type="button"
-                          className="file-view-btn"
-                          onClick={() => window.open(row.supportingDoc, '_blank')}
-                          title="View Document"
+                          onClick={() => removeRow(index)}
+                          className="btn-remove-row"
+                          disabled={sectionA.length <= 1}
+                          title="Remove row"
                         >
-                          👁️
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+                          </svg>
                         </button>
-                      )}
-                    </div>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => removeRow(index)}
-                      className="btn-remove-row"
-                      disabled={sectionA.length <= 1}
-                      title="Remove row"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2" />
-                      </svg>
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="table-actions">
-          <button type="button" onClick={addRow} className="btn-add-row">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
-            </svg>
-            Add Entry
-          </button>
-          <div className="row-count">{sectionA.length} {sectionA.length === 1 ? 'entry' : 'entries'}</div>
-        </div>
-
-        <div className="section-footer">
-          <div className="average-weightage">
-            <div className="weightage-label">
-              <span>Total Weightage</span>
-              <small>Auto-calculated based on your entries</small>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="weightage-value">
-              <span className="weightage-number">{sectionAAverageWeightage.toFixed(1)}</span>
-              <span className="weightage-max">/ 10</span>
+
+            <div className="table-actions">
+              <button type="button" onClick={addRow} className="btn-add-row">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
+                </svg>
+                Add Entry
+              </button>
+              <div className="row-count">{sectionA.length} {sectionA.length === 1 ? 'entry' : 'entries'}</div>
             </div>
+
+            <div className="section-footer">
+              <div className="average-weightage">
+                <div className="weightage-label">
+                  <span>Total Weightage</span>
+                  <small>Auto-calculated based on your entries</small>
+                </div>
+                <div className="weightage-value">
+                  <span className="weightage-number">{sectionAAverageWeightage.toFixed(1)}</span>
+                  <span className="weightage-max">/ 10</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Action Buttons for Section A */}
+          <div className="appraisal-actions">
+            <button
+              type="button"
+              onClick={() => handleSave(false)}
+              className="btn-save"
+              disabled={saving}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
+              </svg>
+              {saving ? 'Saving...' : 'Save Draft'}
+            </button>
+            <button
+              type="button"
+              className="btn-next"
+              disabled={!isSectionAComplete()}
+              onClick={() => setCurrentSection(2)}
+            >
+              <span>Next Section</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
-        </div>
-      </section>
+        </>
+      )}
 
-      {/* Action Buttons */}
-      <div className="appraisal-actions">
-        <button
-          type="button"
-          onClick={() => handleSave(false)}
-          className="btn-save"
-          disabled={saving}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
-            <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
-          </svg>
-          {saving ? 'Saving...' : 'Save Draft'}
-        </button>
-        <button type="button" className="btn-next" disabled>
-          <span>Next Section</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M5 12h14M12 5l7 7-7 7" />
-          </svg>
-        </button>
-      </div>
+      {/* Section B View */}
+      {currentSection === 2 && (
+        <>
+          {/* Section B: Additional Responsibilities (Department Level) */}
+          <section className="appraisal-section section-b">
+            <div className="section-header-bar">
+              <div className="section-title">
+                <span className="section-letter">B</span>
+                <div>
+                  <h3>Additional Responsibilities (Department Level)</h3>
+                  <p className="section-subtitle">Contributions at department level</p>
+                </div>
+              </div>
+              <div className="section-meta">
+                <span className="points-badge">Max 10 Points</span>
+                <span className="section-note">⚠️ Max 5 points per semester</span>
+              </div>
+            </div>
+
+            <div className="section-table-wrapper">
+              <table className="appraisal-table">
+                <thead>
+                  <tr>
+                    <th className="col-year">Year</th>
+                    <th className="col-semester">Sem.</th>
+                    <th className="col-activity">Activity</th>
+                    <th className="col-criteria">Criteria</th>
+                    <th className="col-credit">Credit Pts<br />(Self)</th>
+                    <th className="col-doc">Doc Index</th>
+                    <th className="col-upload">Upload</th>
+                    <th className="col-actions"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sectionB.map((row, index) => (
+                    <tr key={index} className="table-row">
+                      <td>
+                        <select
+                          value={row.year}
+                          onChange={(e) => handleRowChangeB(index, 'year', e.target.value)}
+                          className="input-select"
+                        >
+                          <option value="">--</option>
+                          {generateYearOptions().map(year => (
+                            <option key={year} value={year}>{year}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          value={row.semester}
+                          onChange={(e) => handleRowChangeB(index, 'semester', e.target.value)}
+                          className="input-select input-small"
+                        >
+                          <option value="">--</option>
+                          <option value="1">1</option>
+                          <option value="2">2</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.activity}
+                          onChange={(e) => handleRowChangeB(index, 'activity', e.target.value)}
+                          placeholder="e.g., Department Coordinator"
+                          className="input-text"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.criteria}
+                          onChange={(e) => handleRowChangeB(index, 'criteria', e.target.value)}
+                          placeholder="e.g., Organized events"
+                          className="input-text"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          max="5"
+                          step="0.5"
+                          value={row.creditPointsFaculty}
+                          onChange={(e) => handleRowChangeB(index, 'creditPointsFaculty', parseFloat(e.target.value) || 0)}
+                          className="input-number"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.supportingDocIndex}
+                          onChange={(e) => handleRowChangeB(index, 'supportingDocIndex', e.target.value)}
+                          placeholder="B1"
+                          className="input-text input-small"
+                        />
+                      </td>
+                      <td>
+                        <div className="file-upload-cell">
+                          <input
+                            type="file"
+                            id={`file-upload-b-${index}`}
+                            onChange={(e) => handleFileUploadB(index, e.target.files[0])}
+                            className="file-input-hidden"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                          />
+                          <label htmlFor={`file-upload-b-${index}`} className="file-upload-btn" title="Upload Document">
+                            {row.supportingDoc && row.supportingDoc !== 'Uploading...' ? (
+                              <span className="file-uploaded">✓</span>
+                            ) : row.supportingDoc === 'Uploading...' ? (
+                              <span className="file-uploading">⏳</span>
+                            ) : (
+                              <span className="file-icon">📤</span>
+                            )}
+                          </label>
+                          {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
+                            <button
+                              type="button"
+                              className="file-view-btn"
+                              onClick={() => window.open(row.supportingDoc, '_blank')}
+                              title="View Document"
+                            >
+                              👁️
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => removeRowB(index)}
+                          className="btn-remove-row"
+                          disabled={sectionB.length <= 1}
+                          title="Remove row"
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+                          </svg>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="table-actions">
+              <button type="button" onClick={addRowB} className="btn-add-row">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
+                </svg>
+                Add Entry
+              </button>
+              <div className="row-count">{sectionB.length} {sectionB.length === 1 ? 'entry' : 'entries'}</div>
+            </div>
+
+            <div className="section-footer">
+              <div className="average-weightage">
+                <div className="weightage-label">
+                  <span>Total Weightage</span>
+                  <small>Auto-calculated based on your entries</small>
+                </div>
+                <div className="weightage-value">
+                  <span className="weightage-number">{sectionBAverageWeightage.toFixed(1)}</span>
+                  <span className="weightage-max">/ 10</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Action Buttons for Section B */}
+          <div className="appraisal-actions">
+            <button
+              type="button"
+              className="btn-prev"
+              onClick={() => setCurrentSection(1)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span>Previous Section</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSave(false)}
+              className="btn-save"
+              disabled={saving}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
+              </svg>
+              {saving ? 'Saving...' : 'Save Draft'}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 };

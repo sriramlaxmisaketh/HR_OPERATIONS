@@ -57,8 +57,43 @@ const teachingAppraisalSchema = new mongoose.Schema({
     default: 0
   },
 
+  // ===== SECTION B: ADDITIONAL RESPONSIBILITIES (DEPARTMENT LEVEL) =====
+  // Max 10 Points total, Max 5 Credit points per semester
+  sectionB: [{
+    year: { type: String, trim: true, default: '' },
+    semester: {
+      type: String,
+      enum: ['1', '2', ''],
+      default: ''
+    },
+    activity: { type: String, trim: true, default: '' },
+    criteria: { type: String, trim: true, default: '' },
+    creditPointsFaculty: {
+      type: Number,
+      min: 0,
+      max: 5,
+      default: 0
+    },
+    supportingDocIndex: { type: String, trim: true, default: '' },
+    supportingDoc: { type: String, trim: true, default: '' },  // Cloudinary URL
+    creditPointsAuthority: {
+      type: Number,
+      min: 0,
+      max: 5,
+      default: 0
+    }
+  }],
+
+  // Average weightage calculated from Section B
+  sectionBAverageWeightage: {
+    type: Number,
+    min: 0,
+    max: 10,
+    default: 0
+  },
+
   // ===== ADDITIONAL SECTIONS WILL BE ADDED HERE =====
-  // Section B, C, D, etc. to be added in future phases
+  // Section C, D, etc. to be added in future phases
 
   // ===== STATUS TRACKING =====
   status: {
@@ -115,9 +150,27 @@ teachingAppraisalSchema.methods.calculateSectionAAverage = function () {
   return this.sectionAAverageWeightage;
 };
 
+// Method to calculate Section B average weightage
+teachingAppraisalSchema.methods.calculateSectionBAverage = function () {
+  if (!this.sectionB || this.sectionB.length === 0) {
+    this.sectionBAverageWeightage = 0;
+    return 0;
+  }
+
+  // Sum up faculty credit points
+  const totalPoints = this.sectionB.reduce((sum, entry) => {
+    return sum + (entry.creditPointsFaculty || 0);
+  }, 0);
+
+  // Cap at max 10 points
+  this.sectionBAverageWeightage = Math.min(totalPoints, 10);
+  return this.sectionBAverageWeightage;
+};
+
 // Pre-save hook to calculate averages
 teachingAppraisalSchema.pre('save', function (next) {
   this.calculateSectionAAverage();
+  this.calculateSectionBAverage();
   next();
 });
 

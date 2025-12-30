@@ -302,7 +302,6 @@
   font-weight: 600;
 }
 
-/* ===== SECTION STYLES ===== */
 .appraisal-section {
   background: rgba(255, 255, 255, 0.9);
   -webkit-backdrop-filter: blur(20px);
@@ -312,6 +311,72 @@
   border: 1px solid rgba(255, 255, 255, 0.5);
   overflow: hidden;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  position: relative;
+}
+
+/* Disabled Section Styles */
+.appraisal-section.section-disabled {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.appraisal-section.section-disabled .section-header-bar {
+  pointer-events: auto;
+}
+
+.section-locked-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.locked-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 2rem;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(79, 70, 229, 0.1);
+}
+
+.locked-message .lock-emoji {
+  font-size: 2.5rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.locked-message p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-align: center;
+}
+
+/* Disabled button state for file upload */
+.file-upload-btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Disabled add row button */
+.btn-add-row:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .section-header-bar {
@@ -798,6 +863,37 @@
 .btn-next:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Previous Section Button */
+.btn-prev {
+  padding: 14px 28px;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, rgba(236, 72, 153, 0.08) 100%);
+  border: 2px solid rgba(79, 70, 229, 0.3);
+  color: #4f46e5;
+}
+
+.btn-prev:hover {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(79, 70, 229, 0.35);
+  border-color: transparent;
+}
+
+.btn-prev svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* ===== MESSAGES ===== */

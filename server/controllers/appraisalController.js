@@ -25,9 +25,9 @@ export const getMyAppraisal = async (req, res) => {
     const isAppraisalActive = employeeProfile.appraisalStatus?.isActive || false;
 
     // Get or create appraisal for the academic year
-    let appraisal = await TeachingAppraisal.findOne({ 
-      userId, 
-      academicYear: academicYear || getCurrentAcademicYear() 
+    let appraisal = await TeachingAppraisal.findOne({
+      userId,
+      academicYear: academicYear || getCurrentAcademicYear()
     });
 
     // Return employee info along with appraisal data
@@ -59,7 +59,7 @@ export const getMyAppraisal = async (req, res) => {
 export const saveAppraisal = async (req, res) => {
   try {
     const userId = req.user._id;
-    const { academicYear, sectionA } = req.body;
+    const { academicYear, sectionA, sectionB } = req.body;
 
     // Get employee profile
     const employeeProfile = await EmployeeProfile.findOne({ userId });
@@ -69,8 +69,8 @@ export const saveAppraisal = async (req, res) => {
 
     // Check if appraisal is unlocked
     if (!employeeProfile.appraisalStatus?.isActive) {
-      return res.status(403).json({ 
-        message: 'Appraisal is not activated. Please contact HR.' 
+      return res.status(403).json({
+        message: 'Appraisal is not activated. Please contact HR.'
       });
     }
 
@@ -79,8 +79,12 @@ export const saveAppraisal = async (req, res) => {
 
     if (appraisal) {
       // Update existing
-      appraisal.sectionA = sectionA || [];
-      appraisal.calculateSectionAAverage();
+      if (sectionA !== undefined) {
+        appraisal.sectionA = sectionA || [];
+      }
+      if (sectionB !== undefined) {
+        appraisal.sectionB = sectionB || [];
+      }
       await appraisal.save();
     } else {
       // Create new
@@ -89,6 +93,7 @@ export const saveAppraisal = async (req, res) => {
         userId,
         academicYear,
         sectionA: sectionA || [],
+        sectionB: sectionB || [],
         isUnlocked: true
       });
       await appraisal.save();
@@ -111,7 +116,7 @@ export const submitAppraisal = async (req, res) => {
     const { academicYear } = req.body;
 
     const appraisal = await TeachingAppraisal.findOne({ userId, academicYear });
-    
+
     if (!appraisal) {
       return res.status(404).json({ message: 'Appraisal not found' });
     }
@@ -189,7 +194,7 @@ export const deactivateAppraisal = async (req, res) => {
 export const getAllAppraisals = async (req, res) => {
   try {
     const { status, academicYear } = req.query;
-    
+
     const query = {};
     if (status) query.status = status;
     if (academicYear) query.academicYear = academicYear;
@@ -221,7 +226,7 @@ function getCurrentAcademicYear() {
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth(); // 0-indexed
-  
+
   // Academic year starts in June (month 5)
   if (month >= 5) { // June onwards
     return `${year}-${(year + 1).toString().slice(-2)}`;
