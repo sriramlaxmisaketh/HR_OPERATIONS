@@ -219,7 +219,7 @@ const HRDashboard = () => {
   // Unlock verified profile so employee can update their details
   const handleUnlockProfile = async (userId) => {
     const reason = window.prompt("Enter reason for unlocking (optional):", "Profile update requested");
-    
+
     try {
       setLoading(true);
       await employeeAPI.unlock(userId, reason || "");
@@ -401,502 +401,423 @@ const HRDashboard = () => {
       pendingList={pendingVerifications}
     >
       <div className="dashboard-container hr-layout-mode">
-      {/* Glass Top Navigation - HIDDEN when using HRLayout */}
-      <nav className="glass-nav-top" style={{ display: 'none' }}>
-        <div className="nav-brand">
-          <img src="/logo.png" alt="GNI Logo" className="nav-logo" />
-          <div className="brand-text">
-            <h1>HR Portal</h1>
-            <p>Employee Management</p>
-          </div>
-        </div>
-
-        <div className="nav-links-pill-container">
-          <button
-            className={`nav-pill-item ${activeTab === "overview" ? "active" : ""}`}
-            onClick={() => setActiveTab("overview")}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>
-            Overview
-          </button>
-          <button
-            className={`nav-pill-item ${activeTab === "create" ? "active" : ""}`}
-            onClick={() => setActiveTab("create")}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>
-            Create
-          </button>
-          <button
-            className={`nav-pill-item ${activeTab === "list" ? "active" : ""}`}
-            onClick={() => setActiveTab("list")}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-            Employees
-          </button>
-          <button
-            className={`nav-pill-item ${activeTab === "pending" ? "active" : ""}`}
-            onClick={() => setActiveTab("pending")}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
-            Pending
-            {pendingVerifications.length > 0 && (
-              <span className="pill-badge">{pendingVerifications.length}</span>
-            )}
-          </button>
-        </div>
-
-        <div className="nav-user">
-          <button
-            onClick={() => navigate("/hr-profile")}
-            className="profile-pill-btn"
-          >
-            <div className="profile-avatar-ring">
-              {userProfile?.personalInfo?.profilePicture ? (
-                <img
-                  src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
-                  alt="Profile"
-                  className="profile-avatar-img"
-                  onError={(e) => {
-                    e.target.style.display = "none";
-                    e.target.nextSibling.style.display = "flex";
-                  }}
-                />
-              ) : null}
-              <div className="profile-avatar-fallback" style={{ display: userProfile?.personalInfo?.profilePicture ? 'none' : 'flex' }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-              </div>
+        {/* Glass Top Navigation - HIDDEN when using HRLayout */}
+        <nav className="glass-nav-top" style={{ display: 'none' }}>
+          <div className="nav-brand">
+            <img src="/logo.png" alt="GNI Logo" className="nav-logo" />
+            <div className="brand-text">
+              <h1>HR Portal</h1>
+              <p>Employee Management</p>
             </div>
-            <span className="profile-name">{user.username}</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div className="logout-container">
-            <button onClick={handleLogout} className="logout-pill-btn">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
+          </div>
+
+          <div className="nav-links-pill-container">
+            <button
+              className={`nav-pill-item ${activeTab === "overview" ? "active" : ""}`}
+              onClick={() => setActiveTab("overview")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /></svg>
+              Overview
             </button>
-            {showLogoutConfirm && (
-              <div className="logout-popover">
-                <div className="logout-popover-content">
-                  <p>Are you sure you want to logout?</p>
-                  <div className="logout-popover-actions">
-                    <button className="logout-cancel-btn" onClick={cancelLogout}>Cancel</button>
-                    <button className="logout-confirm-btn" onClick={confirmLogout}>Logout</button>
-                  </div>
-                </div>
-              </div>
-            )}
+            <button
+              className={`nav-pill-item ${activeTab === "create" ? "active" : ""}`}
+              onClick={() => setActiveTab("create")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>
+              Create
+            </button>
+            <button
+              className={`nav-pill-item ${activeTab === "list" ? "active" : ""}`}
+              onClick={() => setActiveTab("list")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+              Employees
+            </button>
+            <button
+              className={`nav-pill-item ${activeTab === "pending" ? "active" : ""}`}
+              onClick={() => setActiveTab("pending")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+              Pending
+              {pendingVerifications.length > 0 && (
+                <span className="pill-badge">{pendingVerifications.length}</span>
+              )}
+            </button>
           </div>
-        </div>
-      </nav>
 
-      {/* Messages */}
-      {error && (
-        <div
-          style={{
-            position: "fixed",
-            top: "90px",
-            right: "20px",
-            zIndex: 1100,
-          }}
-          className="message error"
-        >
-          ⚠️ {error}
-        </div>
-      )}
-      {success && (
-        <div
-          style={{
-            position: "fixed",
-            top: "90px",
-            right: "20px",
-            zIndex: 1100,
-          }}
-          className="message success"
-        >
-          ✅ {success}
-        </div>
-      )}
-
-      {/* Main Content */}
-      <main className="dashboard-main">
-        {/* Overview Tab */}
-        {activeTab === "overview" && (
-          <div className="overview-section fade-enter-active">
-            {/* Premium Hero Section */}
-            <div className="dashboard-hero">
-              <div className="hero-gradient-bg"></div>
-              <div className="hero-content-wrapper">
-                {/* Left: Profile & Greeting */}
-                <div className="hero-profile-section">
-                  <div className="hero-avatar">
-                    {userProfile?.personalInfo?.profilePicture ? (
-                      <img 
-                        src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
-                        alt="Profile"
-                        onError={(e) => { e.target.style.display = 'none'; }}
-                      />
-                    ) : (
-                      <div className="hero-avatar-fallback">
-                        {user?.username?.charAt(0)?.toUpperCase() || 'H'}
-                      </div>
-                    )}
-                  </div>
-                  <div className="hero-greeting">
-                    <span className="hero-date">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-                    <h1 className="hero-title">
-                      Welcome back, <span className="hero-highlight">{userProfile?.personalInfo?.fullName || user?.username || 'Admin'}</span>! 👋
-                    </h1>
-                    <p className="hero-subtitle">Here's what's happening with your team today.</p>
-                  </div>
-                </div>
-                
-                {/* Right: Quick Stats */}
-                <div className="hero-stats">
-                  <div className="hero-stat-item">
-                    <div className="hero-stat-value">{employees.length}</div>
-                    <div className="hero-stat-label">Total Employees</div>
-                  </div>
-                  <div className="hero-stat-divider"></div>
-                  <div className="hero-stat-item">
-                    <div className="hero-stat-value hero-stat-warning">{pendingVerifications.length}</div>
-                    <div className="hero-stat-label">Pending</div>
-                  </div>
-                  <div className="hero-stat-divider"></div>
-                  <div className="hero-stat-item">
-                    <div className="hero-stat-value hero-stat-success">{employees.filter(e => e.profile?.verificationStatus?.status === "verified").length}</div>
-                    <div className="hero-stat-label">Verified</div>
-                  </div>
+          <div className="nav-user">
+            <button
+              onClick={() => navigate("/hr-profile")}
+              className="profile-pill-btn"
+            >
+              <div className="profile-avatar-ring">
+                {userProfile?.personalInfo?.profilePicture ? (
+                  <img
+                    src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                    alt="Profile"
+                    className="profile-avatar-img"
+                    onError={(e) => {
+                      e.target.style.display = "none";
+                      e.target.nextSibling.style.display = "flex";
+                    }}
+                  />
+                ) : null}
+                <div className="profile-avatar-fallback" style={{ display: userProfile?.personalInfo?.profilePicture ? 'none' : 'flex' }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
                 </div>
               </div>
-            </div>
-
-            {/* Stats Grid */}
-            <div className="stats-grid-enhanced">
-              <div className="stat-card-enhanced stat-blue">
-                <div className="stat-icon-enhanced">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-                </div>
-                <div className="stat-details">
-                  <p className="stat-label">Total Employees</p>
-                  <h2 className="stat-value">{employees.length}</h2>
-                  <span className="stat-trend positive">+12% from last month</span>
-                </div>
-              </div>
-
-              <div className="stat-card-enhanced stat-red">
-                <div className="stat-icon-enhanced">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
-                </div>
-                <div className="stat-details">
-                  <p className="stat-label">Pending Verifications</p>
-                  <h2 className="stat-value">{pendingVerifications.length}</h2>
-                  <span className="stat-trend">Needs attention</span>
-                </div>
-              </div>
-
-              <div className="stat-card-enhanced stat-green">
-                <div className="stat-icon-enhanced">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                </div>
-                <div className="stat-details">
-                  <p className="stat-label">Verified Profiles</p>
-                  <h2 className="stat-value">{employees.filter(e => e.profile?.verificationStatus?.status === "verified").length}</h2>
-                  <span className="stat-trend positive">All good!</span>
-                </div>
-              </div>
-
-              <div className="stat-card-enhanced stat-amber">
-                <div className="stat-icon-enhanced">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
-                </div>
-                <div className="stat-details">
-                  <p className="stat-label">Pending Details</p>
-                  <h2 className="stat-value">{employees.filter(e => e.profile?.verificationStatus?.status === "pending_details").length}</h2>
-                  <span className="stat-trend">Awaiting input</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="quick-actions-section">
-              <h3 className="section-title">Quick Actions</h3>
-              <div className="quick-actions-grid">
-                <button className="quick-action-card" onClick={() => setActiveTab('create')}>
-                  <div className="qa-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg></div>
-                  <span>Add Employee</span>
-                </button>
-                <button className="quick-action-card" onClick={() => setActiveTab('pending')}>
-                  <div className="qa-icon orange"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg></div>
-                  <span>Review Pending</span>
-                </button>
-                <button className="quick-action-card" onClick={() => setActiveTab('list')}>
-                  <div className="qa-icon green"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></div>
-                  <span>View All</span>
-                </button>
-                <button className="quick-action-card" onClick={() => navigate('/hr-profile')}>
-                  <div className="qa-icon purple"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg></div>
-                  <span>Settings</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Analytics Charts Section */}
-            <div className="analytics-section" style={{ marginTop: '2rem' }}>
-              <h3 className="section-title">Analytics Overview</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
-                
-                {/* Pie Chart - Employee Status */}
-                <div className="hr-card card-hover" style={{ animation: 'fadeIn 0.5s ease 0.2s backwards' }}>
-                  <div className="hr-card-header">
-                    <h4 className="hr-card-title">Employee Status</h4>
-                  </div>
-                  <div className="hr-card-body" style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-                    {/* SVG Pie Chart */}
-                    <svg width="120" height="120" viewBox="0 0 42 42">
-                      <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" strokeWidth="4" />
-                      {/* Verified - Blue */}
-                      <circle 
-                        cx="21" cy="21" r="15.915" fill="transparent" 
-                        stroke="#3b82f6" strokeWidth="4"
-                        strokeDasharray={`${(employees.filter(e => e.profile?.verificationStatus?.status === "verified").length / Math.max(employees.length, 1)) * 100} 100`}
-                        strokeDashoffset="25"
-                        style={{ transition: 'stroke-dasharray 0.5s ease' }}
-                      />
-                      {/* Pending - Amber */}
-                      <circle 
-                        cx="21" cy="21" r="15.915" fill="transparent" 
-                        stroke="#f59e0b" strokeWidth="4"
-                        strokeDasharray={`${(pendingVerifications.length / Math.max(employees.length, 1)) * 100} 100`}
-                        strokeDashoffset={`${25 - (employees.filter(e => e.profile?.verificationStatus?.status === "verified").length / Math.max(employees.length, 1)) * 100}`}
-                        style={{ transition: 'stroke-dasharray 0.5s ease' }}
-                      />
-                    </svg>
-                    {/* Legend */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: 12, height: 12, borderRadius: 3, background: '#3b82f6' }}></div>
-                        <span style={{ fontSize: '0.875rem', color: 'var(--neutral-600)' }}>Verified ({employees.filter(e => e.profile?.verificationStatus?.status === "verified").length})</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: 12, height: 12, borderRadius: 3, background: '#f59e0b' }}></div>
-                        <span style={{ fontSize: '0.875rem', color: 'var(--neutral-600)' }}>Pending ({pendingVerifications.length})</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{ width: 12, height: 12, borderRadius: 3, background: '#e2e8f0' }}></div>
-                        <span style={{ fontSize: '0.875rem', color: 'var(--neutral-600)' }}>Other ({employees.length - employees.filter(e => e.profile?.verificationStatus?.status === "verified").length - pendingVerifications.length})</span>
-                      </div>
+              <span className="profile-name">{user.username}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9" /></svg>
+            </button>
+            <div className="logout-container">
+              <button onClick={handleLogout} className="logout-pill-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+              {showLogoutConfirm && (
+                <div className="logout-popover">
+                  <div className="logout-popover-content">
+                    <p>Are you sure you want to logout?</p>
+                    <div className="logout-popover-actions">
+                      <button className="logout-cancel-btn" onClick={cancelLogout}>Cancel</button>
+                      <button className="logout-confirm-btn" onClick={confirmLogout}>Logout</button>
                     </div>
                   </div>
                 </div>
-
-                {/* Bar Chart - Employees by Role */}
-                <div className="hr-card card-hover" style={{ animation: 'fadeIn 0.5s ease 0.3s backwards' }}>
-                  <div className="hr-card-header">
-                    <h4 className="hr-card-title">Employees by Role</h4>
-                  </div>
-                  <div className="hr-card-body">
-                    {(() => {
-                      const roleCounts = employees.reduce((acc, emp) => {
-                        const role = emp.role || 'Unknown';
-                        acc[role] = (acc[role] || 0) + 1;
-                        return acc;
-                      }, {});
-                      const maxCount = Math.max(...Object.values(roleCounts), 1);
-                      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
-                      
-                      return (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                          {Object.entries(roleCounts).slice(0, 5).map(([role, count], idx) => (
-                            <div key={role} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                              <span style={{ width: '80px', fontSize: '0.75rem', color: 'var(--neutral-500)', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{role}</span>
-                              <div style={{ flex: 1, height: '20px', background: 'var(--neutral-100)', borderRadius: '4px', overflow: 'hidden' }}>
-                                <div 
-                                  style={{ 
-                                    width: `${(count / maxCount) * 100}%`, 
-                                    height: '100%', 
-                                    background: colors[idx % colors.length],
-                                    borderRadius: '4px',
-                                    transition: 'width 0.5s ease',
-                                    animation: `fadeIn 0.5s ease ${0.1 * idx}s backwards`
-                                  }}
-                                ></div>
-                              </div>
-                              <span style={{ width: '30px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--neutral-700)' }}>{count}</span>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
-
-              </div>
+              )}
             </div>
+          </div>
+        </nav>
+
+        {/* Messages */}
+        {error && (
+          <div
+            style={{
+              position: "fixed",
+              top: "90px",
+              right: "20px",
+              zIndex: 1100,
+            }}
+            className="message error"
+          >
+            ⚠️ {error}
+          </div>
+        )}
+        {success && (
+          <div
+            style={{
+              position: "fixed",
+              top: "90px",
+              right: "20px",
+              zIndex: 1100,
+            }}
+            className="message success"
+          >
+            ✅ {success}
           </div>
         )}
 
-        {/* Create Employee Tab */}
-        {activeTab === "create" && (
-          <div className="create-section fade-enter-active">
-            <div className="glass-form-card">
-              <h2
-                style={{
-                  marginBottom: "2rem",
-                  fontSize: "1.5rem",
-                  borderBottom: "1px solid #eee",
-                  paddingBottom: "1rem",
-                }}
-              >
-                Create New Employee
-              </h2>
+        {/* Main Content */}
+        <main className="dashboard-main">
+          {/* Overview Tab */}
+          {activeTab === "overview" && (
+            <div className="overview-section fade-enter-active">
+              {/* Premium Hero Section */}
+              <div className="dashboard-hero">
+                <div className="hero-gradient-bg"></div>
+                <div className="hero-content-wrapper">
+                  {/* Left: Profile & Greeting */}
+                  <div className="hero-profile-section">
+                    <div className="hero-avatar">
+                      {userProfile?.personalInfo?.profilePicture ? (
+                        <img
+                          src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                          alt="Profile"
+                          onError={(e) => { e.target.style.display = 'none'; }}
+                        />
+                      ) : (
+                        <div className="hero-avatar-fallback">
+                          {user?.username?.charAt(0)?.toUpperCase() || 'H'}
+                        </div>
+                      )}
+                    </div>
+                    <div className="hero-greeting">
+                      <span className="hero-date">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                      <h1 className="hero-title">
+                        Welcome back, <span className="hero-highlight">{userProfile?.personalInfo?.fullName || user?.username || 'Admin'}</span>! 👋
+                      </h1>
+                      <p className="hero-subtitle">Here's what's happening with your team today.</p>
+                    </div>
+                  </div>
 
-              <form onSubmit={handleCreateEmployee}>
-                {/* Institute Toggle */}
-                <div
-                  style={{
-                    marginBottom: "2rem",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                  }}
-                >
-                  <label
-                    style={{
-                      marginBottom: "10px",
-                      fontSize: "0.9rem",
-                      color: "#6b7280",
-                    }}
-                  >
-                    Select Institute Type
-                  </label>
-                  <div className="institute-pills">
-                    <button
-                      type="button"
-                      className={`institute-pill gni-pill ${selectedInstitute === "GNI" ? "active" : ""
-                        }`}
-                      onClick={() => {
-                        if (!isTransitioning) {
-                          setIsTransitioning(true);
-                          setSelectedInstitute("GNI");
-                          setTimeout(() => setIsTransitioning(false), 500);
-                          setCreateForm({
-                            ...createForm,
-                            institute: "",
-                            branch: "",
-                          });
-                        }
-                      }}
-                    >
-                      🏛️ GNI
-                    </button>
-                    <button
-                      type="button"
-                      className={`institute-pill gnu-pill ${selectedInstitute === "GNU" ? "active" : ""
-                        }`}
-                      onClick={() => {
-                        if (!isTransitioning) {
-                          setIsTransitioning(true);
-                          setSelectedInstitute("GNU");
-                          setTimeout(() => setIsTransitioning(false), 500);
-                          setCreateForm({
-                            ...createForm,
-                            institute: "",
-                            branch: "",
-                          });
-                        }
-                      }}
-                    >
-                      🎓 GNU
-                    </button>
+                  {/* Right: Quick Stats */}
+                  <div className="hero-stats">
+                    <div className="hero-stat-item">
+                      <div className="hero-stat-value">{employees.length}</div>
+                      <div className="hero-stat-label">Total Employees</div>
+                    </div>
+                    <div className="hero-stat-divider"></div>
+                    <div className="hero-stat-item">
+                      <div className="hero-stat-value hero-stat-warning">{pendingVerifications.length}</div>
+                      <div className="hero-stat-label">Pending</div>
+                    </div>
+                    <div className="hero-stat-divider"></div>
+                    <div className="hero-stat-item">
+                      <div className="hero-stat-value hero-stat-success">{employees.filter(e => e.profile?.verificationStatus?.status === "verified").length}</div>
+                      <div className="hero-stat-label">Verified</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="stats-grid-enhanced">
+                <div className="stat-card-enhanced stat-blue">
+                  <div className="stat-icon-enhanced">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                  </div>
+                  <div className="stat-details">
+                    <p className="stat-label">Total Employees</p>
+                    <h2 className="stat-value">{employees.length}</h2>
+                    <span className="stat-trend positive">+12% from last month</span>
                   </div>
                 </div>
 
-                <div className="form-grid">
-                  <div className="form-group">
-                    <label
-                      style={{
-                        display: "block",
-                        marginBottom: "8px",
-                        fontSize: "0.9rem",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Employee ID *
-                    </label>
-                    <input
-                      className="glass-input"
-                      type="text"
-                      value={createForm.employeeId}
-                      onChange={(e) =>
-                        setCreateForm({
-                          ...createForm,
-                          employeeId: e.target.value,
-                        })
-                      }
-                      placeholder="e.g., EMP001"
-                    />
+                <div className="stat-card-enhanced stat-red">
+                  <div className="stat-icon-enhanced">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                  </div>
+                  <div className="stat-details">
+                    <p className="stat-label">Pending Verifications</p>
+                    <h2 className="stat-value">{pendingVerifications.length}</h2>
+                    <span className="stat-trend">Needs attention</span>
+                  </div>
+                </div>
+
+                <div className="stat-card-enhanced stat-green">
+                  <div className="stat-icon-enhanced">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                  </div>
+                  <div className="stat-details">
+                    <p className="stat-label">Verified Profiles</p>
+                    <h2 className="stat-value">{employees.filter(e => e.profile?.verificationStatus?.status === "verified").length}</h2>
+                    <span className="stat-trend positive">All good!</span>
+                  </div>
+                </div>
+
+                <div className="stat-card-enhanced stat-amber">
+                  <div className="stat-icon-enhanced">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
+                  </div>
+                  <div className="stat-details">
+                    <p className="stat-label">Pending Details</p>
+                    <h2 className="stat-value">{employees.filter(e => e.profile?.verificationStatus?.status === "pending_details").length}</h2>
+                    <span className="stat-trend">Awaiting input</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="quick-actions-section">
+                <h3 className="section-title">Quick Actions</h3>
+                <div className="quick-actions-grid">
+                  <button className="quick-action-card" onClick={() => setActiveTab('create')}>
+                    <div className="qa-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg></div>
+                    <span>Add Employee</span>
+                  </button>
+                  <button className="quick-action-card" onClick={() => setActiveTab('pending')}>
+                    <div className="qa-icon orange"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg></div>
+                    <span>Review Pending</span>
+                  </button>
+                  <button className="quick-action-card" onClick={() => setActiveTab('list')}>
+                    <div className="qa-icon green"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg></div>
+                    <span>View All</span>
+                  </button>
+                  <button className="quick-action-card" onClick={() => navigate('/hr-profile')}>
+                    <div className="qa-icon purple"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg></div>
+                    <span>Settings</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Analytics Charts Section */}
+              <div className="analytics-section" style={{ marginTop: '2rem' }}>
+                <h3 className="section-title">Analytics Overview</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+
+                  {/* Pie Chart - Employee Status */}
+                  <div className="hr-card card-hover" style={{ animation: 'fadeIn 0.5s ease 0.2s backwards' }}>
+                    <div className="hr-card-header">
+                      <h4 className="hr-card-title">Employee Status</h4>
+                    </div>
+                    <div className="hr-card-body" style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
+                      {/* SVG Pie Chart */}
+                      <svg width="120" height="120" viewBox="0 0 42 42">
+                        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" strokeWidth="4" />
+                        {/* Verified - Blue */}
+                        <circle
+                          cx="21" cy="21" r="15.915" fill="transparent"
+                          stroke="#3b82f6" strokeWidth="4"
+                          strokeDasharray={`${(employees.filter(e => e.profile?.verificationStatus?.status === "verified").length / Math.max(employees.length, 1)) * 100} 100`}
+                          strokeDashoffset="25"
+                          style={{ transition: 'stroke-dasharray 0.5s ease' }}
+                        />
+                        {/* Pending - Amber */}
+                        <circle
+                          cx="21" cy="21" r="15.915" fill="transparent"
+                          stroke="#f59e0b" strokeWidth="4"
+                          strokeDasharray={`${(pendingVerifications.length / Math.max(employees.length, 1)) * 100} 100`}
+                          strokeDashoffset={`${25 - (employees.filter(e => e.profile?.verificationStatus?.status === "verified").length / Math.max(employees.length, 1)) * 100}`}
+                          style={{ transition: 'stroke-dasharray 0.5s ease' }}
+                        />
+                      </svg>
+                      {/* Legend */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#3b82f6' }}></div>
+                          <span style={{ fontSize: '0.875rem', color: 'var(--neutral-600)' }}>Verified ({employees.filter(e => e.profile?.verificationStatus?.status === "verified").length})</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#f59e0b' }}></div>
+                          <span style={{ fontSize: '0.875rem', color: 'var(--neutral-600)' }}>Pending ({pendingVerifications.length})</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ width: 12, height: 12, borderRadius: 3, background: '#e2e8f0' }}></div>
+                          <span style={{ fontSize: '0.875rem', color: 'var(--neutral-600)' }}>Other ({employees.length - employees.filter(e => e.profile?.verificationStatus?.status === "verified").length - pendingVerifications.length})</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="form-group">
-                    <label
-                      style={{
-                        display: "block",
-                        marginBottom: "8px",
-                        fontSize: "0.9rem",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Username *
-                    </label>
-                    <input
-                      className="glass-input"
-                      type="text"
-                      value={createForm.username}
-                      onChange={(e) =>
-                        setCreateForm({
-                          ...createForm,
-                          username: e.target.value,
-                        })
-                      }
-                      placeholder="e.g., john_doe"
-                    />
+                  {/* Bar Chart - Employees by Role */}
+                  <div className="hr-card card-hover" style={{ animation: 'fadeIn 0.5s ease 0.3s backwards' }}>
+                    <div className="hr-card-header">
+                      <h4 className="hr-card-title">Employees by Role</h4>
+                    </div>
+                    <div className="hr-card-body">
+                      {(() => {
+                        const roleCounts = employees.reduce((acc, emp) => {
+                          const role = emp.role || 'Unknown';
+                          acc[role] = (acc[role] || 0) + 1;
+                          return acc;
+                        }, {});
+                        const maxCount = Math.max(...Object.values(roleCounts), 1);
+                        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            {Object.entries(roleCounts).slice(0, 5).map(([role, count], idx) => (
+                              <div key={role} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <span style={{ width: '80px', fontSize: '0.75rem', color: 'var(--neutral-500)', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{role}</span>
+                                <div style={{ flex: 1, height: '20px', background: 'var(--neutral-100)', borderRadius: '4px', overflow: 'hidden' }}>
+                                  <div
+                                    style={{
+                                      width: `${(count / maxCount) * 100}%`,
+                                      height: '100%',
+                                      background: colors[idx % colors.length],
+                                      borderRadius: '4px',
+                                      transition: 'width 0.5s ease',
+                                      animation: `fadeIn 0.5s ease ${0.1 * idx}s backwards`
+                                    }}
+                                  ></div>
+                                </div>
+                                <span style={{ width: '30px', fontSize: '0.875rem', fontWeight: 600, color: 'var(--neutral-700)' }}>{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                    </div>
                   </div>
 
-                  <div className="form-group">
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Create Employee Tab */}
+          {activeTab === "create" && (
+            <div className="create-section fade-enter-active">
+              <div className="glass-form-card">
+                <h2
+                  style={{
+                    marginBottom: "2rem",
+                    fontSize: "1.5rem",
+                    borderBottom: "1px solid #eee",
+                    paddingBottom: "1rem",
+                  }}
+                >
+                  Create New Employee
+                </h2>
+
+                <form onSubmit={handleCreateEmployee}>
+                  {/* Institute Toggle */}
+                  <div
+                    style={{
+                      marginBottom: "2rem",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                    }}
+                  >
                     <label
                       style={{
-                        display: "block",
-                        marginBottom: "8px",
+                        marginBottom: "10px",
                         fontSize: "0.9rem",
-                        fontWeight: 500,
+                        color: "#6b7280",
                       }}
                     >
-                      Role *
+                      Select Institute Type
                     </label>
-                    <select
-                      className="glass-input"
-                      value={createForm.role}
-                      onChange={(e) =>
-                        setCreateForm({ ...createForm, role: e.target.value, subRole: "" })
-                      }
-                    >
-                      <option value="">Select Role</option>
-                      {roles.map((role) => (
-                        <option key={role} value={role}>
-                          {role}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="institute-pills">
+                      <button
+                        type="button"
+                        className={`institute-pill gni-pill ${selectedInstitute === "GNI" ? "active" : ""
+                          }`}
+                        onClick={() => {
+                          if (!isTransitioning) {
+                            setIsTransitioning(true);
+                            setSelectedInstitute("GNI");
+                            setTimeout(() => setIsTransitioning(false), 500);
+                            setCreateForm({
+                              ...createForm,
+                              institute: "",
+                              branch: "",
+                            });
+                          }
+                        }}
+                      >
+                        🏛️ GNI
+                      </button>
+                      <button
+                        type="button"
+                        className={`institute-pill gnu-pill ${selectedInstitute === "GNU" ? "active" : ""
+                          }`}
+                        onClick={() => {
+                          if (!isTransitioning) {
+                            setIsTransitioning(true);
+                            setSelectedInstitute("GNU");
+                            setTimeout(() => setIsTransitioning(false), 500);
+                            setCreateForm({
+                              ...createForm,
+                              institute: "",
+                              branch: "",
+                            });
+                          }
+                        }}
+                      >
+                        🎓 GNU
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Sub-Role for Management */}
-                  {createForm.role === "Management" && (
+                  <div className="form-grid">
                     <div className="form-group">
                       <label
                         style={{
@@ -906,27 +827,22 @@ const HRDashboard = () => {
                           fontWeight: 500,
                         }}
                       >
-                        Position *
+                        Employee ID *
                       </label>
-                      <select
+                      <input
                         className="glass-input"
-                        value={createForm.subRole}
+                        type="text"
+                        value={createForm.employeeId}
                         onChange={(e) =>
-                          setCreateForm({ ...createForm, subRole: e.target.value })
+                          setCreateForm({
+                            ...createForm,
+                            employeeId: e.target.value,
+                          })
                         }
-                      >
-                        <option value="">Select Position</option>
-                        {managementSubRoles.map((subRole) => (
-                          <option key={subRole} value={subRole}>
-                            {subRole}
-                          </option>
-                        ))}
-                      </select>
+                        placeholder="e.g., EMP001"
+                      />
                     </div>
-                  )}
 
-                  {/* Sub-Role for General Administration */}
-                  {createForm.role === "General Administration" && (
                     <div className="form-group">
                       <label
                         style={{
@@ -936,61 +852,52 @@ const HRDashboard = () => {
                           fontWeight: 500,
                         }}
                       >
-                        Department *
+                        Username *
+                      </label>
+                      <input
+                        className="glass-input"
+                        type="text"
+                        value={createForm.username}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            username: e.target.value,
+                          })
+                        }
+                        placeholder="e.g., john_doe"
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Role *
                       </label>
                       <select
                         className="glass-input"
-                        value={createForm.subRole}
+                        value={createForm.role}
                         onChange={(e) =>
-                          setCreateForm({ ...createForm, subRole: e.target.value })
+                          setCreateForm({ ...createForm, role: e.target.value, subRole: "" })
                         }
                       >
-                        <option value="">Select Department</option>
-                        {generalAdminSubRoles.map((subRole) => (
-                          <option key={subRole} value={subRole}>
-                            {subRole}
+                        <option value="">Select Role</option>
+                        {roles.map((role) => (
+                          <option key={role} value={role}>
+                            {role}
                           </option>
                         ))}
                       </select>
                     </div>
-                  )}
 
-                  <div className="form-group">
-                    <label
-                      style={{
-                        display: "block",
-                        marginBottom: "8px",
-                        fontSize: "0.9rem",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Institute *
-                    </label>
-                    <select
-                      className="glass-input"
-                      value={createForm.institute}
-                      onChange={(e) =>
-                        setCreateForm({
-                          ...createForm,
-                          institute: e.target.value,
-                          branch: "",
-                        })
-                      }
-                    >
-                      <option value="">Select Institute</option>
-                      {institutes
-                        .filter((i) => i.type === selectedInstitute)
-                        .map((i) => (
-                          <option key={i._id} value={i._id}>
-                            {i.name}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-
-                  {(createForm.role === "Employee" ||
-                    createForm.role === "HOD") && (
-                      <div className="form-group full-width">
+                    {/* Sub-Role for Management */}
+                    {createForm.role === "Management" && (
+                      <div className="form-group">
                         <label
                           style={{
                             display: "block",
@@ -999,1185 +906,1124 @@ const HRDashboard = () => {
                             fontWeight: 500,
                           }}
                         >
-                          Branch *
+                          Position *
                         </label>
                         <select
                           className="glass-input"
-                          value={createForm.branch}
+                          value={createForm.subRole}
                           onChange={(e) =>
-                            setCreateForm({
-                              ...createForm,
-                              branch: e.target.value,
-                            })
+                            setCreateForm({ ...createForm, subRole: e.target.value })
                           }
-                          disabled={!createForm.institute}
                         >
-                          <option value="">Select Branch</option>
-                          {branches
-                            .filter(
-                              (b) =>
-                                b.institute === createForm.institute ||
-                                b.institute?._id === createForm.institute
-                            )
-                            .map((b) => (
-                              <option key={b._id} value={b._id}>
-                                {b.name}
-                              </option>
-                            ))}
+                          <option value="">Select Position</option>
+                          {managementSubRoles.map((subRole) => (
+                            <option key={subRole} value={subRole}>
+                              {subRole}
+                            </option>
+                          ))}
                         </select>
                       </div>
                     )}
 
-                  {/* Joining Date Field */}
-                  <div className="form-group full-width">
-                    <label
-                      style={{
-                        display: "block",
-                        marginBottom: "8px",
-                        fontSize: "0.9rem",
-                        fontWeight: 500,
-                      }}
-                    >
-                      Joining Date *
-                    </label>
-                    <input
-                      className="glass-input"
-                      type="date"
-                      value={createForm.joiningDate}
-                      onChange={(e) =>
-                        setCreateForm({
-                          ...createForm,
-                          joiningDate: e.target.value,
-                        })
-                      }
-                      max={new Date().toISOString().split('T')[0]}
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="submit-btn-glass"
-                  disabled={loading}
-                >
-                  {loading ? "Creating..." : "Create Employee Account"}
-                </button>
-
-                <p
-                  style={{
-                    marginTop: "1rem",
-                    fontSize: "0.85rem",
-                    color: "#6b7280",
-                    textAlign: "center",
-                  }}
-                >
-                  Default password for all new accounts is{" "}
-                  <strong>{DEFAULT_PASSWORD}</strong>
-                </p>
-              </form>
-            </div>
-
-            {/* Info Panel */}
-            <div className="info-panel-glass">
-              <h3>✨ Welcome to the Hub</h3>
-              <p
-                style={{
-                  lineHeight: "1.6",
-                  color: "#4b5563",
-                  marginBottom: "1.5rem",
-                }}
-              >
-                Create and manage your organization's talent pool with ease.
-                This simplified form allows you to quickly onboard new staff
-                members.
-              </p>
-
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.5)",
-                  padding: "1rem",
-                  borderRadius: "12px",
-                  marginBottom: "1.5rem",
-                }}
-              >
-                <h4 style={{ marginBottom: "0.5rem", color: "#4f46e5" }}>
-                  🚀 Quick Tips
-                </h4>
-                <ul
-                  style={{
-                    paddingLeft: "1.2rem",
-                    color: "#4b5563",
-                    fontSize: "0.9rem",
-                  }}
-                >
-                  <li>Select the correct Institute (GNI/GNU) first.</li>
-                  <li>Branch is mandatory for Employees and HODs.</li>
-                  <li>Directors and R&D roles bypass branch selection.</li>
-                </ul>
-              </div>
-
-              <div
-                className="mini-stats"
-                style={{ display: "flex", gap: "1rem" }}
-              >
-                <div
-                  style={{
-                    flex: 1,
-                    background: "white",
-                    padding: "1rem",
-                    borderRadius: "12px",
-                    textAlign: "center",
-                    boxShadow: "0 4px 6px rgba(0,0,0,0.05)",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "1.5rem",
-                      fontWeight: "bold",
-                      color: "#4f46e5",
-                    }}
-                  >
-                    {employees.length}
-                  </div>
-                  <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
-                    Total Staff
-                  </div>
-                </div>
-                <div
-                  style={{
-                    flex: 1,
-                    background: "white",
-                    padding: "1rem",
-                    borderRadius: "12px",
-                    textAlign: "center",
-                    boxShadow: "0 4px 6px rgba(0,0,0,0.05)",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "1.5rem",
-                      fontWeight: "bold",
-                      color: "#10b981",
-                    }}
-                  >
-                    {activeTab === "create" ? "Active" : ""}
-                  </div>
-                  <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
-                    System Status
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* List Tab */}
-        {activeTab === "list" && (
-          <div className="list-section fade-enter-active">
-            <div className="glass-table-container">
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "1.5rem",
-                  padding: "0 0.5rem",
-                }}
-              >
-                <h2>All Employees</h2>
-                <input
-                  type="text"
-                  placeholder="Search employees..."
-                  className="glass-input"
-                  style={{ width: "300px" }}
-                />
-              </div>
-              <table className="glass-table">
-                <thead>
-                  <tr>
-                    <th>Username</th>
-                    <th>Role</th>
-                    <th>Branch</th>
-                    <th>Institute</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees
-                    .filter((emp) => {
-                      if (!searchQuery) return true;
-                      const query = searchQuery.toLowerCase();
-                      return (
-                        emp.username?.toLowerCase().includes(query) ||
-                        emp.role?.toLowerCase().includes(query) ||
-                        emp.branch?.name?.toLowerCase().includes(query) ||
-                        emp.institute?.name?.toLowerCase().includes(query) ||
-                        emp.profile?.basicInfo?.empId?.toLowerCase().includes(query)
-                      );
-                    })
-                    .map((emp) => (
-                    <tr key={emp._id}>
-                      <td>
-                        <div
+                    {/* Sub-Role for General Administration */}
+                    {createForm.role === "General Administration" && (
+                      <div className="form-group">
+                        <label
                           style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "10px",
+                            display: "block",
+                            marginBottom: "8px",
+                            fontSize: "0.9rem",
+                            fontWeight: 500,
                           }}
                         >
-                          <div
-                            style={{
-                              width: "32px",
-                              height: "32px",
-                              borderRadius: "50%",
-                              background: "#e0e7ff",
-                              color: "#4f46e5",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: "0.8rem",
-                              fontWeight: "bold",
-                            }}
-                          >
-                            {emp.username.charAt(0).toUpperCase()}
-                          </div>
-                          {emp.username}
-                        </div>
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 500 }}>{emp.role}</span>
-                      </td>
-                      <td>{emp.branch?.name || "-"}</td>
-                      <td>{emp.institute?.name || "-"}</td>
-                      <td>
-                        {getStatusBadge(
-                          emp.profile?.verificationStatus?.status ||
-                          "pending_details"
-                        )}
-                      </td>
-                      <td>
-                        <div className="action-menu-container">
-                          <button
-                            className="action-menu-trigger"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenActionMenu(openActionMenu === emp._id ? null : emp._id);
-                            }}
-                          >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                              <circle cx="12" cy="5" r="2" />
-                              <circle cx="12" cy="12" r="2" />
-                              <circle cx="12" cy="19" r="2" />
-                            </svg>
-                          </button>
-                          {openActionMenu === emp._id && (
-                            <div className="action-menu-dropdown">
-                              <button
-                                className="action-menu-item"
-                                onClick={() => {
-                                  handleViewEmployee(emp._id);
-                                  setOpenActionMenu(null);
-                                }}
-                              >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
-                                View
-                              </button>
-                              <button
-                                className="action-menu-item"
-                                onClick={() => openCredentialsModal(emp)}
-                              >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
-                                Update Credentials
-                              </button>
-                              {/* Request Update button - Only for verified profiles */}
-                              {emp.profile?.verificationStatus?.status === 'verified' && (
-                                <button
-                                  className="action-menu-item action-menu-warning"
-                                  onClick={() => {
-                                    handleUnlockProfile(emp._id);
-                                    setOpenActionMenu(null);
-                                  }}
-                                >
-                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></svg>
-                                  Request Update
-                                </button>
-                              )}
-                              {emp.isActive ? (
-                                <button
-                                  className="action-menu-item action-menu-danger"
-                                  onClick={() => {
-                                    handleDeleteEmployee(emp._id);
-                                    setOpenActionMenu(null);
-                                  }}
-                                >
-                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
-                                  Deactivate
-                                </button>
-                              ) : (
-                                <button
-                                  className="action-menu-item action-menu-success"
-                                  onClick={() => {
-                                    handleReactivateEmployee(emp._id);
-                                    setOpenActionMenu(null);
-                                  }}
-                                >
-                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                                  Reactivate
-                                </button>
-                              )}
-                              <button
-                                className="action-menu-item"
-                                onClick={() => {
-                                  handleToggleAppraisal(emp._id);
-                                  setOpenActionMenu(null);
-                                }}
-                              >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
-                                {emp.profile?.appraisalStatus?.isActive ? 'Deactivate Appraisal' : 'Activate Appraisal'}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {employees.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan="6"
+                          Department *
+                        </label>
+                        <select
+                          className="glass-input"
+                          value={createForm.subRole}
+                          onChange={(e) =>
+                            setCreateForm({ ...createForm, subRole: e.target.value })
+                          }
+                        >
+                          <option value="">Select Department</option>
+                          {generalAdminSubRoles.map((subRole) => (
+                            <option key={subRole} value={subRole}>
+                              {subRole}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="form-group">
+                      <label
                         style={{
-                          textAlign: "center",
-                          padding: "2rem",
-                          color: "#6b7280",
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
                         }}
                       >
-                        No employees found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+                        Institute *
+                      </label>
+                      <select
+                        className="glass-input"
+                        value={createForm.institute}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            institute: e.target.value,
+                            branch: "",
+                          })
+                        }
+                      >
+                        <option value="">Select Institute</option>
+                        {institutes
+                          .filter((i) => i.type === selectedInstitute)
+                          .map((i) => (
+                            <option key={i._id} value={i._id}>
+                              {i.name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
 
-        {/* Employee Detail View - Bio-Data Format */}
-        {activeTab === "detail" && employeeDetail && (() => {
-          const p = employeeDetail.profile || {};
-          const basic = p.basicInfo || {};
-          const family = p.familyInfo || {};
-          const identity = p.identityInfo || {};
-          const contact = p.contactInfo || {};
-          const address = p.addressInfo || {};
-          const professional = p.professionalInfo || {};
-          const experience = p.professionalExperience || [];
-          const eduSSC = p.educationMatriculation || {};
-          const eduInter = p.educationIntermediate || {};
-          const eduUG = p.educationUG || [];
-          const eduPG = p.educationPG || [];
-          const eduPhD = p.educationPhD || [];
-          const journals = p.journalArticles || [];
-          const bank = p.bankInfo || {};
-          const statutory = p.statutoryInfo || {};
-          
-          // Additional sections for comprehensive Bio-Data
-          const certifications = p.certifications || {};
-          const patents = p.patents || [];
-          const books = p.books || [];
-          const grants = p.grants || [];
-          const consultancy = p.consultancy || [];
-          const moocs = p.moocs || [];
-          const participations = p.participations || [];
-          
-          // User data (branch, role) from User model - set by HR during creation
-          const userBranch = employeeDetail.branch?.name || '';
-          const userRole = employeeDetail.role || '';
-          const userInstitute = employeeDetail.institute?.name || '';
+                    {(createForm.role === "Employee" ||
+                      createForm.role === "HOD") && (
+                        <div className="form-group full-width">
+                          <label
+                            style={{
+                              display: "block",
+                              marginBottom: "8px",
+                              fontSize: "0.9rem",
+                              fontWeight: 500,
+                            }}
+                          >
+                            Branch *
+                          </label>
+                          <select
+                            className="glass-input"
+                            value={createForm.branch}
+                            onChange={(e) =>
+                              setCreateForm({
+                                ...createForm,
+                                branch: e.target.value,
+                              })
+                            }
+                            disabled={!createForm.institute}
+                          >
+                            <option value="">Select Branch</option>
+                            {branches
+                              .filter(
+                                (b) =>
+                                  b.institute === createForm.institute ||
+                                  b.institute?._id === createForm.institute
+                              )
+                              .map((b) => (
+                                <option key={b._id} value={b._id}>
+                                  {b.name}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      )}
 
-          const fullName = () => {
-            const n = `${basic.salutation || ''} ${basic.name || ''} ${basic.surname || ''}`.trim();
-            return n || p.personalInfo?.fullName || employeeDetail.username || '';
-          };
-          const photo = basic.profilePicture || p.personalInfo?.profilePicture;
+                    {/* Joining Date Field */}
+                    <div className="form-group full-width">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Joining Date *
+                      </label>
+                      <input
+                        className="glass-input"
+                        type="date"
+                        value={createForm.joiningDate}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            joiningDate: e.target.value,
+                          })
+                        }
+                        max={new Date().toISOString().split('T')[0]}
+                      />
+                    </div>
+                  </div>
 
-          return (
-            <div className="detail-section fade-enter-active">
-              <div className="resume-actions-bar">
-                <button className="resume-back-btn" onClick={() => { setActiveTab("list"); setSelectedEmployee(null); }}>← Back to Employee List</button>
-                {p.verificationStatus?.status === "verified" && (
-                  <button className="resume-print-btn" style={{ background: 'linear-gradient(135deg, #3498db, #2980b9)' }} onClick={() => {
-                    const element = document.getElementById('resume-printable');
-                    element.classList.add('generating-pdf');
-                    
-                    const options = {
-                      margin: [5, 5, 5, 5],
-                      image: { type: 'jpeg', quality: 0.98 },
-                      html2canvas: { scale: 2, useCORS: true, logging: false, letterRendering: true },
-                      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                      pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: '.biodata-card, .biodata-field, .biodata-section-header, .biodata-footer-block' }
-                    };
-                    
-                    html2pdf().set(options).from(element).toPdf().get('pdf').then((pdf) => {
-                      const totalPages = pdf.internal.getNumberOfPages();
-                      const pageWidth = pdf.internal.pageSize.getWidth();
-                      const pageHeight = pdf.internal.pageSize.getHeight();
-                      for (let i = 1; i <= totalPages; i++) {
-                        pdf.setPage(i);
-                        pdf.setDrawColor(0, 0, 0);
-                        pdf.setLineWidth(0.5);
-                        pdf.rect(3, 3, pageWidth - 6, pageHeight - 6);
-                      }
-                      // Show PDF in same window modal
-                      const pdfBlob = pdf.output('blob');
-                      const blobUrl = URL.createObjectURL(pdfBlob);
-                      setPdfPreviewUrl(blobUrl);
-                      element.classList.remove('generating-pdf');
-                    }).catch(() => {
-                      element.classList.remove('generating-pdf');
-                    });
-                  }}>👁️ Preview PDF</button>
-                )}
+                  <button
+                    type="submit"
+                    className="submit-btn-glass"
+                    disabled={loading}
+                  >
+                    {loading ? "Creating..." : "Create Employee Account"}
+                  </button>
+
+                  <p
+                    style={{
+                      marginTop: "1rem",
+                      fontSize: "0.85rem",
+                      color: "#6b7280",
+                      textAlign: "center",
+                    }}
+                  >
+                    Default password for all new accounts is{" "}
+                    <strong>{DEFAULT_PASSWORD}</strong>
+                  </p>
+                </form>
               </div>
-              
-              <div className="biodata-document" id="resume-printable">
-                {/* Header with Logo and Institution */}
-                <div className="biodata-header">
-                  <img src="/gni-logo.png" alt="GNI Logo" className="biodata-logo" />
-                  <div className="biodata-inst-box">
-                    <div className="biodata-inst-name">GURU NANAK INSTITUTIONS</div>
-                    <div className="biodata-inst-affiliation">(Approved by AICTE & Affiliated to JNTUH)</div>
+
+              {/* Info Panel */}
+              <div className="info-panel-glass">
+                <h3>✨ Welcome to the Hub</h3>
+                <p
+                  style={{
+                    lineHeight: "1.6",
+                    color: "#4b5563",
+                    marginBottom: "1.5rem",
+                  }}
+                >
+                  Create and manage your organization's talent pool with ease.
+                  This simplified form allows you to quickly onboard new staff
+                  members.
+                </p>
+
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.5)",
+                    padding: "1rem",
+                    borderRadius: "12px",
+                    marginBottom: "1.5rem",
+                  }}
+                >
+                  <h4 style={{ marginBottom: "0.5rem", color: "#4f46e5" }}>
+                    🚀 Quick Tips
+                  </h4>
+                  <ul
+                    style={{
+                      paddingLeft: "1.2rem",
+                      color: "#4b5563",
+                      fontSize: "0.9rem",
+                    }}
+                  >
+                    <li>Select the correct Institute (GNI/GNU) first.</li>
+                    <li>Branch is mandatory for Employees and HODs.</li>
+                    <li>Directors and R&D roles bypass branch selection.</li>
+                  </ul>
+                </div>
+
+                <div
+                  className="mini-stats"
+                  style={{ display: "flex", gap: "1rem" }}
+                >
+                  <div
+                    style={{
+                      flex: 1,
+                      background: "white",
+                      padding: "1rem",
+                      borderRadius: "12px",
+                      textAlign: "center",
+                      boxShadow: "0 4px 6px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "1.5rem",
+                        fontWeight: "bold",
+                        color: "#4f46e5",
+                      }}
+                    >
+                      {employees.length}
+                    </div>
+                    <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+                      Total Staff
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      flex: 1,
+                      background: "white",
+                      padding: "1rem",
+                      borderRadius: "12px",
+                      textAlign: "center",
+                      boxShadow: "0 4px 6px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "1.5rem",
+                        fontWeight: "bold",
+                        color: "#10b981",
+                      }}
+                    >
+                      {activeTab === "create" ? "Active" : ""}
+                    </div>
+                    <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+                      System Status
+                    </div>
                   </div>
                 </div>
-                
-                {/* Title and Photo Row */}
-                <div className="biodata-title-row">
-                  <div className="biodata-title-center">
-                    <h2 className="biodata-title">BIO-DATA</h2>
-                    <div className="biodata-dept">Department: {professional.departmentName || '_______________'}</div>
-                  </div>
-                  <div className="biodata-photo-box">{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br/>Photo</span>}</div>
+              </div>
+            </div>
+          )}
+
+          {/* List Tab */}
+          {activeTab === "list" && (
+            <div className="list-section fade-enter-active">
+              <div className="glass-table-container">
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "1.5rem",
+                    padding: "0 0.5rem",
+                  }}
+                >
+                  <h2>All Employees</h2>
+                  <input
+                    type="text"
+                    placeholder="Search employees..."
+                    className="glass-input"
+                    style={{ width: "300px" }}
+                  />
                 </div>
-                
-                {/* Personal Details */}
-                <div className="biodata-section">
-                  <div className="biodata-section-header">PERSONAL DETAILS</div>
-                  <div className="biodata-fields">
-                    <div className="biodata-field"><span className="biodata-label">1. Name (in Full)</span><span className="biodata-value">{fullName()}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">2. Father's / Husband's Name</span><span className="biodata-value">{family.fatherName || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">3. Date of Birth</span><span className="biodata-value">{formatDateOnly(basic.dateOfBirth)}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">4. Nationality</span><span className="biodata-value">{basic.nationality || 'Indian'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">5. Religion</span><span className="biodata-value">{basic.religion || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">6. Caste</span><span className="biodata-value">{basic.caste || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">7. Gender</span><span className="biodata-value">{basic.gender || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">8. Marital Status</span><span className="biodata-value">{family.maritalStatus || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">9. Blood Group</span><span className="biodata-value">{identity.bloodGroup || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">10. Aadhar Number</span><span className="biodata-value">{identity.aadharNo || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">11. PAN Number</span><span className="biodata-value">{identity.panNo || '—'}</span></div>
-                  </div>
-                </div>
-                
-                {/* Contact Details */}
-                <div className="biodata-section">
-                  <div className="biodata-section-header">CONTACT DETAILS</div>
-                  <div className="biodata-fields">
-                    <div className="biodata-field"><span className="biodata-label">12. Permanent Address</span><span className="biodata-value">{address.permanentAddress || '—'}, {address.permanentCity || ''} - {address.permanentPincode || ''}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">13. Present Address</span><span className="biodata-value">{address.presentAddress || '—'}, {address.presentCity || ''} - {address.presentPincode || ''}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">14. Mobile Number</span><span className="biodata-value">{contact.mobile || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">15. Email ID</span><span className="biodata-value">{contact.personalEmail || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">16. Emergency Contact</span><span className="biodata-value">{contact.emergencyContact || '—'}</span></div>
-                  </div>
-                </div>
-                
-                {/* Educational Qualifications - Card Layout */}
-                <div className="biodata-section">
-                  <div className="biodata-section-header">EDUCATIONAL QUALIFICATIONS</div>
-                  <div className="biodata-cards">
-                    {eduSSC.schoolName && <div className="biodata-card">
-                      <div className="biodata-card-num">1</div>
-                      <div className="biodata-card-content">
-                        <div className="biodata-card-title">SSC / 10th</div>
-                        <div className="biodata-card-detail">{eduSSC.schoolName}</div>
-                        <div className="biodata-card-meta"><span>{eduSSC.yearOfPassing}</span><span>{eduSSC.percentage || eduSSC.cgpa || '—'}%</span></div>
-                      </div>
-                    </div>}
-                    {eduInter.collegeName && <div className="biodata-card">
-                      <div className="biodata-card-num">2</div>
-                      <div className="biodata-card-content">
-                        <div className="biodata-card-title">Intermediate / 12th</div>
-                        <div className="biodata-card-detail">{eduInter.collegeName}</div>
-                        <div className="biodata-card-meta"><span>{eduInter.yearOfPassing}</span><span>{eduInter.percentage || eduInter.cgpa || '—'}%</span></div>
-                      </div>
-                    </div>}
-                    {eduUG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`ug-${i}`}>
-                      <div className="biodata-card-num">{3+i}</div>
-                      <div className="biodata-card-content">
-                        <div className="biodata-card-title">{edu.degree || 'UG Degree'}</div>
-                        <div className="biodata-card-detail">{edu.collegeName}</div>
-                        <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
-                      </div>
-                    </div>)}
-                    {eduPG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`pg-${i}`}>
-                      <div className="biodata-card-num">{3+eduUG.length+i}</div>
-                      <div className="biodata-card-content">
-                        <div className="biodata-card-title">{edu.degree || 'PG Degree'}</div>
-                        <div className="biodata-card-detail">{edu.collegeName}</div>
-                        <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
-                      </div>
-                    </div>)}
-                    {eduPhD.map((edu, i) => edu.university && <div className="biodata-card" key={`phd-${i}`}>
-                      <div className="biodata-card-num">{3+eduUG.length+eduPG.length+i}</div>
-                      <div className="biodata-card-content">
-                        <div className="biodata-card-title">Ph.D</div>
-                        <div className="biodata-card-detail">{edu.university}</div>
-                        <div className="biodata-card-meta"><span>{edu.yearOfCompletion}</span><span>{edu.specialization || '—'}</span></div>
-                      </div>
-                    </div>)}
-                  </div>
-                </div>
-                
-                {/* Professional Experience - Card Layout */}
-                {experience.filter(e => e.organizationName).length > 0 && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">PROFESSIONAL EXPERIENCE</div>
-                    <div className="biodata-cards">
-                      {experience.filter(e => e.organizationName).map((exp, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{exp.designation}</div>
-                            <div className="biodata-card-detail">{exp.organizationName}</div>
-                            <div className="biodata-card-meta"><span>{formatDateOnly(exp.fromDate)} - {formatDateOnly(exp.toDate)}</span><span>{exp.experienceType || '—'}</span></div>
-                          </div>
-                        </div>
+                <table className="glass-table">
+                  <thead>
+                    <tr>
+                      <th>Username</th>
+                      <th>Role</th>
+                      <th>Branch</th>
+                      <th>Institute</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {employees
+                      .filter((emp) => {
+                        if (!searchQuery) return true;
+                        const query = searchQuery.toLowerCase();
+                        return (
+                          emp.username?.toLowerCase().includes(query) ||
+                          emp.role?.toLowerCase().includes(query) ||
+                          emp.branch?.name?.toLowerCase().includes(query) ||
+                          emp.institute?.name?.toLowerCase().includes(query) ||
+                          emp.profile?.basicInfo?.empId?.toLowerCase().includes(query)
+                        );
+                      })
+                      .map((emp) => (
+                        <tr key={emp._id}>
+                          <td>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "10px",
+                              }}
+                            >
+                              <div
+                                style={{
+                                  width: "32px",
+                                  height: "32px",
+                                  borderRadius: "50%",
+                                  background: "#e0e7ff",
+                                  color: "#4f46e5",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  fontSize: "0.8rem",
+                                  fontWeight: "bold",
+                                }}
+                              >
+                                {emp.username.charAt(0).toUpperCase()}
+                              </div>
+                              {emp.username}
+                            </div>
+                          </td>
+                          <td>
+                            <span style={{ fontWeight: 500 }}>{emp.role}</span>
+                          </td>
+                          <td>{emp.branch?.name || "-"}</td>
+                          <td>{emp.institute?.name || "-"}</td>
+                          <td>
+                            {getStatusBadge(
+                              emp.profile?.verificationStatus?.status ||
+                              "pending_details"
+                            )}
+                          </td>
+                          <td>
+                            <div className="action-menu-container">
+                              <button
+                                className="action-menu-trigger"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenActionMenu(openActionMenu === emp._id ? null : emp._id);
+                                }}
+                              >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                  <circle cx="12" cy="5" r="2" />
+                                  <circle cx="12" cy="12" r="2" />
+                                  <circle cx="12" cy="19" r="2" />
+                                </svg>
+                              </button>
+                              {openActionMenu === emp._id && (
+                                <div className="action-menu-dropdown">
+                                  <button
+                                    className="action-menu-item"
+                                    onClick={() => {
+                                      handleViewEmployee(emp._id);
+                                      setOpenActionMenu(null);
+                                    }}
+                                  >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    View
+                                  </button>
+                                  <button
+                                    className="action-menu-item"
+                                    onClick={() => openCredentialsModal(emp)}
+                                  >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+                                    Update Credentials
+                                  </button>
+                                  {/* Request Update button - Only for verified profiles */}
+                                  {emp.profile?.verificationStatus?.status === 'verified' && (
+                                    <button
+                                      className="action-menu-item action-menu-warning"
+                                      onClick={() => {
+                                        handleUnlockProfile(emp._id);
+                                        setOpenActionMenu(null);
+                                      }}
+                                    >
+                                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></svg>
+                                      Request Update
+                                    </button>
+                                  )}
+                                  {emp.isActive ? (
+                                    <button
+                                      className="action-menu-item action-menu-danger"
+                                      onClick={() => {
+                                        handleDeleteEmployee(emp._id);
+                                        setOpenActionMenu(null);
+                                      }}
+                                    >
+                                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
+                                      Deactivate
+                                    </button>
+                                  ) : (
+                                    <button
+                                      className="action-menu-item action-menu-success"
+                                      onClick={() => {
+                                        handleReactivateEmployee(emp._id);
+                                        setOpenActionMenu(null);
+                                      }}
+                                    >
+                                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                                      Reactivate
+                                    </button>
+                                  )}
+                                  <button
+                                    className="action-menu-item"
+                                    onClick={() => {
+                                      handleToggleAppraisal(emp._id);
+                                      setOpenActionMenu(null);
+                                    }}
+                                  >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
+                                    {emp.profile?.appraisalStatus?.isActive ? 'Deactivate Appraisal' : 'Activate Appraisal'}
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
                       ))}
+                    {employees.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan="6"
+                          style={{
+                            textAlign: "center",
+                            padding: "2rem",
+                            color: "#6b7280",
+                          }}
+                        >
+                          No employees found
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Employee Detail View - Bio-Data Format */}
+          {activeTab === "detail" && employeeDetail && (() => {
+            const p = employeeDetail.profile || {};
+            const basic = p.basicInfo || {};
+            const family = p.familyInfo || {};
+            const identity = p.identityInfo || {};
+            const contact = p.contactInfo || {};
+            const address = p.addressInfo || {};
+            const professional = p.professionalInfo || {};
+            const experience = p.professionalExperience || [];
+            const eduSSC = p.educationMatriculation || {};
+            const eduInter = p.educationIntermediate || {};
+            const eduUG = p.educationUG || [];
+            const eduPG = p.educationPG || [];
+            const eduPhD = p.educationPhD || [];
+            const journals = p.journalArticles || [];
+            const bank = p.bankInfo || {};
+            const statutory = p.statutoryInfo || {};
+
+            // Additional sections for comprehensive Bio-Data
+            const certifications = p.certifications || {};
+            const patents = p.patents || [];
+            const books = p.books || [];
+            const grants = p.grants || [];
+            const consultancy = p.consultancy || [];
+            const moocs = p.moocs || [];
+            const participations = p.participations || [];
+
+            // User data (branch, role) from User model - set by HR during creation
+            const userBranch = employeeDetail.branch?.name || '';
+            const userRole = employeeDetail.role || '';
+            const userInstitute = employeeDetail.institute?.name || '';
+
+            const fullName = () => {
+              const n = `${basic.salutation || ''} ${basic.name || ''} ${basic.surname || ''}`.trim();
+              return n || p.personalInfo?.fullName || employeeDetail.username || '';
+            };
+            const photo = basic.profilePicture || p.personalInfo?.profilePicture;
+
+            return (
+              <div className="detail-section fade-enter-active">
+                <div className="resume-actions-bar">
+                  <button className="resume-back-btn" onClick={() => { setActiveTab("list"); setSelectedEmployee(null); }}>← Back to Employee List</button>
+                  {p.verificationStatus?.status === "verified" && (
+                    <button className="resume-print-btn" style={{ background: 'linear-gradient(135deg, #3498db, #2980b9)' }} onClick={() => {
+                      const element = document.getElementById('resume-printable');
+                      element.classList.add('generating-pdf');
+
+                      const options = {
+                        margin: [5, 5, 5, 5],
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: { scale: 2, useCORS: true, logging: false, letterRendering: true },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                        pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: '.biodata-card, .biodata-field, .biodata-section-header, .biodata-footer-block' }
+                      };
+
+                      html2pdf().set(options).from(element).toPdf().get('pdf').then((pdf) => {
+                        const totalPages = pdf.internal.getNumberOfPages();
+                        const pageWidth = pdf.internal.pageSize.getWidth();
+                        const pageHeight = pdf.internal.pageSize.getHeight();
+                        for (let i = 1; i <= totalPages; i++) {
+                          pdf.setPage(i);
+                          pdf.setDrawColor(0, 0, 0);
+                          pdf.setLineWidth(0.5);
+                          pdf.rect(3, 3, pageWidth - 6, pageHeight - 6);
+                        }
+                        // Show PDF in same window modal
+                        const pdfBlob = pdf.output('blob');
+                        const blobUrl = URL.createObjectURL(pdfBlob);
+                        setPdfPreviewUrl(blobUrl);
+                        element.classList.remove('generating-pdf');
+                      }).catch(() => {
+                        element.classList.remove('generating-pdf');
+                      });
+                    }}>👁️ Preview PDF</button>
+                  )}
+                </div>
+
+                <div className="biodata-document" id="resume-printable">
+                  {/* Header with Logo and Institution */}
+                  <div className="biodata-header">
+                    <img src="/gni-logo.png" alt="GNI Logo" className="biodata-logo" />
+                    <div className="biodata-inst-box">
+                      <div className="biodata-inst-name">GURU NANAK INSTITUTIONS</div>
+                      <div className="biodata-inst-affiliation">(Approved by AICTE & Affiliated to JNTUH)</div>
                     </div>
                   </div>
-                )}
-                
-                {/* Publications - Card Layout */}
-                {journals.filter(j => j.journalName).length > 0 && (
+
+                  {/* Title and Photo Row */}
+                  <div className="biodata-title-row">
+                    <div className="biodata-title-center">
+                      <h2 className="biodata-title">BIO-DATA</h2>
+                      <div className="biodata-dept">Department: {professional.departmentName || '_______________'}</div>
+                    </div>
+                    <div className="biodata-photo-box">{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br />Photo</span>}</div>
+                  </div>
+
+                  {/* Personal Details */}
                   <div className="biodata-section">
-                    <div className="biodata-section-header">RESEARCH PUBLICATIONS</div>
+                    <div className="biodata-section-header">PERSONAL DETAILS</div>
+                    <div className="biodata-fields">
+                      <div className="biodata-field"><span className="biodata-label">1. Name (in Full)</span><span className="biodata-value">{fullName()}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">2. Father's / Husband's Name</span><span className="biodata-value">{family.fatherName || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">3. Date of Birth</span><span className="biodata-value">{formatDateOnly(basic.dateOfBirth)}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">4. Nationality</span><span className="biodata-value">{basic.nationality || 'Indian'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">5. Religion</span><span className="biodata-value">{basic.religion || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">6. Caste</span><span className="biodata-value">{basic.caste || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">7. Gender</span><span className="biodata-value">{basic.gender || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">8. Marital Status</span><span className="biodata-value">{family.maritalStatus || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">9. Blood Group</span><span className="biodata-value">{identity.bloodGroup || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">10. Aadhar Number</span><span className="biodata-value">{identity.aadharNo || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">11. PAN Number</span><span className="biodata-value">{identity.panNo || '—'}</span></div>
+                    </div>
+                  </div>
+
+                  {/* Contact Details */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">CONTACT DETAILS</div>
+                    <div className="biodata-fields">
+                      <div className="biodata-field"><span className="biodata-label">12. Permanent Address</span><span className="biodata-value">{address.permanentAddress || '—'}, {address.permanentCity || ''} - {address.permanentPincode || ''}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">13. Present Address</span><span className="biodata-value">{address.presentAddress || '—'}, {address.presentCity || ''} - {address.presentPincode || ''}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">14. Mobile Number</span><span className="biodata-value">{contact.mobile || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">15. Email ID</span><span className="biodata-value">{contact.personalEmail || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">16. Emergency Contact</span><span className="biodata-value">{contact.emergencyContact || '—'}</span></div>
+                    </div>
+                  </div>
+
+                  {/* Educational Qualifications - Card Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">EDUCATIONAL QUALIFICATIONS</div>
                     <div className="biodata-cards">
-                      {journals.filter(j => j.journalName).map((pub, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{pub.journalName}</div>
-                            <div className="biodata-card-meta"><span>{pub.publicationYear}</span><span>{pub.indexing || '—'}</span><span>{pub.authorPosition || '—'}</span></div>
-                          </div>
+                      {eduSSC.schoolName && <div className="biodata-card">
+                        <div className="biodata-card-num">1</div>
+                        <div className="biodata-card-content">
+                          <div className="biodata-card-title">SSC / 10th</div>
+                          <div className="biodata-card-detail">{eduSSC.schoolName}</div>
+                          <div className="biodata-card-meta"><span>{eduSSC.yearOfPassing}</span><span>{eduSSC.percentage || eduSSC.cgpa || '—'}%</span></div>
                         </div>
-                      ))}
+                      </div>}
+                      {eduInter.collegeName && <div className="biodata-card">
+                        <div className="biodata-card-num">2</div>
+                        <div className="biodata-card-content">
+                          <div className="biodata-card-title">Intermediate / 12th</div>
+                          <div className="biodata-card-detail">{eduInter.collegeName}</div>
+                          <div className="biodata-card-meta"><span>{eduInter.yearOfPassing}</span><span>{eduInter.percentage || eduInter.cgpa || '—'}%</span></div>
+                        </div>
+                      </div>}
+                      {eduUG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`ug-${i}`}>
+                        <div className="biodata-card-num">{3 + i}</div>
+                        <div className="biodata-card-content">
+                          <div className="biodata-card-title">{edu.degree || 'UG Degree'}</div>
+                          <div className="biodata-card-detail">{edu.collegeName}</div>
+                          <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
+                        </div>
+                      </div>)}
+                      {eduPG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`pg-${i}`}>
+                        <div className="biodata-card-num">{3 + eduUG.length + i}</div>
+                        <div className="biodata-card-content">
+                          <div className="biodata-card-title">{edu.degree || 'PG Degree'}</div>
+                          <div className="biodata-card-detail">{edu.collegeName}</div>
+                          <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
+                        </div>
+                      </div>)}
+                      {eduPhD.map((edu, i) => edu.university && <div className="biodata-card" key={`phd-${i}`}>
+                        <div className="biodata-card-num">{3 + eduUG.length + eduPG.length + i}</div>
+                        <div className="biodata-card-content">
+                          <div className="biodata-card-title">Ph.D</div>
+                          <div className="biodata-card-detail">{edu.university}</div>
+                          <div className="biodata-card-meta"><span>{edu.yearOfCompletion}</span><span>{edu.specialization || '—'}</span></div>
+                        </div>
+                      </div>)}
                     </div>
                   </div>
-                )}
-                
-                {/* Professional Info - Show if any professional data exists */}
-                {(professional.doj || professional.designation || userBranch || userRole) && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">PROFESSIONAL INFORMATION</div>
-                    <div className="biodata-fields">
-                      {professional.designation && <div className="biodata-field"><span className="biodata-label">Designation</span><span className="biodata-value">{professional.designation}</span></div>}
-                      {professional.workingDesignation && <div className="biodata-field"><span className="biodata-label">Working Designation</span><span className="biodata-value">{professional.workingDesignation}</span></div>}
-                      {userRole && <div className="biodata-field"><span className="biodata-label">Role</span><span className="biodata-value">{userRole}</span></div>}
-                      {professional.doj && <div className="biodata-field"><span className="biodata-label">Date of Joining</span><span className="biodata-value">{formatDateOnly(professional.doj)}</span></div>}
-                      {professional.physicalDoj && <div className="biodata-field"><span className="biodata-label">Physical DOJ</span><span className="biodata-value">{formatDateOnly(professional.physicalDoj)}</span></div>}
-                      {userBranch && <div className="biodata-field"><span className="biodata-label">Branch / Department</span><span className="biodata-value">{userBranch}</span></div>}
-                      {professional.workingDepartment && <div className="biodata-field"><span className="biodata-label">Working Department</span><span className="biodata-value">{professional.workingDepartment}</span></div>}
-                      {professional.reportingToName && <div className="biodata-field"><span className="biodata-label">Reporting To</span><span className="biodata-value">{professional.reportingToName} ({professional.reportingToPosition || ''})</span></div>}
-                      {professional.employeeCategory && <div className="biodata-field"><span className="biodata-label">Employee Category</span><span className="biodata-value">{professional.employeeCategory}</span></div>}
-                      {professional.yearsOfExperience > 0 && <div className="biodata-field"><span className="biodata-label">Years of Experience</span><span className="biodata-value">{professional.yearsOfExperience} years</span></div>}
-                      {userInstitute && <div className="biodata-field"><span className="biodata-label">Institute</span><span className="biodata-value">{userInstitute}</span></div>}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Certifications - Only if any certification exists */}
-                {(certifications.netSetSlet || certifications.gate || (certifications.otherCertifications && certifications.otherCertifications.length > 0)) && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">CERTIFICATIONS</div>
-                    <div className="biodata-fields">
-                      {certifications.netSetSlet && <div className="biodata-field"><span className="biodata-label">NET/SET/SLET</span><span className="biodata-value">{certifications.netSetSlet} ({certifications.netSetSletYear || '—'})</span></div>}
-                      {certifications.gate && <div className="biodata-field"><span className="biodata-label">GATE</span><span className="biodata-value">{certifications.gate} ({certifications.gateYear || '—'})</span></div>}
-                      {certifications.highestQualification && <div className="biodata-field"><span className="biodata-label">Highest Qualification</span><span className="biodata-value">{certifications.highestQualification}</span></div>}
-                    </div>
-                    {certifications.otherCertifications && certifications.otherCertifications.filter(c => c.certificationName).length > 0 && (
+
+                  {/* Professional Experience - Card Layout */}
+                  {experience.filter(e => e.organizationName).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">PROFESSIONAL EXPERIENCE</div>
                       <div className="biodata-cards">
-                        {certifications.otherCertifications.filter(c => c.certificationName).map((cert, i) => (
+                        {experience.filter(e => e.organizationName).map((exp, i) => (
                           <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i+1}</div>
+                            <div className="biodata-card-num">{i + 1}</div>
                             <div className="biodata-card-content">
-                              <div className="biodata-card-title">{cert.certificationName}</div>
-                              <div className="biodata-card-detail">{cert.issuingOrganization || '—'}</div>
-                              <div className="biodata-card-meta"><span>{cert.year || '—'}</span></div>
+                              <div className="biodata-card-title">{exp.designation}</div>
+                              <div className="biodata-card-detail">{exp.organizationName}</div>
+                              <div className="biodata-card-meta"><span>{formatDateOnly(exp.fromDate)} - {formatDateOnly(exp.toDate)}</span><span>{exp.experienceType || '—'}</span></div>
                             </div>
                           </div>
                         ))}
                       </div>
-                    )}
-                  </div>
-                )}
-                
-                {/* Patents - Only if data exists */}
-                {patents.filter(p => p.patentTitle).length > 0 && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">PATENTS</div>
-                    <div className="biodata-cards">
-                      {patents.filter(p => p.patentTitle).map((patent, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{patent.patentTitle}</div>
-                            <div className="biodata-card-detail">{patent.patentType || ''} - {patent.patentStatus || '—'}</div>
-                            <div className="biodata-card-meta"><span>{patent.filingDate ? formatDateOnly(patent.filingDate) : '—'}</span><span>{patent.applicationNo || '—'}</span></div>
-                          </div>
-                        </div>
-                      ))}
                     </div>
-                  </div>
-                )}
-                
-                {/* Books - Only if data exists */}
-                {books.filter(b => b.bookTitle).length > 0 && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">BOOKS PUBLISHED</div>
-                    <div className="biodata-cards">
-                      {books.filter(b => b.bookTitle).map((book, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{book.bookTitle}</div>
-                            <div className="biodata-card-detail">{book.publisher || '—'} | ISBN: {book.isbn || '—'}</div>
-                            <div className="biodata-card-meta"><span>{book.publicationYear || '—'}</span><span>{book.authorRole || '—'}</span></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Grants - Only if data exists */}
-                {grants.filter(g => g.projectTitle).length > 0 && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">GRANTS & FUNDED PROJECTS</div>
-                    <div className="biodata-cards">
-                      {grants.filter(g => g.projectTitle).map((grant, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{grant.projectTitle}</div>
-                            <div className="biodata-card-detail">{grant.fundingAgency || '—'} | ₹{grant.sanctionedAmount || '—'}</div>
-                            <div className="biodata-card-meta"><span>{grant.grantType || '—'}</span><span>{grant.projectStatus || '—'}</span></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Consultancy - Only if data exists */}
-                {consultancy.filter(c => c.clientName).length > 0 && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">CONSULTANCY PROJECTS</div>
-                    <div className="biodata-cards">
-                      {consultancy.filter(c => c.clientName).map((cons, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{cons.projectTitle || '—'}</div>
-                            <div className="biodata-card-detail">{cons.clientName} | ₹{cons.amount || '—'}</div>
-                            <div className="biodata-card-meta"><span>{formatDateOnly(cons.startDate)} - {formatDateOnly(cons.endDate)}</span></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                {/* MOOCs - Only if data exists */}
-                {moocs.filter(m => m.courseName).length > 0 && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">MOOCs / ONLINE COURSES</div>
-                    <div className="biodata-cards">
-                      {moocs.filter(m => m.courseName).map((mooc, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{mooc.courseName}</div>
-                            <div className="biodata-card-detail">{mooc.platform || '—'}</div>
-                            <div className="biodata-card-meta"><span>{mooc.duration || '—'}</span><span>{mooc.completionDate ? formatDateOnly(mooc.completionDate) : '—'}</span></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Participations (Workshops/FDPs) - Only if data exists */}
-                {participations.filter(p => p.eventName).length > 0 && (
-                  <div className="biodata-section">
-                    <div className="biodata-section-header">WORKSHOPS / FDPs / CONFERENCES</div>
-                    <div className="biodata-cards">
-                      {participations.filter(p => p.eventName).map((parti, i) => (
-                        <div className="biodata-card" key={i}>
-                          <div className="biodata-card-num">{i+1}</div>
-                          <div className="biodata-card-content">
-                            <div className="biodata-card-title">{parti.eventName}</div>
-                            <div className="biodata-card-detail">{parti.organizingInstitution || '—'} | {parti.eventType || '—'}</div>
-                            <div className="biodata-card-meta"><span>{parti.eventScope || '—'}</span><span>{formatDateOnly(parti.fromDate)} - {formatDateOnly(parti.toDate)}</span></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Bank Details */}
-                <div className="biodata-section">
-                  <div className="biodata-section-header">BANK DETAILS</div>
-                  <div className="biodata-fields biodata-fields-grid">
-                    <div className="biodata-field"><span className="biodata-label">Bank Name</span><span className="biodata-value">{bank.bankName || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">Branch</span><span className="biodata-value">{bank.branchName || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">Account No.</span><span className="biodata-value">{bank.accountNo || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">IFSC Code</span><span className="biodata-value">{bank.ifscCode || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">PF Number</span><span className="biodata-value">{statutory.pfNo || '—'}</span></div>
-                    <div className="biodata-field"><span className="biodata-label">UAN</span><span className="biodata-value">{statutory.pfUanNo || '—'}</span></div>
-                  </div>
-                </div>
-                
-                {/* Declaration and Signature - Must stay together */}
-                <div className="biodata-footer-block">
-                  <div className="biodata-declaration"><strong>Declaration:</strong> I hereby declare that the information furnished above is true and correct to the best of my knowledge and belief.</div>
-                  <div className="biodata-signature"><div className="biodata-signature-block"><div className="biodata-signature-line">Date</div></div><div className="biodata-signature-block"><div className="biodata-signature-line">Signature of Employee</div></div></div>
-                </div>
-              </div>
-              
-              {p.verificationStatus?.status === "submitted" && (
-                <div className="resume-verify-bar">
-                  <h4>⚠️ Pending Verification</h4>
-                  <div className="action-group">
-                    <button onClick={() => handleVerifyEmployee(selectedEmployee)} className="submit-btn-glass" style={{ background: "linear-gradient(135deg, #27ae60, #2ecc71)" }}>✓ Approve</button>
-                    <input type="text" className="glass-input" placeholder="Comment..." value={commentText} onChange={(e) => setCommentText(e.target.value)} style={{ flex: 1 }} />
-                    <button onClick={() => handleSendComment(selectedEmployee)} className="action-btn delete-btn" style={{ padding: "10px 20px" }}>Request Changes</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })()}
+                  )}
 
-        {/* Pending Tab */}
-        {activeTab === "pending" && (
-          <div className="list-section fade-enter-active">
-            <div className="glass-table-container">
-              <h2 style={{ marginBottom: "1.5rem" }}>
-                Pending Verification Requests
-              </h2>
-              <div
-                className="pending-grid"
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-                  gap: "1.5rem",
-                }}
-              >
-                {pendingVerifications.map((profile) => (
-                  <div
-                    key={profile._id}
-                    className="stat-card"
-                    style={{ display: "block" }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "start",
-                        marginBottom: "1rem",
-                      }}
-                    >
-                      <div>
-                        <h3
-                          style={{
-                            fontSize: "1.1rem",
-                            fontWeight: 700,
-                            color: "#1f2937",
-                          }}
-                        >
-                          {profile.personalInfo?.fullName || "Unknown"}
-                        </h3>
-                        <p style={{ fontSize: "0.9rem", color: "#6b7280" }}>
-                          @{profile.userId?.username}
-                        </p>
+                  {/* Publications - Card Layout */}
+                  {journals.filter(j => j.journalName).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">RESEARCH PUBLICATIONS</div>
+                      <div className="biodata-cards">
+                        {journals.filter(j => j.journalName).map((pub, i) => (
+                          <div className="biodata-card" key={i}>
+                            <div className="biodata-card-num">{i + 1}</div>
+                            <div className="biodata-card-content">
+                              <div className="biodata-card-title">{pub.journalName}</div>
+                              <div className="biodata-card-meta"><span>{pub.publicationYear}</span><span>{pub.indexing || '—'}</span><span>{pub.authorPosition || '—'}</span></div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <span className="status-badge status-submitted">
-                        Submitted
-                      </span>
                     </div>
-                    <div
-                      style={{
-                        marginBottom: "1rem",
-                        fontSize: "0.9rem",
-                        color: "#4b5563",
-                      }}
-                    >
-                      <p>
-                        Submitted:{" "}
-                        {formatDate(
-                          profile.verificationStatus?.lastSubmittedAt
-                        )}
-                      </p>
+                  )}
+
+                  {/* Professional Info - Show if any professional data exists */}
+                  {(professional.doj || professional.designation || userBranch || userRole) && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">PROFESSIONAL INFORMATION</div>
+                      <div className="biodata-fields">
+                        {professional.designation && <div className="biodata-field"><span className="biodata-label">Designation</span><span className="biodata-value">{professional.designation}</span></div>}
+                        {professional.workingDesignation && <div className="biodata-field"><span className="biodata-label">Working Designation</span><span className="biodata-value">{professional.workingDesignation}</span></div>}
+                        {userRole && <div className="biodata-field"><span className="biodata-label">Role</span><span className="biodata-value">{userRole}</span></div>}
+                        {professional.doj && <div className="biodata-field"><span className="biodata-label">Date of Joining</span><span className="biodata-value">{formatDateOnly(professional.doj)}</span></div>}
+                        {professional.physicalDoj && <div className="biodata-field"><span className="biodata-label">Physical DOJ</span><span className="biodata-value">{formatDateOnly(professional.physicalDoj)}</span></div>}
+                        {userBranch && <div className="biodata-field"><span className="biodata-label">Branch / Department</span><span className="biodata-value">{userBranch}</span></div>}
+                        {professional.workingDepartment && <div className="biodata-field"><span className="biodata-label">Working Department</span><span className="biodata-value">{professional.workingDepartment}</span></div>}
+                        {professional.reportingToName && <div className="biodata-field"><span className="biodata-label">Reporting To</span><span className="biodata-value">{professional.reportingToName} ({professional.reportingToPosition || ''})</span></div>}
+                        {professional.employeeCategory && <div className="biodata-field"><span className="biodata-label">Employee Category</span><span className="biodata-value">{professional.employeeCategory}</span></div>}
+                        {professional.yearsOfExperience > 0 && <div className="biodata-field"><span className="biodata-label">Years of Experience</span><span className="biodata-value">{professional.yearsOfExperience} years</span></div>}
+                        {userInstitute && <div className="biodata-field"><span className="biodata-label">Institute</span><span className="biodata-value">{userInstitute}</span></div>}
+                      </div>
                     </div>
-                    <button
-                      className="action-btn view-btn"
-                      style={{
-                        width: "100%",
-                        textAlign: "center",
-                        marginTop: "auto",
-                      }}
-                      onClick={() => handleViewEmployee(profile.userId?._id)}
-                    >
-                      Review Application
-                    </button>
+                  )}
+
+                  {/* Certifications - Only if any certification exists */}
+                  {(certifications.netSetSlet || certifications.gate || (certifications.otherCertifications && certifications.otherCertifications.length > 0)) && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">CERTIFICATIONS</div>
+                      <div className="biodata-fields">
+                        {certifications.netSetSlet && <div className="biodata-field"><span className="biodata-label">NET/SET/SLET</span><span className="biodata-value">{certifications.netSetSlet} ({certifications.netSetSletYear || '—'})</span></div>}
+                        {certifications.gate && <div className="biodata-field"><span className="biodata-label">GATE</span><span className="biodata-value">{certifications.gate} ({certifications.gateYear || '—'})</span></div>}
+                        {certifications.highestQualification && <div className="biodata-field"><span className="biodata-label">Highest Qualification</span><span className="biodata-value">{certifications.highestQualification}</span></div>}
+                      </div>
+                      {certifications.otherCertifications && certifications.otherCertifications.filter(c => c.certificationName).length > 0 && (
+                        <div className="biodata-cards">
+                          {certifications.otherCertifications.filter(c => c.certificationName).map((cert, i) => (
+                            <div className="biodata-card" key={i}>
+                              <div className="biodata-card-num">{i + 1}</div>
+                              <div className="biodata-card-content">
+                                <div className="biodata-card-title">{cert.certificationName}</div>
+                                <div className="biodata-card-detail">{cert.issuingOrganization || '—'}</div>
+                                <div className="biodata-card-meta"><span>{cert.year || '—'}</span></div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Patents - Only if data exists */}
+                  {patents.filter(p => p.patentTitle).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">PATENTS</div>
+                      <div className="biodata-cards">
+                        {patents.filter(p => p.patentTitle).map((patent, i) => (
+                          <div className="biodata-card" key={i}>
+                            <div className="biodata-card-num">{i + 1}</div>
+                            <div className="biodata-card-content">
+                              <div className="biodata-card-title">{patent.patentTitle}</div>
+                              <div className="biodata-card-detail">{patent.patentType || ''} - {patent.patentStatus || '—'}</div>
+                              <div className="biodata-card-meta"><span>{patent.filingDate ? formatDateOnly(patent.filingDate) : '—'}</span><span>{patent.applicationNo || '—'}</span></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Books - Only if data exists */}
+                  {books.filter(b => b.bookTitle).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">BOOKS PUBLISHED</div>
+                      <div className="biodata-cards">
+                        {books.filter(b => b.bookTitle).map((book, i) => (
+                          <div className="biodata-card" key={i}>
+                            <div className="biodata-card-num">{i + 1}</div>
+                            <div className="biodata-card-content">
+                              <div className="biodata-card-title">{book.bookTitle}</div>
+                              <div className="biodata-card-detail">{book.publisher || '—'} | ISBN: {book.isbn || '—'}</div>
+                              <div className="biodata-card-meta"><span>{book.publicationYear || '—'}</span><span>{book.authorRole || '—'}</span></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Grants - Only if data exists */}
+                  {grants.filter(g => g.projectTitle).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">GRANTS & FUNDED PROJECTS</div>
+                      <div className="biodata-cards">
+                        {grants.filter(g => g.projectTitle).map((grant, i) => (
+                          <div className="biodata-card" key={i}>
+                            <div className="biodata-card-num">{i + 1}</div>
+                            <div className="biodata-card-content">
+                              <div className="biodata-card-title">{grant.projectTitle}</div>
+                              <div className="biodata-card-detail">{grant.fundingAgency || '—'} | ₹{grant.sanctionedAmount || '—'}</div>
+                              <div className="biodata-card-meta"><span>{grant.grantType || '—'}</span><span>{grant.projectStatus || '—'}</span></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Consultancy - Only if data exists */}
+                  {consultancy.filter(c => c.clientName).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">CONSULTANCY PROJECTS</div>
+                      <div className="biodata-cards">
+                        {consultancy.filter(c => c.clientName).map((cons, i) => (
+                          <div className="biodata-card" key={i}>
+                            <div className="biodata-card-num">{i + 1}</div>
+                            <div className="biodata-card-content">
+                              <div className="biodata-card-title">{cons.projectTitle || '—'}</div>
+                              <div className="biodata-card-detail">{cons.clientName} | ₹{cons.amount || '—'}</div>
+                              <div className="biodata-card-meta"><span>{formatDateOnly(cons.startDate)} - {formatDateOnly(cons.endDate)}</span></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MOOCs - Only if data exists */}
+                  {moocs.filter(m => m.courseName).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">MOOCs / ONLINE COURSES</div>
+                      <div className="biodata-cards">
+                        {moocs.filter(m => m.courseName).map((mooc, i) => (
+                          <div className="biodata-card" key={i}>
+                            <div className="biodata-card-num">{i + 1}</div>
+                            <div className="biodata-card-content">
+                              <div className="biodata-card-title">{mooc.courseName}</div>
+                              <div className="biodata-card-detail">{mooc.platform || '—'}</div>
+                              <div className="biodata-card-meta"><span>{mooc.duration || '—'}</span><span>{mooc.completionDate ? formatDateOnly(mooc.completionDate) : '—'}</span></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Participations (Workshops/FDPs) - Only if data exists */}
+                  {participations.filter(p => p.eventName).length > 0 && (
+                    <div className="biodata-section">
+                      <div className="biodata-section-header">WORKSHOPS / FDPs / CONFERENCES</div>
+                      <div className="biodata-cards">
+                        {participations.filter(p => p.eventName).map((parti, i) => (
+                          <div className="biodata-card" key={i}>
+                            <div className="biodata-card-num">{i + 1}</div>
+                            <div className="biodata-card-content">
+                              <div className="biodata-card-title">{parti.eventName}</div>
+                              <div className="biodata-card-detail">{parti.organizingInstitution || '—'} | {parti.eventType || '—'}</div>
+                              <div className="biodata-card-meta"><span>{parti.eventScope || '—'}</span><span>{formatDateOnly(parti.fromDate)} - {formatDateOnly(parti.toDate)}</span></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Bank Details */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">BANK DETAILS</div>
+                    <div className="biodata-fields biodata-fields-grid">
+                      <div className="biodata-field"><span className="biodata-label">Bank Name</span><span className="biodata-value">{bank.bankName || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">Branch</span><span className="biodata-value">{bank.branchName || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">Account No.</span><span className="biodata-value">{bank.accountNo || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">IFSC Code</span><span className="biodata-value">{bank.ifscCode || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">PF Number</span><span className="biodata-value">{statutory.pfNo || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">UAN</span><span className="biodata-value">{statutory.pfUanNo || '—'}</span></div>
+                    </div>
                   </div>
-                ))}
-                {pendingVerifications.length === 0 && (
-                  <div
-                    style={{
-                      gridColumn: "1/-1",
-                      textAlign: "center",
-                      padding: "3rem",
-                      color: "#6b7280",
-                    }}
-                  >
-                    <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>
-                      🎉
+
+                  {/* Declaration and Signature - Must stay together */}
+                  <div className="biodata-footer-block">
+                    <div className="biodata-declaration"><strong>Declaration:</strong> I hereby declare that the information furnished above is true and correct to the best of my knowledge and belief.</div>
+                    <div className="biodata-signature"><div className="biodata-signature-block"><div className="biodata-signature-line">Date</div></div><div className="biodata-signature-block"><div className="biodata-signature-line">Signature of Employee</div></div></div>
+                  </div>
+                </div>
+
+                {p.verificationStatus?.status === "submitted" && (
+                  <div className="resume-verify-bar" style={{ background: "linear-gradient(135deg, #fef3c7, #fde68a)", border: "2px solid #f59e0b", borderRadius: "16px", padding: "1.5rem", marginTop: "2rem" }}>
+                    <h4 style={{ color: "#92400e", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>⚠️ Pending Verification</h4>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                      <div style={{ display: "flex", gap: "1rem" }}>
+                        <button onClick={() => handleVerifyEmployee(selectedEmployee)} className="submit-btn-glass" style={{ background: "linear-gradient(135deg, #16a34a, #22c55e)", padding: "12px 32px", fontSize: "1rem", fontWeight: 600 }}>✓ Approve & Verify</button>
+                        <button onClick={() => handleUnlockProfile(selectedEmployee)} className="action-btn" style={{ background: "linear-gradient(135deg, #6366f1, #818cf8)", color: "white", padding: "12px 24px" }}>🔓 Unlock Profile</button>
+                      </div>
+                      <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                        <textarea
+                          className="glass-input"
+                          placeholder="Enter revision comments or feedback for the employee..."
+                          value={commentText}
+                          onChange={(e) => setCommentText(e.target.value)}
+                          style={{ flex: 1, minHeight: "80px", resize: "vertical", padding: "12px", fontSize: "0.95rem" }}
+                        />
+                        <button onClick={() => handleSendComment(selectedEmployee)} className="action-btn delete-btn" style={{ padding: "16px 24px", whiteSpace: "nowrap" }}>📝 Request Changes</button>
+                      </div>
                     </div>
-                    <h3>All caught up!</h3>
-                    <p>No pending verifications at the moment.</p>
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-        )}
+            );
+          })()}
 
-        {/* Detail View Overlay or Section */}
-        {activeTab === "detail" && employeeDetail && (
-          <div
-            className="detail-section fade-enter-active"
-            style={{
-              background: "rgba(255,255,255,0.8)",
-              backdropFilter: "blur(20px)",
-              borderRadius: "20px",
-              padding: "2rem",
-              marginTop: "1rem",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "2rem",
-              }}
-            >
-              <button
-                className="nav-item"
-                onClick={() => {
-                  setActiveTab("list");
-                  setSelectedEmployee(null);
-                }}
-                style={{ padding: 0 }}
-              >
-                ← Back to List
-              </button>
-              <h2 style={{ margin: 0 }}>Employee Profile</h2>
-              <div></div>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))", gap: "1.5rem" }}>
-              {/* Basic Info */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>👤 Basic Information</h3>
-                <DetailRow label="Employee ID" value={employeeDetail.profile?.basicInfo?.empId || employeeDetail.employeeId} />
-                <DetailRow label="Name" value={`${employeeDetail.profile?.basicInfo?.salutation || ''} ${employeeDetail.profile?.basicInfo?.name || ''} ${employeeDetail.profile?.basicInfo?.surname || ''}`.trim() || employeeDetail.profile?.personalInfo?.fullName} />
-                <DetailRow label="Date of Birth" value={formatDateOnly(employeeDetail.profile?.basicInfo?.dateOfBirth)} />
-                <DetailRow label="Gender" value={employeeDetail.profile?.basicInfo?.gender || employeeDetail.profile?.personalInfo?.gender} />
-              </div>
-
-              {/* Contact Info */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>📞 Contact Information</h3>
-                <DetailRow label="Mobile" value={employeeDetail.profile?.contactInfo?.mobile || employeeDetail.profile?.personalInfo?.phone} />
-                <DetailRow label="Personal Email" value={employeeDetail.profile?.contactInfo?.personalEmail || employeeDetail.profile?.personalInfo?.email} />
-                <DetailRow label="Official Email" value={employeeDetail.profile?.contactInfo?.officialEmail} />
-                <DetailRow label="Emergency Contact" value={employeeDetail.profile?.contactInfo?.emergencyContact} />
-              </div>
-
-              {/* Family Info */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>👨‍👩‍👧 Family Details</h3>
-                <DetailRow label="Father's Name" value={employeeDetail.profile?.familyInfo?.fatherName} />
-                <DetailRow label="Mother's Name" value={employeeDetail.profile?.familyInfo?.motherName} />
-                <DetailRow label="Marital Status" value={employeeDetail.profile?.familyInfo?.maritalStatus} />
-                <DetailRow label="Spouse Name" value={employeeDetail.profile?.familyInfo?.spouseName} />
-              </div>
-
-              {/* Identity Info */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>🪪 Identity Documents</h3>
-                <DetailRow label="Blood Group" value={employeeDetail.profile?.identityInfo?.bloodGroup} />
-                <DetailRow label="Aadhar" value={employeeDetail.profile?.identityInfo?.aadhar} />
-                <DetailRow label="PAN" value={employeeDetail.profile?.identityInfo?.pan} />
-                <DetailRow label="Passport" value={employeeDetail.profile?.identityInfo?.passport} />
-              </div>
-
-              {/* Professional Info */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>💼 Professional Information</h3>
-                <DetailRow label="Date of Joining" value={formatDateOnly(employeeDetail.profile?.professionalInfo?.doj)} />
-                <DetailRow label="Department" value={employeeDetail.profile?.professionalInfo?.departmentName} />
-                <DetailRow label="Designation" value={employeeDetail.profile?.professionalInfo?.designation} />
-                <DetailRow label="Category" value={employeeDetail.profile?.professionalInfo?.employeeCategory} />
-                <DetailRow label="Experience" value={employeeDetail.profile?.professionalInfo?.yearsOfExperience ? `${employeeDetail.profile.professionalInfo.yearsOfExperience} years` : '-'} />
-                <DetailRow label="Status" value={getStatusBadge(employeeDetail.profile?.verificationStatus?.status)} />
-              </div>
-
-              {/* Education */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>🎓 Education</h3>
-                <DetailRow label="Highest Qualification" value={employeeDetail.profile?.certifications?.highestQualification} />
-                <DetailRow label="UG Degree" value={employeeDetail.profile?.educationUG?.degree} />
-                <DetailRow label="PG Degree" value={employeeDetail.profile?.educationPG?.degree} />
-                <DetailRow label="PhD" value={employeeDetail.profile?.educationPhD?.topic ? 'Yes' : 'No'} />
-                <DetailRow label="NET/SET/SLET" value={employeeDetail.profile?.certifications?.netSetSlet} />
-              </div>
-
-              {/* Academic Output */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>📊 Academic Output</h3>
-                <DetailRow label="Publications" value={employeeDetail.profile?.academicOutput?.noOfPublications} />
-                <DetailRow label="Books Published" value={employeeDetail.profile?.academicOutput?.noOfBooksPublished} />
-                <DetailRow label="Patents" value={employeeDetail.profile?.academicOutput?.noOfPatents} />
-                <DetailRow label="PhD Scholars" value={employeeDetail.profile?.academicOutput?.noOfPhDScholars} />
-              </div>
-
-              {/* Bank & Statutory */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>🏦 Bank & Statutory</h3>
-                <DetailRow label="Bank Name" value={employeeDetail.profile?.bankInfo?.bankName} />
-                <DetailRow label="Account No" value={employeeDetail.profile?.bankInfo?.accountNo} />
-                <DetailRow label="PF No." value={employeeDetail.profile?.statutoryInfo?.pfNo} />
-                <DetailRow label="UAN No." value={employeeDetail.profile?.statutoryInfo?.pfUanNo} />
-              </div>
-
-              {/* Nominee */}
-              <div className="glass-form-card">
-                <h3 style={{ marginBottom: "1rem", color: "#4f46e5" }}>👥 Nominee</h3>
-                <DetailRow label="Nominee Name" value={employeeDetail.profile?.nomineeInfo?.nomineeName} />
-                <DetailRow label="Relationship" value={employeeDetail.profile?.nomineeInfo?.nomineeRelationship} />
-                <DetailRow label="Contact" value={employeeDetail.profile?.nomineeInfo?.nomineeContact} />
-              </div>
-            </div>
-
-            {/* Verification Actions */}
-            {employeeDetail.profile?.verificationStatus?.status ===
-              "submitted" && (
+          {/* Pending Tab */}
+          {activeTab === "pending" && (
+            <div className="list-section fade-enter-active">
+              <div className="glass-table-container">
+                <h2 style={{ marginBottom: "1.5rem" }}>
+                  Pending Verification Requests
+                </h2>
                 <div
-                  className="glass-form-card"
+                  className="pending-grid"
                   style={{
-                    marginTop: "2rem",
-                    background: "#fffbeb",
-                    border: "1px solid #fde68a",
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+                    gap: "1.5rem",
                   }}
                 >
-                  <h3 style={{ color: "#92400e", marginBottom: "1rem" }}>
-                    Verification Required
-                  </h3>
-                  <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-                    <button
-                      onClick={() => handleVerifyEmployee(selectedEmployee)}
-                      className="submit-btn-glass"
-                      style={{ flex: 1, background: "#16a34a" }}
+                  {pendingVerifications.map((profile) => (
+                    <div
+                      key={profile._id}
+                      className="stat-card"
+                      style={{ display: "block" }}
                     >
-                      Approve & Verify
-                    </button>
-                    <div style={{ flex: 2, display: "flex", gap: "10px" }}>
-                      <input
-                        type="text"
-                        className="glass-input"
-                        placeholder="Reason for revision..."
-                        value={commentText}
-                        onChange={(e) => setCommentText(e.target.value)}
-                      />
-                      <button
-                        onClick={() => handleSendComment(selectedEmployee)}
-                        className="action-btn delete-btn"
-                        style={{ padding: "0 20px" }}
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "start",
+                          marginBottom: "1rem",
+                        }}
                       >
-                        Request Changes
+                        <div>
+                          <h3
+                            style={{
+                              fontSize: "1.1rem",
+                              fontWeight: 700,
+                              color: "#1f2937",
+                            }}
+                          >
+                            {profile.personalInfo?.fullName || "Unknown"}
+                          </h3>
+                          <p style={{ fontSize: "0.9rem", color: "#6b7280" }}>
+                            @{profile.userId?.username}
+                          </p>
+                        </div>
+                        <span className="status-badge status-submitted">
+                          Submitted
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          marginBottom: "1rem",
+                          fontSize: "0.9rem",
+                          color: "#4b5563",
+                        }}
+                      >
+                        <p>
+                          Submitted:{" "}
+                          {formatDate(
+                            profile.verificationStatus?.lastSubmittedAt
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        className="action-btn view-btn"
+                        style={{
+                          width: "100%",
+                          textAlign: "center",
+                          marginTop: "auto",
+                        }}
+                        onClick={() => handleViewEmployee(profile.userId?._id)}
+                      >
+                        Review Application
                       </button>
                     </div>
-                  </div>
+                  ))}
+                  {pendingVerifications.length === 0 && (
+                    <div
+                      style={{
+                        gridColumn: "1/-1",
+                        textAlign: "center",
+                        padding: "3rem",
+                        color: "#6b7280",
+                      }}
+                    >
+                      <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>
+                        🎉
+                      </div>
+                      <h3>All caught up!</h3>
+                      <p>No pending verifications at the moment.</p>
+                    </div>
+                  )}
                 </div>
-              )}
-
-            {/* Comments History can be added here similar to before */}
-          </div>
-        )}
-      </main>
-
-      {/* Credentials Update Modal */}
-      {showCredentialsModal && (
-        <div className="modal-overlay" onClick={() => setShowCredentialsModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2>Update Employee Credentials</h2>
-              <button className="modal-close" onClick={() => setShowCredentialsModal(false)}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
+              </div>
             </div>
-            <form onSubmit={handleUpdateCredentials} className="modal-form">
-              <div className="form-group">
-                <label>Username</label>
-                <input
-                  className="glass-input"
-                  type="text"
-                  value={credentialsForm.username}
-                  onChange={(e) => setCredentialsForm({ ...credentialsForm, username: e.target.value })}
-                  required
-                />
+          )}
+        </main>
+
+        {/* Credentials Update Modal */}
+        {showCredentialsModal && (
+          <div className="modal-overlay" onClick={() => setShowCredentialsModal(false)}>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>Update Employee Credentials</h2>
+                <button className="modal-close" onClick={() => setShowCredentialsModal(false)}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
               </div>
-              <div className="form-group">
-                <label>New Password (leave blank to keep current)</label>
-                <input
-                  className="glass-input"
-                  type="password"
-                  value={credentialsForm.password}
-                  onChange={(e) => setCredentialsForm({ ...credentialsForm, password: e.target.value })}
-                  placeholder="Enter new password..."
-                />
-              </div>
-              <div className="form-group">
-                <label>Role</label>
-                <select
-                  className="glass-input"
-                  value={credentialsForm.role}
-                  onChange={(e) => setCredentialsForm({ ...credentialsForm, role: e.target.value })}
-                  required
-                >
-                  {roles.map((role) => (
-                    <option key={role} value={role}>{role}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Institute</label>
-                <select
-                  className="glass-input"
-                  value={credentialsForm.institute}
-                  onChange={(e) => setCredentialsForm({ ...credentialsForm, institute: e.target.value, branch: "" })}
-                  required
-                >
-                  <option value="">Select Institute</option>
-                  {institutes.map((i) => (
-                    <option key={i._id} value={i._id}>{i.name}</option>
-                  ))}
-                </select>
-              </div>
-              {(credentialsForm.role === "Employee" || credentialsForm.role === "HOD") && (
+              <form onSubmit={handleUpdateCredentials} className="modal-form">
                 <div className="form-group">
-                  <label>Branch</label>
+                  <label>Username</label>
+                  <input
+                    className="glass-input"
+                    type="text"
+                    value={credentialsForm.username}
+                    onChange={(e) => setCredentialsForm({ ...credentialsForm, username: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label>New Password (leave blank to keep current)</label>
+                  <input
+                    className="glass-input"
+                    type="password"
+                    value={credentialsForm.password}
+                    onChange={(e) => setCredentialsForm({ ...credentialsForm, password: e.target.value })}
+                    placeholder="Enter new password..."
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Role</label>
                   <select
                     className="glass-input"
-                    value={credentialsForm.branch}
-                    onChange={(e) => setCredentialsForm({ ...credentialsForm, branch: e.target.value })}
+                    value={credentialsForm.role}
+                    onChange={(e) => setCredentialsForm({ ...credentialsForm, role: e.target.value })}
                     required
                   >
-                    <option value="">Select Branch</option>
-                    {branches
-                      .filter((b) => b.institute === credentialsForm.institute || b.institute?._id === credentialsForm.institute)
-                      .map((b) => (
-                        <option key={b._id} value={b._id}>{b.name}</option>
-                      ))}
+                    {roles.map((role) => (
+                      <option key={role} value={role}>{role}</option>
+                    ))}
                   </select>
                 </div>
-              )}
-              <div className="modal-actions">
-                <button type="button" className="action-btn" onClick={() => setShowCredentialsModal(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="submit-btn-glass" disabled={loading}>
-                  {loading ? "Updating..." : "Update Credentials"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* PDF Preview Modal */}
-      {pdfPreviewUrl && (
-        <div className="pdf-preview-modal" style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.9)',
-          zIndex: 10000,
-          display: 'flex',
-          flexDirection: 'column'
-        }}>
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '15px 25px',
-            background: 'linear-gradient(135deg, #1e3a5f, #2c3e50)',
-            color: '#fff'
-          }}>
-            <span style={{ fontSize: '1.2rem', fontWeight: 600 }}>📄 Bio-Data Preview</span>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <a 
-                href={pdfPreviewUrl} 
-                download={`${selectedEmployee?.employeeId || 'employee'}_biodata.pdf`}
-                style={{
-                  padding: '8px 20px',
-                  background: 'linear-gradient(135deg, #27ae60, #2ecc71)',
-                  color: '#fff',
-                  borderRadius: '6px',
-                  textDecoration: 'none',
-                  fontWeight: 600,
-                  fontSize: '0.9rem'
-                }}
-              >📥 Download PDF</a>
-              <button 
-                onClick={() => { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(null); }}
-                style={{
-                  padding: '8px 20px',
-                  background: 'linear-gradient(135deg, #e74c3c, #c0392b)',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontWeight: 600,
-                  fontSize: '0.9rem'
-                }}
-              >✕ Close</button>
+                <div className="form-group">
+                  <label>Institute</label>
+                  <select
+                    className="glass-input"
+                    value={credentialsForm.institute}
+                    onChange={(e) => setCredentialsForm({ ...credentialsForm, institute: e.target.value, branch: "" })}
+                    required
+                  >
+                    <option value="">Select Institute</option>
+                    {institutes.map((i) => (
+                      <option key={i._id} value={i._id}>{i.name}</option>
+                    ))}
+                  </select>
+                </div>
+                {(credentialsForm.role === "Employee" || credentialsForm.role === "HOD") && (
+                  <div className="form-group">
+                    <label>Branch</label>
+                    <select
+                      className="glass-input"
+                      value={credentialsForm.branch}
+                      onChange={(e) => setCredentialsForm({ ...credentialsForm, branch: e.target.value })}
+                      required
+                    >
+                      <option value="">Select Branch</option>
+                      {branches
+                        .filter((b) => b.institute === credentialsForm.institute || b.institute?._id === credentialsForm.institute)
+                        .map((b) => (
+                          <option key={b._id} value={b._id}>{b.name}</option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+                <div className="modal-actions">
+                  <button type="button" className="action-btn" onClick={() => setShowCredentialsModal(false)}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="submit-btn-glass" disabled={loading}>
+                    {loading ? "Updating..." : "Update Credentials"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
-          <iframe 
-            src={pdfPreviewUrl} 
-            style={{ flex: 1, border: 'none', background: '#fff' }}
-            title="PDF Preview"
-          />
-        </div>
-      )}
-    </div>
+        )}
+
+        {/* PDF Preview Modal */}
+        {pdfPreviewUrl && (
+          <div className="pdf-preview-modal" style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0,0,0,0.9)',
+            zIndex: 10000,
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '15px 25px',
+              background: 'linear-gradient(135deg, #1e3a5f, #2c3e50)',
+              color: '#fff'
+            }}>
+              <span style={{ fontSize: '1.2rem', fontWeight: 600 }}>📄 Bio-Data Preview</span>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <a
+                  href={pdfPreviewUrl}
+                  download={`${selectedEmployee?.employeeId || 'employee'}_biodata.pdf`}
+                  style={{
+                    padding: '8px 20px',
+                    background: 'linear-gradient(135deg, #27ae60, #2ecc71)',
+                    color: '#fff',
+                    borderRadius: '6px',
+                    textDecoration: 'none',
+                    fontWeight: 600,
+                    fontSize: '0.9rem'
+                  }}
+                >📥 Download PDF</a>
+                <button
+                  onClick={() => { URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(null); }}
+                  style={{
+                    padding: '8px 20px',
+                    background: 'linear-gradient(135deg, #e74c3c, #c0392b)',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                    fontSize: '0.9rem'
+                  }}
+                >✕ Close</button>
+              </div>
+            </div>
+            <iframe
+              src={pdfPreviewUrl}
+              style={{ flex: 1, border: 'none', background: '#fff' }}
+              title="PDF Preview"
+            />
+          </div>
+        )}
+      </div>
     </HRLayout>
   );
 };

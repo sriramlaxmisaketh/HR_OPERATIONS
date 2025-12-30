@@ -19,9 +19,25 @@ const employeeCreationLogSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  employeeId: {
+    type: String,
+    default: ''
+  },
+  role: {
+    type: String,
+    default: ''
+  },
+  institute: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Institute'
+  },
+  branch: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Branch'
+  },
   action: {
     type: String,
-    enum: ['created', 'deleted'],
+    enum: ['created', 'updated', 'deleted', 'reactivated'],
     default: 'created'
   }
 }, {

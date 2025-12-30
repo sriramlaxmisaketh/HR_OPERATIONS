@@ -18,7 +18,8 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     // Redirect to appropriate dashboard based on role
     if (user.role === 'HR') return <Navigate to="/hr-dashboard" replace />;
-    if (user.role === 'Employee') return <Navigate to="/employee-dashboard" replace />;
+    // All other roles go to employee dashboard
+    if (user.role) return <Navigate to="/employee-dashboard" replace />;
     return <Navigate to="/login" replace />;
   }
 
@@ -29,14 +30,18 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 const DashboardRedirect = () => {
   const user = JSON.parse(localStorage.getItem('user') || '{}');
 
-  switch (user.role) {
-    case 'HR':
-      return <Navigate to="/hr-dashboard" replace />;
-    case 'Employee':
-      return <Navigate to="/employee-dashboard" replace />;
-    default:
-      return <Navigate to="/login" replace />;
+  // HR role goes to HR dashboard
+  if (user.role === 'HR') {
+    return <Navigate to="/hr-dashboard" replace />;
   }
+
+  // All other roles (Employee, Management, Director, HOD, R&D, etc.) go to employee dashboard
+  if (user.role) {
+    return <Navigate to="/employee-dashboard" replace />;
+  }
+
+  // No role means not logged in properly
+  return <Navigate to="/login" replace />;
 };
 
 function App() {
@@ -65,7 +70,7 @@ function App() {
           <Route
             path="/employee-dashboard"
             element={
-              <ProtectedRoute allowedRoles={['Employee']}>
+              <ProtectedRoute allowedRoles={['Employee', 'Management', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'General Administration']}>
                 <EmployeeHome />
               </ProtectedRoute>
             }
@@ -73,7 +78,7 @@ function App() {
           <Route
             path="/employee-profile"
             element={
-              <ProtectedRoute allowedRoles={['Employee']}>
+              <ProtectedRoute allowedRoles={['Employee', 'Management', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'General Administration']}>
                 <EmployeeDashboard />
               </ProtectedRoute>
             }

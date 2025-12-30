@@ -12,16 +12,16 @@ const createEmployee = async (req, res) => {
 
     // Validate required fields
     if (!username || !password || !role || !institute) {
-      return res.status(400).json({ 
-        message: 'Please provide username, password, role, and institute' 
+      return res.status(400).json({
+        message: 'Please provide username, password, role, and institute'
       });
     }
 
     // Branch is required only for Employee and HOD roles
     const requiresBranch = role === 'Employee' || role === 'HOD';
     if (requiresBranch && !branch) {
-      return res.status(400).json({ 
-        message: 'Branch is required for Employee and HOD roles' 
+      return res.status(400).json({
+        message: 'Branch is required for Employee and HOD roles'
       });
     }
 
@@ -67,12 +67,16 @@ const createEmployee = async (req, res) => {
 
     const employeeProfile = await EmployeeProfile.create(profileData);
 
-    // Create creation log
+    // Create creation log with role, institute, branch for audit trail
     await EmployeeCreationLog.create({
       employeeUserId: user._id,
       createdBy: req.user._id,
       createdByName: req.user.username,
       username: user.username,
+      employeeId: employeeId || '',
+      role: user.role,
+      institute: user.institute,
+      branch: user.branch || null,
       action: 'created'
     });
 
@@ -111,8 +115,8 @@ const getAllEmployees = async (req, res) => {
       employees.map(async (emp) => {
         const profile = await EmployeeProfile.findOne({ userId: emp._id })
           .populate('verificationStatus.verifiedBy', 'username');
-        
-        const creationLog = await EmployeeCreationLog.findOne({ 
+
+        const creationLog = await EmployeeCreationLog.findOne({
           employeeUserId: emp._id,
           action: 'created'
         }).populate('createdBy', 'username');
@@ -262,8 +266,8 @@ const verifyEmployee = async (req, res) => {
     }
 
     if (profile.verificationStatus.status !== 'submitted') {
-      return res.status(400).json({ 
-        message: 'Can only verify profiles that have been submitted' 
+      return res.status(400).json({
+        message: 'Can only verify profiles that have been submitted'
       });
     }
 
@@ -272,7 +276,7 @@ const verifyEmployee = async (req, res) => {
     profile.verificationStatus.verifiedAt = new Date();
     await profile.save();
 
-    res.json({ 
+    res.json({
       message: 'Employee verified successfully',
       verificationStatus: profile.verificationStatus
     });
@@ -477,8 +481,8 @@ const unlockProfile = async (req, res) => {
     }
 
     if (profile.verificationStatus.status !== 'verified') {
-      return res.status(400).json({ 
-        message: 'Can only unlock verified profiles' 
+      return res.status(400).json({
+        message: 'Can only unlock verified profiles'
       });
     }
 
@@ -498,7 +502,7 @@ const unlockProfile = async (req, res) => {
       });
     }
 
-    res.json({ 
+    res.json({
       message: 'Profile unlocked successfully. Employee can now update their details.',
       verificationStatus: profile.verificationStatus
     });
@@ -506,6 +510,186 @@ const unlockProfile = async (req, res) => {
   } catch (error) {
     console.error('Unlock profile error:', error);
     res.status(500).json({ message: 'Server error while unlocking profile' });
+  }
+};
+
+// @desc    HR update employee profile (can edit regardless of verification status)
+// @route   PUT /api/employees/:id/profile
+// @access  Private (HR only)
+const updateEmployeeProfile = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const profile = await EmployeeProfile.findOne({ userId: id });
+
+    if (!profile) {
+      return res.status(404).json({ message: 'Employee profile not found' });
+    }
+
+    // All updateable sections
+    const sections = [
+      'basicInfo', 'familyInfo', 'identityInfo', 'contactInfo', 'addressInfo',
+      'professionalInfo', 'salaryInfo', 'educationMatriculation', 'educationIntermediate',
+      'educationUG', 'educationPG', 'educationPhD', 'certifications', 'academicOutput',
+      'statutoryInfo', 'bankInfo', 'registrationIds', 'nomineeInfo',
+      'professionalExperience', 'journalArticles', 'patents', 'books',
+      'grants', 'consultancy', 'moocsCertifications', 'participations',
+      'personalInfo'
+    ];
+
+    // Array sections that should be replaced entirely
+    const arraySections = [
+      'professionalExperience', 'journalArticles', 'patents', 'books',
+      'grants', 'consultancy', 'moocsCertifications', 'participations',
+      'educationUG', 'educationPG', 'educationPhD'
+    ];
+
+    // Update each section if provided
+    sections.forEach(section => {
+      if (req.body[section] !== undefined) {
+        if (arraySections.includes(section)) {
+          profile[section] = req.body[section];
+        } else {
+          const updatedSection = {
+            ...profile[section]?.toObject?.() || profile[section] || {},
+            ...req.body[section]
+          };
+          profile[section] = updatedSection;
+        }
+      }
+    });
+
+    await profile.save();
+
+    res.json({
+      message: 'Employee profile updated successfully by HR',
+      profile
+    });
+
+  } catch (error) {
+    console.error('HR update employee profile error:', error);
+    res.status(500).json({ message: 'Server error while updating employee profile' });
+  }
+};
+
+// @desc    Get all creation/audit logs
+// @route   GET /api/employees/logs
+// @access  Private (HR only)
+const getAllCreationLogs = async (req, res) => {
+  try {
+    const { search, role, action, startDate, endDate, page = 1, limit = 20 } = req.query;
+
+    // Build query filter
+    const filter = {};
+
+    // Search by username or createdByName
+    if (search) {
+      filter.$or = [
+        { username: { $regex: search, $options: 'i' } },
+        { createdByName: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    // Filter by role
+    if (role) {
+      filter.role = role;
+    }
+
+    // Filter by action
+    if (action) {
+      filter.action = action;
+    }
+
+    // Filter by date range
+    if (startDate || endDate) {
+      filter.createdAt = {};
+      if (startDate) {
+        filter.createdAt.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        filter.createdAt.$lte = new Date(endDate);
+      }
+    }
+
+    // Calculate skip for pagination
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    // Get total count for pagination
+    const totalCount = await EmployeeCreationLog.countDocuments(filter);
+
+    // Get logs with populated references
+    const logs = await EmployeeCreationLog.find(filter)
+      .populate('institute', 'name code')
+      .populate('branch', 'name code')
+      .populate('createdBy', 'username')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    // Enrich logs with missing data from User and EmployeeProfile for backward compatibility
+    const enrichedLogs = await Promise.all(
+      logs.map(async (log) => {
+        const logObj = log.toObject();
+
+        // Fetch missing data from User and EmployeeProfile
+        if (logObj.employeeUserId) {
+          try {
+            // Check if we need to fetch any missing data
+            const needsEmployeeId = !logObj.employeeId;
+            const needsRole = !logObj.role;
+            const needsInstitute = !logObj.institute;
+            const needsBranch = !logObj.branch;
+
+            // If any data is missing, fetch from User model
+            if (needsRole || needsInstitute || needsBranch) {
+              const user = await User.findById(logObj.employeeUserId)
+                .select('role institute branch')
+                .populate('institute', 'name code')
+                .populate('branch', 'name code');
+
+              if (user) {
+                if (needsRole && user.role) {
+                  logObj.role = user.role;
+                }
+                if (needsInstitute && user.institute) {
+                  logObj.institute = user.institute;
+                }
+                if (needsBranch && user.branch) {
+                  logObj.branch = user.branch;
+                }
+              }
+            }
+
+            // Fetch employeeId from EmployeeProfile if missing
+            if (needsEmployeeId) {
+              const profile = await EmployeeProfile.findOne({ userId: logObj.employeeUserId })
+                .select('basicInfo.empId');
+              if (profile?.basicInfo?.empId) {
+                logObj.employeeId = profile.basicInfo.empId;
+              }
+            }
+          } catch (err) {
+            // Silently continue if lookup fails
+            console.error('Failed to enrich log data:', err.message);
+          }
+        }
+
+        return logObj;
+      })
+    );
+
+    res.json({
+      logs: enrichedLogs,
+      pagination: {
+        currentPage: parseInt(page),
+        totalPages: Math.ceil(totalCount / parseInt(limit)),
+        totalItems: totalCount,
+        itemsPerPage: parseInt(limit)
+      }
+    });
+
+  } catch (error) {
+    console.error('Get creation logs error:', error);
+    res.status(500).json({ message: 'Server error while fetching logs' });
   }
 };
 
@@ -520,5 +704,7 @@ export {
   updateCredentials,
   toggleAppraisal,
   reactivateEmployee,
-  unlockProfile
+  unlockProfile,
+  updateEmployeeProfile,
+  getAllCreationLogs
 };

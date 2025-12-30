@@ -11,7 +11,9 @@ import {
   updateCredentials,
   toggleAppraisal,
   reactivateEmployee,
-  unlockProfile
+  unlockProfile,
+  updateEmployeeProfile,
+  getAllCreationLogs
 } from '../controllers/employeeController.js';
 
 const router = express.Router();
@@ -24,11 +26,13 @@ router.use(requireHR);
 router.post('/create', createEmployee);
 router.get('/', getAllEmployees);
 router.get('/pending', getPendingVerifications);
+router.get('/logs', getAllCreationLogs); // Must be before /:id
 router.get('/:id', getEmployeeById);
 router.delete('/:id', deleteEmployee);
 router.post('/:id/verify', verifyEmployee);
 router.post('/:id/comment', sendComment);
 router.put('/:id/credentials', updateCredentials);
+router.put('/:id/profile', updateEmployeeProfile); // HR edit employee profile
 router.post('/:id/toggle-appraisal', toggleAppraisal);
 router.post('/:id/reactivate', reactivateEmployee);
 router.post('/:id/unlock', unlockProfile);

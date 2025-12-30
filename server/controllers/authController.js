@@ -13,11 +13,11 @@ const generateToken = (id) => {
 // @access  Public
 const loginUser = async (req, res) => {
   try {
-    const { username, password, role } = req.body;
+    const { username, password } = req.body;
 
-    // Validate required fields
-    if (!username || !password || !role) {
-      return res.status(400).json({ message: 'Please provide username, password, and role' });
+    // Validate required fields (role no longer required - use stored role)
+    if (!username || !password) {
+      return res.status(400).json({ message: 'Please provide username and password' });
     }
 
     // Find user by username
@@ -29,22 +29,23 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
+    // Check if user is active
+    if (!user.isActive) {
+      return res.status(401).json({ message: 'Account is deactivated. Please contact HR.' });
+    }
+
     // Check password
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    // Check if role matches
-    if (user.role !== role) {
-      return res.status(401).json({ message: 'Invalid role for this user' });
-    }
-
-    // Return user data with token
+    // Return user data with token - role comes from database
     res.json({
       _id: user._id,
       username: user.username,
       role: user.role,
+      subRole: user.subRole || '',
       branch: user.branch,
       institute: user.institute,
       token: generateToken(user._id)
@@ -65,7 +66,7 @@ const getUserProfile = async (req, res) => {
       .select('-password')
       .populate('branch', 'name code')
       .populate('institute', 'name code');
-    
+
     if (user) {
       res.json(user);
     } else {

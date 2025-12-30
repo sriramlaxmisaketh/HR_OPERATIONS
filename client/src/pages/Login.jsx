@@ -3,12 +3,10 @@ import { authAPI } from '../services/api';
 import './Login.css';
 
 const Login = () => {
-  // Form state
+  // Form state - simplified, no role selection needed
   const [formData, setFormData] = useState({
     username: '',
-    password: '',
-    role: '',
-    subRole: ''
+    password: ''
   });
 
   // UI state
@@ -22,13 +20,6 @@ const Login = () => {
   // Transition state for institute switching
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [displayedInstitute, setDisplayedInstitute] = useState('GNI');
-
-  // Available roles
-  const roles = ['Management', 'HR', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'Employee', 'General Administration'];
-
-  // Sub-roles for specific roles
-  const managementSubRoles = ['VC', 'MD', 'JD', 'GM', 'AGM', 'Associate Director', 'Assistant Director', 'Placement'];
-  const generalAdminSubRoles = ['Hostel', 'Security', 'Transport', 'Attender'];
 
   // Institute configurations
   const instituteConfig = {
@@ -84,12 +75,7 @@ const Login = () => {
   // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // Reset subRole when role changes
-    if (name === 'role') {
-      setFormData(prev => ({ ...prev, [name]: value, subRole: '' }));
-    } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
-    }
+    setFormData(prev => ({ ...prev, [name]: value }));
     setError('');
     setSuccess('');
   };
@@ -100,7 +86,7 @@ const Login = () => {
     setError('');
     setSuccess('');
 
-    // Validation
+    // Validation - only username and password needed
     if (!formData.username.trim()) {
       setError('Username is required');
       return;
@@ -109,21 +95,17 @@ const Login = () => {
       setError('Password is required');
       return;
     }
-    if (!formData.role) {
-      setError('Please select a role');
-      return;
-    }
 
     setLoading(true);
 
     try {
+      // Role is no longer sent - it's determined from the database
       const response = await authAPI.login({
         username: formData.username.trim().toLowerCase(),
-        password: formData.password,
-        role: formData.role
+        password: formData.password
       });
 
-      // Store token and user data
+      // Store token and user data (role comes from server)
       localStorage.setItem('token', response.data.token);
       localStorage.setItem('user', JSON.stringify(response.data));
 
@@ -290,75 +272,7 @@ const Login = () => {
                 </div>
               </div>
 
-              {/* Role Selection */}
-              <div className="form-group">
-                <label htmlFor="role">
-                  Select Role <span className="required">*</span>
-                </label>
-                <div className="input-wrapper">
-                  <select
-                    id="role"
-                    name="role"
-                    className="form-select"
-                    value={formData.role}
-                    onChange={handleChange}
-                    disabled={loading}
-                  >
-                    <option value="">-- Select Role --</option>
-                    {roles.map(role => (
-                      <option key={role} value={role}>{role}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Sub-Role Selection for Management */}
-              {formData.role === 'Management' && (
-                <div className="form-group">
-                  <label htmlFor="subRole">
-                    Select Position <span className="required">*</span>
-                  </label>
-                  <div className="input-wrapper">
-                    <select
-                      id="subRole"
-                      name="subRole"
-                      className="form-select"
-                      value={formData.subRole}
-                      onChange={handleChange}
-                      disabled={loading}
-                    >
-                      <option value="">-- Select Position --</option>
-                      {managementSubRoles.map(subRole => (
-                        <option key={subRole} value={subRole}>{subRole}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-
-              {/* Sub-Role Selection for General Administration */}
-              {formData.role === 'General Administration' && (
-                <div className="form-group">
-                  <label htmlFor="subRole">
-                    Select Department <span className="required">*</span>
-                  </label>
-                  <div className="input-wrapper">
-                    <select
-                      id="subRole"
-                      name="subRole"
-                      className="form-select"
-                      value={formData.subRole}
-                      onChange={handleChange}
-                      disabled={loading}
-                    >
-                      <option value="">-- Select Department --</option>
-                      {generalAdminSubRoles.map(subRole => (
-                        <option key={subRole} value={subRole}>{subRole}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
+              {/* Role selection removed - role is automatically determined from database */}
 
 
 

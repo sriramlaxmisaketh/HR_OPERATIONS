@@ -77,6 +77,16 @@ const settingsItems = [
     ),
   },
   {
+    id: 'auditlog',
+    label: 'User Audit Log',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </svg>
+    ),
+  },
+  {
     id: 'hrProfile',
     label: 'HR Profile',
     icon: (
@@ -88,10 +98,10 @@ const settingsItems = [
   },
 ];
 
-const HRLayout = ({ 
-  children, 
-  activeTab, 
-  setActiveTab, 
+const HRLayout = ({
+  children,
+  activeTab,
+  setActiveTab,
   pendingCount = 0,
   user = {},
   userProfile = null,
@@ -160,7 +170,7 @@ const HRLayout = ({
         {/* User Profile - Center of Attraction */}
         <div className="sidebar-profile">
           {/* Collapse Toggle - Inside Sidebar */}
-          <button 
+          <button
             className="sidebar-toggle-btn"
             onClick={() => setCollapsed(!collapsed)}
             title={collapsed ? 'Expand' : 'Collapse'}
@@ -180,13 +190,13 @@ const HRLayout = ({
           </button>
 
           {/* Avatar */}
-          <div 
+          <div
             className="sidebar-avatar"
             onClick={() => handleNavClick('hrProfile')}
             style={{ cursor: 'pointer' }}
           >
             {userProfile?.personalInfo?.profilePicture ? (
-              <img 
+              <img
                 src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
                 alt="Profile"
                 onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
@@ -250,8 +260,8 @@ const HRLayout = ({
         <header className="hr-header">
           <div className="hr-header-left">
             {/* Mobile menu toggle */}
-            <button 
-              className="hr-header-action" 
+            <button
+              className="hr-header-action"
               onClick={() => setMobileOpen(!mobileOpen)}
               style={{ display: 'none' }} // Show on mobile via CSS
             >
@@ -261,7 +271,7 @@ const HRLayout = ({
                 <line x1="3" y1="18" x2="21" y2="18" />
               </svg>
             </button>
-            
+
             {/* Logo & Branding */}
             <div className="hr-header-brand">
               {logo && <img src={logo} alt="Logo" className="hr-header-logo" />}
@@ -269,7 +279,7 @@ const HRLayout = ({
             </div>
 
             <div className="hr-header-divider"></div>
-            
+
             <h1 className="hr-header-title">
               {activeTab === 'overview' && 'Dashboard'}
               {activeTab === 'list' && 'Employee Directory'}
@@ -277,6 +287,7 @@ const HRLayout = ({
               {activeTab === 'create' && 'Add New Employee'}
               {activeTab === 'detail' && 'Employee Profile'}
               {activeTab === 'appraisals' && 'Appraisals'}
+              {activeTab === 'auditlog' && 'User Audit Log'}
               {activeTab === 'hrProfile' && 'HR Profile'}
             </h1>
           </div>
@@ -288,10 +299,10 @@ const HRLayout = ({
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
-              <input 
-                type="text" 
-                className="hr-search-input" 
-                placeholder="Search employees..." 
+              <input
+                type="text"
+                className="hr-search-input"
+                placeholder="Search employees..."
                 value={localSearchQuery}
                 onChange={handleSearchChange}
               />
@@ -299,7 +310,7 @@ const HRLayout = ({
 
             {/* Notifications Dropdown */}
             <div style={{ position: 'relative' }}>
-              <button 
+              <button
                 className="hr-header-action"
                 onClick={() => setNotificationOpen(!notificationOpen)}
                 style={{ position: 'relative' }}
@@ -321,10 +332,10 @@ const HRLayout = ({
                   }} />
                 )}
               </button>
-              
+
               {/* Dropdown Panel */}
               {notificationOpen && (
-                <div 
+                <div
                   style={{
                     position: 'absolute',
                     top: '100%',
@@ -356,7 +367,7 @@ const HRLayout = ({
                       </div>
                     ) : (
                       pendingList.slice(0, 5).map((emp, idx) => (
-                        <div 
+                        <div
                           key={emp._id || idx}
                           onClick={() => { setNotificationOpen(false); setActiveTab('pending'); }}
                           style={{
@@ -397,7 +408,7 @@ const HRLayout = ({
                     )}
                   </div>
                   {pendingList.length > 5 && (
-                    <div 
+                    <div
                       onClick={() => { setNotificationOpen(false); setActiveTab('pending'); }}
                       style={{ padding: '12px 16px', textAlign: 'center', color: '#3b82f6', fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer', borderTop: '1px solid var(--neutral-200)' }}
                     >
@@ -409,7 +420,7 @@ const HRLayout = ({
             </div>
 
             {/* Dark Mode Toggle */}
-            <button 
+            <button
               className="hr-header-action"
               onClick={toggleDarkMode}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -435,7 +446,7 @@ const HRLayout = ({
             </button>
 
             {/* Logout Button */}
-            <button 
+            <button
               className="logout-btn"
               onClick={() => setShowLogoutModal(true)}
               title="Logout"
@@ -473,8 +484,8 @@ const HRLayout = ({
 
       {/* Mobile Overlay */}
       {mobileOpen && (
-        <div 
-          className="sidebar-overlay" 
+        <div
+          className="sidebar-overlay"
           onClick={() => setMobileOpen(false)}
           style={{
             position: 'fixed',
@@ -487,7 +498,7 @@ const HRLayout = ({
 
       {/* Logout Confirmation Modal */}
       {showLogoutModal && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -501,7 +512,7 @@ const HRLayout = ({
           }}
           onClick={() => setShowLogoutModal(false)}
         >
-          <div 
+          <div
             style={{
               background: 'var(--card-bg, #fff)',
               borderRadius: '16px',
@@ -530,14 +541,14 @@ const HRLayout = ({
                 <line x1="12" y1="2" x2="12" y2="12"></line>
               </svg>
             </div>
-            
+
             <h3 style={{ margin: '0 0 8px', fontSize: '1.25rem', fontWeight: 600, color: 'var(--neutral-800)' }}>
               Logout Confirmation
             </h3>
             <p style={{ margin: '0 0 24px', color: 'var(--neutral-500)', fontSize: '0.95rem' }}>
               Are you sure you want to logout? You'll need to login again to access the portal.
             </p>
-            
+
             {/* Buttons */}
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
               <button

@@ -56,9 +56,11 @@ export const employeeAPI = {
   verify: (id) => api.post(`/employees/${id}/verify`),
   sendComment: (id, comment) => api.post(`/employees/${id}/comment`, { comment }),
   updateCredentials: (id, data) => api.put(`/employees/${id}/credentials`, data),
+  updateProfile: (id, data) => api.put(`/employees/${id}/profile`, data),
   toggleAppraisal: (id) => api.post(`/employees/${id}/toggle-appraisal`),
   reactivate: (id) => api.post(`/employees/${id}/reactivate`),
-  unlock: (id, reason) => api.post(`/employees/${id}/unlock`, { reason })
+  unlock: (id, reason) => api.post(`/employees/${id}/unlock`, { reason }),
+  getLogs: (params) => api.get('/employees/logs', { params })
 };
 
 // Profile API (Employee only)
