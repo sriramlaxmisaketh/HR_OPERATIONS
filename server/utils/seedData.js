@@ -2,6 +2,7 @@ import Branch from '../models/Branch.js';
 import Institute from '../models/Institute.js';
 import User from '../models/User.js';
 import EmployeeProfile from '../models/EmployeeProfile.js';
+import HRProfile from '../models/HRProfile.js';
 import bcrypt from 'bcryptjs';
 
 // Migration function to fix old profile data (uses direct MongoDB operations to bypass validation)
@@ -110,6 +111,42 @@ const migrateProfileData = async () => {
   }
 };
 
+// Ensure HR user has an HRProfile with empId EMP011
+const ensureHRProfile = async () => {
+  try {
+    // Find HR user(s)
+    const hrUsers = await User.find({ role: 'HR' });
+    
+    for (const hrUser of hrUsers) {
+      // Check if HR already has an HRProfile
+      let profile = await HRProfile.findOne({ userId: hrUser._id });
+      
+      if (profile) {
+        // If profile exists but no employeeId, set to EMP011
+        if (!profile.professionalInfo?.employeeId) {
+          profile.professionalInfo = profile.professionalInfo || {};
+          profile.professionalInfo.employeeId = 'EMP011';
+          await profile.save();
+          console.log(`Updated HR user ${hrUser.username} with empId: EMP011`);
+        }
+      } else {
+        // Create new HRProfile with empId EMP011
+        await HRProfile.create({
+          userId: hrUser._id,
+          professionalInfo: {
+            employeeId: 'EMP011',
+            department: 'Human Resources',
+            designation: 'HR Admin'
+          }
+        });
+        console.log(`Created HR profile for ${hrUser.username} with empId: EMP011`);
+      }
+    }
+  } catch (error) {
+    console.error('Error ensuring HR profile:', error.message);
+  }
+};
+
 // Helper function to seed demo users when institutes already exist
 const seedDemoUsers = async () => {
   try {
@@ -143,6 +180,9 @@ const seedData = async () => {
   try {
     // Migrate any existing profiles to new schema format
     await migrateProfileData();
+    
+    // Ensure HR user has an EmployeeProfile with empId EMP011
+    await ensureHRProfile();
     
     // Check if institutes already exist - if so, ensure they have the type field
     const existingInstituteCount = await Institute.countDocuments();

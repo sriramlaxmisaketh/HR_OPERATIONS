@@ -4,10 +4,19 @@ import bcrypt from 'bcryptjs';
 const userSchema = new mongoose.Schema({
   username: {
     type: String,
-    required: [true, 'Username is required'],
-    unique: true,
+    required: [true, 'Name is required'],
     trim: true,
-    lowercase: true
+    // Note: No lowercase transformation - preserve original case
+    // No unique constraint - we now use Employee ID for login
+    validate: {
+      validator: function(v) {
+        // Allow only letters (including accented), spaces, and common name characters 
+        // like hyphens, apostrophes, and periods (for titles like Mr., Mrs., Ms., Dr.)
+        // Reject numbers and special symbols
+        return /^[A-Za-zÀ-ÖØ-öø-ÿ\s'.-]+$/.test(v);
+      },
+      message: 'Name can only contain letters, spaces, and common punctuation (hyphens, periods), no numbers or special symbols'
+    }
   },
   password: {
     type: String,

@@ -289,7 +289,7 @@
   padding: 1.5rem;
   box-shadow: var(--glass-shadow);
   border: 1px solid white;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .glass-table {

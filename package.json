@@ -1,5 +1,17 @@
 {
+  "name": "hr-application",
+  "version": "1.0.0",
+  "description": "HR Management System - Full Stack Application",
+  "scripts": {
+    "dev:smart": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm run dev",
+    "install:all": "npm install && cd client && npm install && cd ../server && npm install"
+  },
   "dependencies": {
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
   }
 }

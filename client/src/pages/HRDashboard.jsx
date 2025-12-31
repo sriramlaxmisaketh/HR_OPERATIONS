@@ -390,6 +390,83 @@ const HRDashboard = () => {
     }
   };
 
+  // Helper function to normalize header names from various formats to expected camelCase
+  const normalizeHeader = (header) => {
+    if (!header) return '';
+    
+    // Remove asterisks and trim
+    const cleaned = String(header).replace(/\*/g, '').trim().toLowerCase();
+    
+    // Header mappings for common variations
+    const headerMappings = {
+      // Employee ID variations
+      'employeeid': 'employeeId',
+      'employee id': 'employeeId',
+      'employee_id': 'employeeId',
+      'emp id': 'employeeId',
+      'emp_id': 'employeeId',
+      'empid': 'employeeId',
+      'id': 'employeeId',
+      
+      // Username/Name variations
+      'username': 'username',
+      'user name': 'username',
+      'user_name': 'username',
+      'name': 'username',
+      'full name': 'username',
+      'fullname': 'username',
+      'full_name': 'username',
+      'employee name': 'username',
+      'employeename': 'username',
+      
+      // Role variations
+      'role': 'role',
+      'designation': 'role',
+      'position': 'role',
+      
+      // Institute Code variations
+      'institutecode': 'instituteCode',
+      'institute code': 'instituteCode',
+      'institute_code': 'instituteCode',
+      'institute': 'instituteCode',
+      'inst code': 'instituteCode',
+      'inst_code': 'instituteCode',
+      
+      // Branch Code variations
+      'branchcode': 'branchCode',
+      'branch code': 'branchCode',
+      'branch_code': 'branchCode',
+      'branch': 'branchCode',
+      'department': 'branchCode',
+      'dept': 'branchCode',
+      
+      // Joining Date variations
+      'joiningdate': 'joiningDate',
+      'joining date': 'joiningDate',
+      'joining_date': 'joiningDate',
+      'doj': 'joiningDate',
+      'date of joining': 'joiningDate',
+      'dateofjoining': 'joiningDate',
+      
+      // Date of Birth variations
+      'dateofbirth': 'dateOfBirth',
+      'date of birth': 'dateOfBirth',
+      'date_of_birth': 'dateOfBirth',
+      'dob': 'dateOfBirth',
+      'birthdate': 'dateOfBirth',
+      'birth date': 'dateOfBirth'
+    };
+    
+    return headerMappings[cleaned] || header.trim();
+  };
+
+  // Check if a row looks like a header row
+  const isHeaderRow = (cells) => {
+    const normalizedCells = cells.map(c => normalizeHeader(c));
+    // Must have at least employeeId or username to be considered a valid header
+    return normalizedCells.includes('employeeId') || normalizedCells.includes('username');
+  };
+
   const parseCSV = (text) => {
     // Split by newline and trim
     const lines = text.split(/\r?\n/);
@@ -400,8 +477,9 @@ const HRDashboard = () => {
       const line = lines[i].trim();
       if (!line || line.startsWith('#')) continue;
       
-      // Check if this line looks like the header
-      if (line.toLowerCase().includes('employeeid') && line.toLowerCase().includes('username')) {
+      // Check if this line looks like the header using flexible detection
+      const cells = line.split(',').map(c => c.trim());
+      if (isHeaderRow(cells)) {
         headerIndex = i;
         break;
       }
@@ -409,8 +487,9 @@ const HRDashboard = () => {
 
     if (headerIndex === -1) return [];
     
-    // Parse headers
-    const headers = lines[headerIndex].split(',').map(h => h.replace('*', '').trim());
+    // Parse headers and normalize them
+    const rawHeaders = lines[headerIndex].split(',').map(h => h.replace('*', '').trim());
+    const headers = rawHeaders.map(h => normalizeHeader(h));
     
     const data = [];
     
@@ -460,22 +539,48 @@ const HRDashboard = () => {
       
       if (jsonData.length < 2) return [];
       
-      // First row is headers
-      const headers = jsonData[0].map(h => String(h || '').replace('*', '').trim());
+      // Find header row (could be first row or could have instructions above)
+      let headerRowIndex = 0;
+      for (let i = 0; i < Math.min(jsonData.length, 5); i++) {
+        const row = jsonData[i];
+        if (row && isHeaderRow(row.map(c => String(c || '')))) {
+          headerRowIndex = i;
+          break;
+        }
+      }
+      
+      // Get raw headers and normalize them
+      const rawHeaders = jsonData[headerRowIndex].map(h => String(h || '').replace('*', '').trim());
+      const headers = rawHeaders.map(h => normalizeHeader(h));
       const data = [];
       
-      for (let i = 1; i < jsonData.length; i++) {
+      for (let i = headerRowIndex + 1; i < jsonData.length; i++) {
         const values = jsonData[i];
-        if (!values || values.length < 4) continue;
+        if (!values || values.length < 2) continue;
+        
+        // Check if row has any non-empty values
+        const hasData = values.some(v => v !== undefined && v !== null && String(v).trim() !== '');
+        if (!hasData) continue;
         
         const row = {};
         headers.forEach((header, index) => {
           let value = values[index];
+          
           // Handle Excel dates (they come as numbers)
-          if (header.toLowerCase().includes('date') && typeof value === 'number') {
+          // Check both normalized header and if it includes 'date'
+          const isDateField = header === 'joiningDate' || header === 'dateOfBirth' || 
+                              (typeof rawHeaders[index] === 'string' && rawHeaders[index].toLowerCase().includes('date'));
+          
+          if (isDateField && typeof value === 'number') {
             const date = XLSX.SSF.parse_date_code(value);
             value = `${date.y}-${String(date.m).padStart(2, '0')}-${String(date.d).padStart(2, '0')}`;
           }
+          
+          // Uppercase employee ID
+          if (header === 'employeeId' && value) {
+            value = String(value).trim().toUpperCase();
+          }
+          
           row[header] = value !== undefined ? String(value).trim() : '';
         });
         data.push(row);
@@ -1437,7 +1542,7 @@ const HRDashboard = () => {
                 <table className="glass-table">
                   <thead>
                     <tr>
-                      <th>Username</th>
+                      <th>Employee ID</th>
                       <th>Role</th>
                       <th>Branch</th>
                       <th>Institute</th>
@@ -1482,9 +1587,12 @@ const HRDashboard = () => {
                                   fontWeight: "bold",
                                 }}
                               >
-                                {emp.username.charAt(0).toUpperCase()}
+                                {(emp.profile?.basicInfo?.empId || emp.username || '?').charAt(0).toUpperCase()}
                               </div>
-                              {emp.username}
+                              <div>
+                                <div style={{ fontWeight: 500 }}>{emp.profile?.basicInfo?.empId || '-'}</div>
+                                <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{emp.username}</div>
+                              </div>
                             </div>
                           </td>
                           <td>
@@ -2468,20 +2576,50 @@ const HRDashboard = () => {
               {/* Bulk Upload Interface */}
               {bulkUploadMode && !bulkValidationResults && !bulkUploadProgress.results && (
                 <div className="bulk-upload-interface">
-                  {/* Step 1: Download Template */}
+                  {/* Step 1: Get Template */}
                   <div className="bulk-step">
                     <div className="bulk-step-number">1</div>
                     <div className="bulk-step-content">
-                      <h4>Download Template</h4>
-                      <p>Get the CSV template with the correct format</p>
-                      <button className="download-template-btn" onClick={handleDownloadTemplate}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                          <polyline points="7 10 12 15 17 10" />
-                          <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
-                        Download CSV Template
-                      </button>
+                      <h4>Get Template</h4>
+                      <p>Choose your preferred format to get started</p>
+                      
+                      <div style={{ display: 'flex', gap: '12px', marginTop: '12px', flexWrap: 'wrap' }}>
+                        {/* Excel/CSV Template Button */}
+                        <button 
+                          className="download-template-btn" 
+                          onClick={handleDownloadTemplate}
+                          style={{ flex: 1, minWidth: '180px' }}
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                          </svg>
+                          📊 Download Excel Template
+                        </button>
+                        
+                        {/* Google Sheet Button */}
+                        <button 
+                          className="download-template-btn"
+                          onClick={() => window.open('https://docs.google.com/spreadsheets/d/1e1JRTXezRTsz-BWe_N1sOmb6xZH1lW5TTOwVqbE9cFY/edit?usp=sharing', '_blank')}
+                          style={{ 
+                            flex: 1, 
+                            minWidth: '180px', 
+                            background: 'linear-gradient(135deg, #34a853 0%, #4285f4 100%)',
+                            border: 'none'
+                          }}
+                        >
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1.99 6H13V7h4.01v2zm0 4H13v-2h4.01v2zm-6 4H7v-2h4.01v2zm0-4H7v-2h4.01v2zm0-4H7V7h4.01v2zm6 8h-4.01v-2H17v2z"/>
+                          </svg>
+                          📝 Open Google Sheet Template
+                        </button>
+                      </div>
+                      
+                      <div className="template-hint" style={{ marginTop: '12px' }}>
+                        <span className="hint-icon">💡</span>
+                        <span>Google Sheet: Make a copy, fill data, then download as Excel/CSV</span>
+                      </div>
                     </div>
                   </div>
 
@@ -2490,10 +2628,36 @@ const HRDashboard = () => {
                     <div className="bulk-step-number">2</div>
                     <div className="bulk-step-content">
                       <h4>Fill in Employee Data</h4>
-                      <p>Open the template in Excel or Google Sheets and fill in employee details</p>
-                      <div className="template-hint">
-                        <span className="hint-icon">💡</span>
-                        <span>Required fields: Employee ID, Username, Role, Institute Code</span>
+                      <p>Complete the template with employee details</p>
+                      
+                      {/* Clean instructions table */}
+                      <div style={{ 
+                        background: 'var(--neutral-50)', 
+                        borderRadius: '8px', 
+                        padding: '12px', 
+                        marginTop: '12px',
+                        fontSize: '0.85rem'
+                      }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                          <thead>
+                            <tr style={{ borderBottom: '1px solid var(--neutral-200)' }}>
+                              <th style={{ textAlign: 'left', padding: '6px', fontWeight: 600 }}>Field</th>
+                              <th style={{ textAlign: 'left', padding: '6px', fontWeight: 600 }}>Required</th>
+                              <th style={{ textAlign: 'left', padding: '6px', fontWeight: 600 }}>Example</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr><td style={{ padding: '4px 6px' }}>Employee ID</td><td style={{ padding: '4px 6px', color: '#ef4444' }}>✓ Yes</td><td style={{ padding: '4px 6px', color: '#6b7280' }}>EMP001</td></tr>
+                            <tr><td style={{ padding: '4px 6px' }}>Name</td><td style={{ padding: '4px 6px', color: '#ef4444' }}>✓ Yes</td><td style={{ padding: '4px 6px', color: '#6b7280' }}>John Doe</td></tr>
+                            <tr><td style={{ padding: '4px 6px' }}>Role</td><td style={{ padding: '4px 6px', color: '#ef4444' }}>✓ Yes</td><td style={{ padding: '4px 6px', color: '#6b7280' }}>Employee, HOD, Management</td></tr>
+                            <tr><td style={{ padding: '4px 6px' }}>Institute Code</td><td style={{ padding: '4px 6px', color: '#ef4444' }}>✓ Yes</td><td style={{ padding: '4px 6px', color: '#6b7280' }}>GNITC, GNIT, GNIPS...</td></tr>
+                            <tr><td style={{ padding: '4px 6px' }}>Branch Code</td><td style={{ padding: '4px 6px', color: '#22c55e' }}>Optional*</td><td style={{ padding: '4px 6px', color: '#6b7280' }}>CSE, ECE, ME...</td></tr>
+                            <tr><td style={{ padding: '4px 6px' }}>Joining Date</td><td style={{ padding: '4px 6px', color: '#22c55e' }}>Optional</td><td style={{ padding: '4px 6px', color: '#6b7280' }}>2024-01-15</td></tr>
+                          </tbody>
+                        </table>
+                        <div style={{ marginTop: '8px', fontSize: '0.8rem', color: '#6b7280' }}>
+                          * Required for Employee and HOD roles
+                        </div>
                       </div>
                     </div>
                   </div>

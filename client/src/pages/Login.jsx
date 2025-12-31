@@ -3,9 +3,9 @@ import { authAPI } from '../services/api';
 import './Login.css';
 
 const Login = () => {
-  // Form state - simplified, no role selection needed
+  // Form state - simplified, using Employee ID for login
   const [formData, setFormData] = useState({
-    username: '',
+    employeeId: '',
     password: ''
   });
 
@@ -86,9 +86,9 @@ const Login = () => {
     setError('');
     setSuccess('');
 
-    // Validation - only username and password needed
-    if (!formData.username.trim()) {
-      setError('Username is required');
+    // Validation - Employee ID and password needed
+    if (!formData.employeeId.trim()) {
+      setError('Employee ID is required');
       return;
     }
     if (!formData.password) {
@@ -99,9 +99,9 @@ const Login = () => {
     setLoading(true);
 
     try {
-      // Role is no longer sent - it's determined from the database
+      // Use employeeId for authentication (case-insensitive)
       const response = await authAPI.login({
-        username: formData.username.trim().toLowerCase(),
+        employeeId: formData.employeeId.trim().toUpperCase(),
         password: formData.password
       });
 
@@ -232,19 +232,19 @@ const Login = () => {
                 </button>
               </div>
 
-              {/* Username */}
+              {/* Employee ID */}
               <div className="form-group">
-                <label htmlFor="username">
-                  Username <span className="required">*</span>
+                <label htmlFor="employeeId">
+                  Employee ID <span className="required">*</span>
                 </label>
                 <div className="input-wrapper">
                   <input
                     type="text"
-                    id="username"
-                    name="username"
+                    id="employeeId"
+                    name="employeeId"
                     className="form-input"
-                    placeholder="Enter your username"
-                    value={formData.username}
+                    placeholder="Enter your Employee ID (e.g., EMP001)"
+                    value={formData.employeeId}
                     onChange={handleChange}
                     autoComplete="username"
                     disabled={loading}

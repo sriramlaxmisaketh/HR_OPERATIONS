@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import EmployeeProfile from '../models/EmployeeProfile.js';
+import HRProfile from '../models/HRProfile.js';
 
 // Generate JWT token
 const generateToken = (id) => {
@@ -13,17 +15,55 @@ const generateToken = (id) => {
 // @access  Public
 const loginUser = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { employeeId, password } = req.body;
 
-    // Validate required fields (role no longer required - use stored role)
-    if (!username || !password) {
-      return res.status(400).json({ message: 'Please provide username and password' });
+    // Validate required fields
+    if (!employeeId || !password) {
+      return res.status(400).json({ message: 'Please provide Employee ID and password' });
     }
 
-    // Find user by username
-    const user = await User.findOne({ username: username.toLowerCase() })
-      .populate('branch', 'name code')
-      .populate('institute', 'name code');
+    let user = null;
+    let foundEmployeeId = '';
+
+    // 1. Try to find by Employee ID in EmployeeProfile (for regular employees)
+    const employeeProfile = await EmployeeProfile.findOne({
+      'basicInfo.empId': { $regex: new RegExp(`^${employeeId.trim()}$`, 'i') }
+    });
+
+    if (employeeProfile) {
+      user = await User.findById(employeeProfile.userId)
+        .populate('branch', 'name code')
+        .populate('institute', 'name code');
+      foundEmployeeId = employeeProfile.basicInfo?.empId || '';
+    }
+    
+    // 2. Try to find by Employee ID in HRProfile (for HR users)
+    if (!user) {
+      const hrProfile = await HRProfile.findOne({
+        'professionalInfo.employeeId': { $regex: new RegExp(`^${employeeId.trim()}$`, 'i') }
+      });
+      
+      if (hrProfile) {
+        user = await User.findById(hrProfile.userId)
+          .populate('branch', 'name code')
+          .populate('institute', 'name code');
+        foundEmployeeId = hrProfile.professionalInfo?.employeeId || '';
+      }
+    }
+
+    // 3. Fallback: try to find by username (for backward compatibility)
+    if (!user) {
+      user = await User.findOne({ username: { $regex: new RegExp(`^${employeeId.trim()}$`, 'i') } })
+        .populate('branch', 'name code')
+        .populate('institute', 'name code');
+      
+      if (user) {
+        // Check if this user has an EmployeeProfile or HRProfile with empId
+        const empProfile = await EmployeeProfile.findOne({ userId: user._id });
+        const hrProfile = await HRProfile.findOne({ userId: user._id });
+        foundEmployeeId = empProfile?.basicInfo?.empId || hrProfile?.professionalInfo?.employeeId || '';
+      }
+    }
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
@@ -40,10 +80,11 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    // Return user data with token - role comes from database
+    // Return user data with token
     res.json({
       _id: user._id,
       username: user.username,
+      employeeId: foundEmployeeId,
       role: user.role,
       subRole: user.subRole || '',
       branch: user.branch,

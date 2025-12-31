@@ -27,15 +27,13 @@ const createEmployee = async (req, res) => {
       });
     }
 
-    // Check if username already exists
-    const existingUser = await User.findOne({ username: username.toLowerCase() });
-    if (existingUser) {
-      return res.status(400).json({ message: 'Username already exists' });
-    }
+    // Note: We no longer need to check for duplicate usernames since we use Employee ID for login
+    // Username is just the employee's display name
+
 
     // Create user data
     const userData = {
-      username: username.toLowerCase(),
+      username: username.trim(),
       password,
       role,
       institute,
@@ -126,9 +124,11 @@ const getAllEmployees = async (req, res) => {
         return {
           ...emp.toObject(),
           profile: profile ? {
+            basicInfo: profile.basicInfo,
             personalInfo: profile.personalInfo,
             professionalInfo: profile.professionalInfo,
-            verificationStatus: profile.verificationStatus
+            verificationStatus: profile.verificationStatus,
+            appraisalStatus: profile.appraisalStatus
           } : null,
           creationLog: creationLog ? {
             createdBy: creationLog.createdByName,
@@ -344,12 +344,8 @@ const updateCredentials = async (req, res) => {
 
     // Update fields if provided
     if (username && username !== user.username) {
-      // Check if new username is already taken
-      const existingUser = await User.findOne({ username: username.toLowerCase(), _id: { $ne: id } });
-      if (existingUser) {
-        return res.status(400).json({ message: 'Username already exists' });
-      }
-      user.username = username.toLowerCase();
+      // Username is just the display name, no uniqueness check needed
+      user.username = username.trim();
     }
 
     if (password) {
@@ -700,36 +696,15 @@ const getAllCreationLogs = async (req, res) => {
 // @access  Private (HR only)
 const getCSVTemplate = async (req, res) => {
   try {
-    // Get all institutes and branches from the database
-    const institutes = await Institute.find().select('name code type');
-    const branches = await Branch.find().populate('institute', 'code').select('name code institute');
-
-    // Build institute codes list
-    const instituteInfo = institutes.map(i => `${i.code} (${i.name})`).join(', ');
-    
-    // Build branch codes list grouped by institute
-    const branchInfo = branches.map(b => `${b.code} [${b.institute?.code || 'N/A'}]`).join(', ');
-
-    // CSV header with instructions
+    // Clean CSV template with minimal instructions
+    // Instructions are now shown in the UI, not in the file
     const csvContent = [
-      '# BULK EMPLOYEE UPLOAD TEMPLATE',
-      '# Instructions:',
-      '# 1. Fill in all required fields (marked with *)',
-      '# 2. Delete these instruction lines before uploading',
-      '# 3. Available Roles: Employee, HOD, Management, General Administration',
-      `# 4. Available Institutes: ${instituteInfo}`,
-      `# 5. Available Branches (required for Employee/HOD): ${branchInfo}`,
-      '# 6. Date format: YYYY-MM-DD (e.g., 2024-01-15)',
-      '# 7. Username must be unique',
-      '',
-      'employeeId*,username*,role*,instituteCode*,branchCode,joiningDate',
-      'EMP001,john_doe,Employee,GNI,CSE,2024-01-15',
-      'EMP002,jane_smith,HOD,GNU,ECE,2024-02-01',
-      'EMP003,admin_user,Management,GNI,,2024-03-10'
+      'Employee ID,Name,Role,Institute Code,Branch Code,Joining Date',
+      'EMP001,John Doe,Employee,GNITC,CSE,15-01-2024'
     ].join('\n');
 
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename="employee_bulk_upload_template.csv"');
+    res.setHeader('Content-Disposition', 'attachment; filename="employee_template.csv"');
     res.send(csvContent);
 
   } catch (error) {
@@ -745,7 +720,13 @@ const bulkCreateEmployees = async (req, res) => {
   try {
     const { employees: employeeData, defaultPassword = 'Welcome@123' } = req.body;
 
+    console.log('[BULK CREATE] Received request body:', JSON.stringify(req.body, null, 2));
+    console.log('[BULK CREATE] Employee data:', employeeData);
+    console.log('[BULK CREATE] Is array:', Array.isArray(employeeData));
+    console.log('[BULK CREATE] Length:', employeeData?.length);
+
     if (!employeeData || !Array.isArray(employeeData) || employeeData.length === 0) {
+      console.log('[BULK CREATE] Validation failed - empty or invalid data');
       return res.status(400).json({ message: 'Please provide employee data array' });
     }
 
@@ -833,7 +814,7 @@ const bulkCreateEmployees = async (req, res) => {
       try {
         // Create user data
         const userData = {
-          username: emp.username.toLowerCase(),
+          username: emp.username.trim(),
           password: defaultPassword,
           role: emp.role,
           institute: institute._id,
