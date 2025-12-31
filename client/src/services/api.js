@@ -60,7 +60,11 @@ export const employeeAPI = {
   toggleAppraisal: (id) => api.post(`/employees/${id}/toggle-appraisal`),
   reactivate: (id) => api.post(`/employees/${id}/reactivate`),
   unlock: (id, reason) => api.post(`/employees/${id}/unlock`, { reason }),
-  getLogs: (params) => api.get('/employees/logs', { params })
+  getLogs: (params) => api.get('/employees/logs', { params }),
+  // Bulk upload methods
+  downloadTemplate: () => api.get('/employees/template', { responseType: 'blob' }),
+  bulkValidate: (employees) => api.post('/employees/bulk-validate', { employees }),
+  bulkCreate: (employees) => api.post('/employees/bulk-create', { employees })
 };
 
 // Profile API (Employee only)
@@ -123,6 +127,25 @@ export const appraisalAPI = {
   activate: (employeeProfileId) => api.post(`/appraisal/activate/${employeeProfileId}`),
   deactivate: (employeeProfileId) => api.post(`/appraisal/deactivate/${employeeProfileId}`),
   getAll: (params) => api.get('/appraisal/all', { params })
+};
+
+// HOD API (Head of Department Portal)
+export const hodAPI = {
+  // Dashboard
+  getDashboardStats: () => api.get('/hod/dashboard'),
+  
+  // Faculty management
+  getFaculty: (params) => api.get('/hod/faculty', { params }),
+  getFacultyById: (id) => api.get(`/hod/faculty/${id}`),
+  updateFacultyProfile: (id, data) => api.put(`/hod/faculty/${id}/profile`, data),
+  
+  // Appraisal review
+  getAppraisals: (params) => api.get('/hod/appraisals', { params }),
+  getAppraisalById: (id) => api.get(`/hod/appraisals/${id}`),
+  reviewAppraisal: (id, data) => api.put(`/hod/appraisals/${id}/review`, data),
+  
+  // Analytics
+  getAnalytics: () => api.get('/hod/analytics')
 };
 
 // Form Validation Utilities

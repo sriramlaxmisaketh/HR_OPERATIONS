@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { profileAPI, uploadAPI, validators, appraisalAPI } from '../services/api';
 import TeachingAppraisal from '../components/TeachingAppraisal';
 import EmployeeLayout from '../components/EmployeeLayout';
+import HODLayout from '../components/HODLayout';
 import { UserIcon, GraduationIcon, BriefcaseIcon, ResearchIcon, BankIcon, HomeIcon, LogoutIcon, ChevronDownIcon, SaveIcon, SendIcon, EyeIcon, UploadIcon, PlusIcon, TrashIcon, HelpIcon, CheckCircleIcon, DocumentIcon, ClipboardIcon, AlertIcon, CheckIcon } from '../components/icons/Icons';
 import './EmployeeDashboard.css';
 
@@ -285,7 +286,9 @@ const EmployeeDashboard = () => {
   const [userAccountInfo, setUserAccountInfo] = useState(null);
 
   useEffect(() => {
-    if (user.role !== 'Employee') {
+    // Allow all employee-type roles to access their profile
+    const allowedRoles = ['Employee', 'HOD', 'Director', 'R&D', 'Management', 'Exam Cell', 'IQAC', 'General Administration'];
+    if (!allowedRoles.includes(user.role)) {
       navigate('/login');
       return;
     }
@@ -1100,8 +1103,24 @@ const EmployeeDashboard = () => {
   const statusInfo = getStatusInfo();
   const disabled = !isEditable() || saving;
 
+  // Layout selection for HOD consistency
+  const Layout = (user.role === 'HOD' || user.role === 'Director') ? HODLayout : EmployeeLayout;
+  const layoutProps = (user.role === 'HOD' || user.role === 'Director')
+    ? {
+        activeTab: 'profile',
+        setActiveTab: (tab) => { if (tab !== 'profile') navigate('/hod-dashboard'); },
+        user: user,
+        userProfile: profile,
+        departmentName: profile?.professionalInfo?.departmentName,
+        logo: '/logo.png'
+      }
+    : {
+        user: user,
+        profilePicture: formData.basicInfo.profilePicture
+    };
+
   return (
-    <EmployeeLayout user={user} profilePicture={formData.basicInfo.profilePicture}>
+    <Layout {...layoutProps}>
       <div className="employee-dashboard-content">
         {/* Teaching Appraisal Form - Full Screen Overlay */}
         {showAppraisal && (
@@ -3139,7 +3158,7 @@ const EmployeeDashboard = () => {
           </>
         )}
       </div>
-    </EmployeeLayout>
+    </Layout>
   );
 };
 

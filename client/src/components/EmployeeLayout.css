@@ -1,241 +1,378 @@
-/* ===== Employee Layout - Shared Layout Styles ===== */
+/* ===================================================================
+   EMPLOYEE PORTAL - LAYOUT STYLES (HR Portal Design System)
+   Premium layout with dark mode support
+   =================================================================== */
 
+/* ===== CSS VARIABLES (Design Tokens) ===== */
+:root {
+  /* Primary Palette - Deep Navy Blue */
+  --primary-50: #eff6ff;
+  --primary-100: #dbeafe;
+  --primary-200: #bfdbfe;
+  --primary-300: #93c5fd;
+  --primary-400: #60a5fa;
+  --primary-500: #3b82f6;
+  --primary-600: #2563eb;
+  --primary-700: #1d4ed8;
+  --primary-800: #1e40af;
+  --primary-900: #1e3a8a;
+
+  /* Accent */
+  --accent-500: #10b981;
+
+  /* Danger */
+  --danger-500: #f43f5e;
+
+  /* Neutrals */
+  --neutral-50: #f8fafc;
+  --neutral-100: #f1f5f9;
+  --neutral-200: #e2e8f0;
+  --neutral-300: #cbd5e1;
+  --neutral-400: #94a3b8;
+  --neutral-500: #64748b;
+  --neutral-600: #475569;
+  --neutral-700: #334155;
+  --neutral-800: #1e293b;
+  --neutral-900: #0f172a;
+
+  /* Layout */
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 72px;
+  --header-height: 64px;
+
+  /* Theme Colors */
+  --header-bg: rgba(255, 255, 255, 0.95);
+  --content-bg: #f1f5f9;
+  --card-bg: #ffffff;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+}
+
+/* ===== DARK MODE ===== */
+[data-theme="dark"] {
+  --neutral-50: #1e293b;
+  --neutral-100: #1e293b;
+  --neutral-200: #334155;
+  --neutral-300: #475569;
+  --neutral-400: #64748b;
+  --neutral-500: #94a3b8;
+  --neutral-600: #cbd5e1;
+  --neutral-700: #e2e8f0;
+  --neutral-800: #f1f5f9;
+  --neutral-900: #f8fafc;
+  
+  --header-bg: rgba(15, 23, 42, 0.95);
+  --content-bg: #0f172a;
+  --card-bg: #1e293b;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+/* ===== LAYOUT CONTAINER ===== */
 .employee-layout {
-    min-height: 100vh;
-    background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #dbeafe 100%);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    display: flex;
+  display: flex;
+  min-height: 100vh;
+  background: var(--content-bg);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background var(--transition-normal);
 }
 
 .employee-layout.sidebar-collapsed .layout-main-container {
-    margin-left: 70px;
+  margin-left: var(--sidebar-collapsed-width);
 }
 
 .employee-layout.sidebar-expanded .layout-main-container {
-    margin-left: 260px;
+  margin-left: var(--sidebar-width);
 }
 
 .layout-main-container {
-    flex: 1;
-    min-height: 100vh;
-    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
+  flex: 1;
+  min-height: 100vh;
+  transition: margin-left var(--transition-normal);
+  display: flex;
+  flex-direction: column;
 }
 
-/* ===== Top Header with Logo ===== */
-.layout-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    padding: 12px 32px;
-    background: rgba(255, 255, 255, 0.95);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(37, 99, 235, 0.1);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    min-height: 70px;
+/* ===== TOP HEADER ===== */
+.emp-header {
+  position: sticky;
+  top: 0;
+  height: var(--header-height);
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  z-index: 50;
 }
 
-/* Brand Section */
-.header-brand {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 220px;
+[data-theme="dark"] .emp-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.header-logo {
-    width: 48px;
-    height: 48px;
-    object-fit: contain;
+.emp-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
-.brand-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+/* Header Brand */
+.emp-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.brand-title {
-    font-size: 1.2rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, #dc2626 0%, #2563eb 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin: 0;
-    line-height: 1.2;
+.emp-header-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: contain;
 }
 
-.brand-subtitle {
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+.emp-header-brand-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  letter-spacing: -0.02em;
 }
 
-/* Center - Page Title */
-.header-center {
-    flex: 1;
-    text-align: center;
+[data-theme="dark"] .emp-header-brand-title {
+  color: #60a5fa;
 }
 
-.page-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #1e293b;
-    margin: 0;
+.emp-header-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--neutral-200);
 }
 
-.page-subtitle {
-    font-size: 0.8rem;
-    color: #64748b;
-    margin: 4px 0 0;
+[data-theme="dark"] .emp-header-divider {
+  background: rgba(255, 255, 255, 0.1);
 }
 
-/* Actions Section */
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-width: 220px;
-    justify-content: flex-end;
+.emp-header-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--neutral-800);
+  margin: 0;
 }
 
-.user-profile-pill {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 16px 8px 8px;
-    background: linear-gradient(135deg, rgba(220, 38, 38, 0.05), rgba(37, 99, 235, 0.08));
-    border: 1px solid rgba(37, 99, 235, 0.1);
-    border-radius: 50px;
-    cursor: pointer;
-    transition: all 0.2s;
+.emp-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.user-profile-pill:hover {
-    background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), rgba(37, 99, 235, 0.12));
-    border-color: rgba(37, 99, 235, 0.2);
+/* Header Actions */
+.emp-header-action {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--neutral-500);
+  transition: all var(--transition-fast);
 }
 
-.user-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #dc2626, #2563eb);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-weight: 600;
-    font-size: 1rem;
-    flex-shrink: 0;
+.emp-header-action:hover {
+  background: var(--neutral-100);
+  color: var(--neutral-700);
 }
 
-.user-avatar-img {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(37, 99, 235, 0.15);
-    flex-shrink: 0;
+/* Logout Button */
+.emp-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.user-details {
-    display: flex;
-    flex-direction: column;
+.emp-logout-btn:hover {
+  background: #ef4444;
+  color: #fff;
 }
 
-.user-details .user-name {
-    font-weight: 600;
-    color: #1e293b;
-    font-size: 0.9rem;
-    line-height: 1.2;
+/* ===== LOGOUT CONFIRMATION MODAL ===== */
+.emp-logout-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
 }
 
-.user-details .user-role {
-    font-size: 0.7rem;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+.emp-logout-modal {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: scaleIn 0.2s ease;
 }
 
-/* ===== Main Content Area ===== */
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.emp-logout-modal-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+
+.emp-logout-modal h3 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--neutral-800);
+}
+
+.emp-logout-modal p {
+  margin: 0 0 24px;
+  color: var(--neutral-500);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.emp-logout-modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.emp-logout-modal-actions .cancel-btn {
+  padding: 10px 24px;
+  border-radius: 8px;
+  border: 1px solid var(--neutral-200);
+  background: transparent;
+  color: var(--neutral-600);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.emp-logout-modal-actions .cancel-btn:hover {
+  background: var(--neutral-100);
+}
+
+.emp-logout-modal-actions .confirm-btn {
+  padding: 10px 24px;
+  border-radius: 8px;
+  border: none;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.emp-logout-modal-actions .confirm-btn:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
+/* ===== MAIN CONTENT ===== */
 .layout-content {
-    flex: 1;
-    overflow-y: auto;
+  flex: 1;
+  padding: 24px;
+  animation: fadeIn 0.4s ease;
 }
 
-/* ===== Responsive Styles ===== */
+/* ===== RESPONSIVE STYLES ===== */
 @media (max-width: 1024px) {
-    .employee-layout.sidebar-collapsed .layout-main-container,
-    .employee-layout.sidebar-expanded .layout-main-container {
-        margin-left: 60px;
-    }
+  .employee-layout.sidebar-collapsed .layout-main-container,
+  .employee-layout.sidebar-expanded .layout-main-container {
+    margin-left: 60px;
+  }
 
-    .layout-header {
-        padding: 12px 24px;
-    }
+  .emp-header {
+    padding: 0 20px;
+  }
 
-    .header-brand {
-        min-width: auto;
-    }
-
-    .header-center {
-        display: none;
-    }
-
-    .header-actions {
-        min-width: auto;
-    }
+  .emp-header-brand {
+    min-width: auto;
+  }
 }
 
 @media (max-width: 768px) {
-    .employee-layout.sidebar-collapsed .layout-main-container,
-    .employee-layout.sidebar-expanded .layout-main-container {
-        margin-left: 0;
-    }
+  .employee-layout.sidebar-collapsed .layout-main-container,
+  .employee-layout.sidebar-expanded .layout-main-container {
+    margin-left: 0;
+  }
 
-    .layout-header {
-        padding: 12px 16px;
-        padding-left: 70px;
-    }
+  .emp-header {
+    padding: 0 16px;
+    padding-left: 70px;
+  }
 
-    .header-brand {
-        gap: 10px;
-    }
+  .emp-header-brand-title {
+    display: none;
+  }
 
-    .header-logo {
-        width: 36px;
-        height: 36px;
-    }
+  .emp-header-divider {
+    display: none;
+  }
 
-    .brand-title {
-        font-size: 1rem;
-    }
-
-    .brand-subtitle {
-        display: none;
-    }
-
-    .user-details {
-        display: none;
-    }
-
-    .user-profile-pill {
-        padding: 6px;
-        border-radius: 50%;
-    }
+  .emp-logout-btn span {
+    display: none;
+  }
 }
 
 @media (max-width: 480px) {
-    .header-brand .brand-info {
-        display: none;
-    }
+  .emp-header-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .emp-header-title {
+    font-size: 1rem;
+  }
 }
+

@@ -35,9 +35,9 @@ const requireHR = (req, res, next) => {
   next();
 };
 
-// Employee-only route protection
+// Employee-only route protection (also allows HOD since they have employee profiles)
 const requireEmployee = (req, res, next) => {
-  if (req.user.role !== 'Employee') {
+  if (!['Employee', 'HOD', 'Director', 'R&D', 'Management', 'Exam Cell', 'IQAC', 'General Administration'].includes(req.user.role)) {
     return res.status(403).json({ message: 'Employee access required' });
   }
   next();

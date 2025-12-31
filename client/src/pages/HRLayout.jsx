@@ -110,7 +110,8 @@ const HRLayout = ({
   onSearch = null,
   searchQuery = '',
   setSearchQuery = null,
-  pendingList = []
+  pendingList = [],
+  onAddEmployee = null
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -157,6 +158,12 @@ const HRLayout = ({
     // Special handling for HR Profile - navigate to route
     if (tabId === 'hrProfile') {
       navigate('/hr-profile');
+      return;
+    }
+    // Special handling for Add Employee - open modal if callback provided
+    if (tabId === 'create' && onAddEmployee) {
+      onAddEmployee();
+      setMobileOpen(false);
       return;
     }
     setActiveTab(tabId);

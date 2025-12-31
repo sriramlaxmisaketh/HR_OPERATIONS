@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { employeeAPI, dataAPI, hrProfileAPI } from "../services/api";
 import html2pdf from "html2pdf.js";
+import * as XLSX from "xlsx";
 import HRLayout from "./HRLayout";
 import "./HRDashboard.css";
 
@@ -68,6 +69,18 @@ const HRDashboard = () => {
 
   // PDF Preview state
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState(null);
+
+  // Bulk Upload state
+  const [showAddEmployeeModal, setShowAddEmployeeModal] = useState(false);
+  const [bulkUploadMode, setBulkUploadMode] = useState(false); // false = single, true = bulk
+  const [bulkUploadData, setBulkUploadData] = useState([]);
+  const [bulkValidationResults, setBulkValidationResults] = useState(null);
+  const [bulkUploadProgress, setBulkUploadProgress] = useState({
+    isUploading: false,
+    isValidating: false,
+    results: null
+  });
+  const [dragActive, setDragActive] = useState(false);
 
   // Search state (for global search in header)
   const [searchQuery, setSearchQuery] = useState("");
@@ -353,6 +366,234 @@ const HRDashboard = () => {
     });
   };
 
+  // ========== BULK UPLOAD HANDLERS ==========
+  
+  const handleDownloadTemplate = async () => {
+    try {
+      setSuccess("");
+      setError("");
+      const response = await employeeAPI.downloadTemplate();
+      // response.data is already a blob when responseType: 'blob' is set
+      const blob = response.data;
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'employee_bulk_upload_template.csv');
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      setSuccess("Template downloaded successfully!");
+    } catch (err) {
+      console.error("Download error:", err);
+      setError(err.response?.data?.message || "Failed to download template. Please try again.");
+    }
+  };
+
+  const parseCSV = (text) => {
+    // Split by newline and trim
+    const lines = text.split(/\r?\n/);
+    
+    // Find header row (skip comments and empty lines until we find header)
+    let headerIndex = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line || line.startsWith('#')) continue;
+      
+      // Check if this line looks like the header
+      if (line.toLowerCase().includes('employeeid') && line.toLowerCase().includes('username')) {
+        headerIndex = i;
+        break;
+      }
+    }
+
+    if (headerIndex === -1) return [];
+    
+    // Parse headers
+    const headers = lines[headerIndex].split(',').map(h => h.replace('*', '').trim());
+    
+    const data = [];
+    
+    // Parse data rows
+    for (let i = headerIndex + 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      // Skip comments and lines that are just commas
+      if (!line || line.startsWith('#') || line.replace(/,/g, '').trim() === '') continue;
+      
+      const values = line.split(',').map(v => v.trim());
+      // Ensure row has at least some data
+      if (values.some(v => v !== '')) {
+        const row = {};
+        headers.forEach((header, index) => {
+          let value = values[index] || '';
+          
+          // ID transformation (if needed)
+          if (header === 'employeeId') {
+            value = value.toUpperCase();
+          }
+
+          // Date format correction: DD-MM-YYYY -> YYYY-MM-DD
+          if ((header === 'joiningDate' || header === 'dateOfBirth') && value) {
+            // Check if matches DD-MM-YYYY format
+            const ddmmyyyy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/;
+            const match = value.match(ddmmyyyy);
+            if (match) {
+              // Convert to YYYY-MM-DD
+              value = `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+            }
+          }
+          
+          row[header] = value;
+        });
+        data.push(row);
+      }
+    }
+    return data;
+  };
+
+  const parseExcel = (buffer) => {
+    try {
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+      
+      if (jsonData.length < 2) return [];
+      
+      // First row is headers
+      const headers = jsonData[0].map(h => String(h || '').replace('*', '').trim());
+      const data = [];
+      
+      for (let i = 1; i < jsonData.length; i++) {
+        const values = jsonData[i];
+        if (!values || values.length < 4) continue;
+        
+        const row = {};
+        headers.forEach((header, index) => {
+          let value = values[index];
+          // Handle Excel dates (they come as numbers)
+          if (header.toLowerCase().includes('date') && typeof value === 'number') {
+            const date = XLSX.SSF.parse_date_code(value);
+            value = `${date.y}-${String(date.m).padStart(2, '0')}-${String(date.d).padStart(2, '0')}`;
+          }
+          row[header] = value !== undefined ? String(value).trim() : '';
+        });
+        data.push(row);
+      }
+      return data;
+    } catch (err) {
+      console.error('Excel parsing error:', err);
+      return [];
+    }
+  };
+
+  const handleFileUpload = async (file) => {
+    if (!file) return;
+    
+    const fileName = file.name.toLowerCase();
+    const isCSV = fileName.endsWith('.csv');
+    const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
+    
+    if (!isCSV && !isExcel) {
+      setError("Please upload a CSV or Excel file (.csv, .xlsx, .xls)");
+      return;
+    }
+
+    setError("");
+    setBulkUploadProgress({ isValidating: true, isUploading: false, results: null });
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      let parsedData = [];
+      
+      if (isCSV) {
+        parsedData = parseCSV(e.target.result);
+      } else {
+        parsedData = parseExcel(new Uint8Array(e.target.result));
+      }
+      
+      if (parsedData.length === 0) {
+        setError("No valid data found in file. Make sure you have headers and at least one data row.");
+        setBulkUploadProgress({ isValidating: false, isUploading: false, results: null });
+        return;
+      }
+
+      setBulkUploadData(parsedData);
+      
+      try {
+        const response = await employeeAPI.bulkValidate(parsedData);
+        setBulkValidationResults(response.data);
+        setBulkUploadProgress({ isValidating: false, isUploading: false, results: null });
+      } catch (err) {
+        setError("Failed to validate data");
+        setBulkUploadProgress({ isValidating: false, isUploading: false, results: null });
+        console.error(err);
+      }
+    };
+    
+    if (isCSV) {
+      reader.readAsText(file);
+    } else {
+      reader.readAsArrayBuffer(file);
+    }
+  };
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFileUpload(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleBulkCreate = async () => {
+    if (!bulkValidationResults || bulkValidationResults.validCount === 0) {
+      setError("No valid employees to create");
+      return;
+    }
+
+    const validEmployees = bulkUploadData.filter((emp, index) => 
+      bulkValidationResults.results[index]?.isValid
+    );
+
+    setBulkUploadProgress({ isValidating: false, isUploading: true, results: null });
+
+    try {
+      const response = await employeeAPI.bulkCreate(validEmployees);
+      setBulkUploadProgress({ 
+        isValidating: false, 
+        isUploading: false, 
+        results: response.data.results 
+      });
+      setSuccess(response.data.message);
+      fetchInitialData();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to create employees");
+      setBulkUploadProgress({ isValidating: false, isUploading: false, results: null });
+    }
+  };
+
+  const resetBulkUpload = () => {
+    setBulkUploadMode(false);
+    setBulkUploadData([]);
+    setBulkValidationResults(null);
+    setBulkUploadProgress({ isUploading: false, isValidating: false, results: null });
+    setShowAddEmployeeModal(false);
+  };
+
+  // ========== END BULK UPLOAD HANDLERS ==========
+
   const formatDateOnly = (dateString) => {
     if (!dateString) return "-";
     return new Date(dateString).toLocaleDateString("en-IN", {
@@ -399,6 +640,7 @@ const HRDashboard = () => {
       searchQuery={searchQuery}
       setSearchQuery={setSearchQuery}
       pendingList={pendingVerifications}
+      onAddEmployee={() => setShowAddEmployeeModal(true)}
     >
       <div className="dashboard-container hr-layout-mode">
         {/* Glass Top Navigation - HIDDEN when using HRLayout */}
@@ -627,7 +869,7 @@ const HRDashboard = () => {
               <div className="quick-actions-section">
                 <h3 className="section-title">Quick Actions</h3>
                 <div className="quick-actions-grid">
-                  <button className="quick-action-card" onClick={() => setActiveTab('create')}>
+                  <button className="quick-action-card" onClick={() => setShowAddEmployeeModal(true)}>
                     <div className="qa-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg></div>
                     <span>Add Employee</span>
                   </button>
@@ -1443,7 +1685,7 @@ const HRDashboard = () => {
                 <div className="biodata-document" id="resume-printable">
                   {/* Header with Logo and Institution */}
                   <div className="biodata-header">
-                    <img src="/gni-logo.png" alt="GNI Logo" className="biodata-logo" />
+                    <img src="/logo.png" alt="GNI Logo" className="biodata-logo" />
                     <div className="biodata-inst-box">
                       <div className="biodata-inst-name">GURU NANAK INSTITUTIONS</div>
                       <div className="biodata-inst-affiliation">(Approved by AICTE & Affiliated to JNTUH)</div>
@@ -1746,6 +1988,124 @@ const HRDashboard = () => {
                     </div>
                   </div>
 
+                  {/* Uploaded Documents Section */}
+                  {(() => {
+                    const docs = p.documents || {};
+                    const certs = p.certificates || {};
+                    
+                    // Collect all documents with their labels
+                    const allDocuments = [];
+                    
+                    // Identity documents
+                    if (docs.aadhar?.url) allDocuments.push({ label: 'Aadhar Card', url: docs.aadhar.url, type: 'identity' });
+                    if (docs.pan?.url) allDocuments.push({ label: 'PAN Card', url: docs.pan.url, type: 'identity' });
+                    if (docs.voterId?.url) allDocuments.push({ label: 'Voter ID', url: docs.voterId.url, type: 'identity' });
+                    if (docs.passport?.url) allDocuments.push({ label: 'Passport', url: docs.passport.url, type: 'identity' });
+                    
+                    // Certificates
+                    if (certs.matriculation?.url) allDocuments.push({ label: 'SSC Certificate', url: certs.matriculation.url, type: 'certificate' });
+                    if (certs.intermediate?.url) allDocuments.push({ label: 'Intermediate Certificate', url: certs.intermediate.url, type: 'certificate' });
+                    if (certs.ug?.url) allDocuments.push({ label: 'UG Certificate', url: certs.ug.url, type: 'certificate' });
+                    if (certs.pg?.url) allDocuments.push({ label: 'PG Certificate', url: certs.pg.url, type: 'certificate' });
+                    if (certs.phd?.url) allDocuments.push({ label: 'PhD Certificate', url: certs.phd.url, type: 'certificate' });
+                    if (certs.experience?.url) allDocuments.push({ label: 'Experience Certificate', url: certs.experience.url, type: 'certificate' });
+                    if (certs.other?.url) allDocuments.push({ label: 'Other Certificate', url: certs.other.url, type: 'certificate' });
+                    
+                    // Education-specific certificates from arrays
+                    eduUG.forEach((edu, i) => {
+                      if (edu.degreeCertificate) allDocuments.push({ label: `UG Degree Certificate ${eduUG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.degreeCertificate, type: 'certificate' });
+                      if (edu.consolidatedMarks) allDocuments.push({ label: `UG Consolidated Marks ${eduUG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.consolidatedMarks, type: 'certificate' });
+                    });
+                    eduPG.forEach((edu, i) => {
+                      if (edu.degreeCertificate) allDocuments.push({ label: `PG Degree Certificate ${eduPG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.degreeCertificate, type: 'certificate' });
+                      if (edu.consolidatedMarks) allDocuments.push({ label: `PG Consolidated Marks ${eduPG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.consolidatedMarks, type: 'certificate' });
+                    });
+                    eduPhD.forEach((edu, i) => {
+                      if (edu.phdCertificate) allDocuments.push({ label: `PhD Certificate ${eduPhD.length > 1 ? (i + 1) : ''}`.trim(), url: edu.phdCertificate, type: 'certificate' });
+                      if (edu.thesis) allDocuments.push({ label: `PhD Thesis ${eduPhD.length > 1 ? (i + 1) : ''}`.trim(), url: edu.thesis, type: 'certificate' });
+                    });
+                    
+                    // Experience certificates
+                    experience.forEach((exp, i) => {
+                      if (exp.experienceCertificate) allDocuments.push({ label: `Experience Certificate - ${exp.organizationName || (i + 1)}`, url: exp.experienceCertificate, type: 'certificate' });
+                    });
+                    
+                    if (allDocuments.length === 0) return null;
+                    
+                    return (
+                      <div className="biodata-section">
+                        <div className="biodata-section-header">UPLOADED DOCUMENTS</div>
+                        <div className="biodata-documents-grid" style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+                          gap: '12px',
+                          padding: '10px 0'
+                        }}>
+                          {allDocuments.map((doc, idx) => (
+                            <a
+                              key={idx}
+                              href={doc.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="biodata-doc-card"
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '10px',
+                                padding: '10px 12px',
+                                background: doc.type === 'identity' ? '#e8f4fd' : '#f0fdf4',
+                                borderRadius: '8px',
+                                border: `1px solid ${doc.type === 'identity' ? '#bfdbfe' : '#bbf7d0'}`,
+                                textDecoration: 'none',
+                                color: '#333',
+                                transition: 'all 0.2s',
+                                cursor: 'pointer'
+                              }}
+                              onMouseOver={(e) => {
+                                e.currentTarget.style.transform = 'translateY(-2px)';
+                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+                              }}
+                              onMouseOut={(e) => {
+                                e.currentTarget.style.transform = 'translateY(0)';
+                                e.currentTarget.style.boxShadow = 'none';
+                              }}
+                            >
+                              <span style={{
+                                fontSize: '1.2rem',
+                                width: '28px',
+                                height: '28px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: doc.type === 'identity' ? '#3b82f6' : '#22c55e',
+                                color: 'white',
+                                borderRadius: '6px'
+                              }}>
+                                {doc.type === 'identity' ? '🪪' : '📄'}
+                              </span>
+                              <span style={{
+                                fontSize: '9pt',
+                                fontWeight: 500,
+                                color: '#374151',
+                                flex: 1,
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis'
+                              }}>
+                                {doc.label}
+                              </span>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2">
+                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                <polyline points="15 3 21 3 21 9" />
+                                <line x1="10" y1="14" x2="21" y2="3" />
+                              </svg>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Declaration and Signature - Must stay together */}
                   <div className="biodata-footer-block">
                     <div className="biodata-declaration"><strong>Declaration:</strong> I hereby declare that the information furnished above is true and correct to the best of my knowledge and belief.</div>
@@ -2021,6 +2381,321 @@ const HRDashboard = () => {
               style={{ flex: 1, border: 'none', background: '#fff' }}
               title="PDF Preview"
             />
+          </div>
+        )}
+
+        {/* Add Employee Selection Modal */}
+        {showAddEmployeeModal && (
+          <div className="add-employee-modal-overlay" onClick={(e) => {
+            if (e.target.className === 'add-employee-modal-overlay') resetBulkUpload();
+          }}>
+            <div className="add-employee-modal">
+              {/* Modal Header */}
+              <div className="add-employee-modal-header">
+                <h2>
+                  {bulkUploadMode ? (
+                    <>
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+                      Bulk Upload Employees
+                    </>
+                  ) : (
+                    <>
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg>
+                      Add Employee
+                    </>
+                  )}
+                </h2>
+                <button className="modal-close-btn" onClick={resetBulkUpload}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                </button>
+              </div>
+
+              {/* Selection Cards - Show when not in bulk mode yet */}
+              {!bulkUploadMode && !bulkValidationResults && (
+                <div className="add-employee-options">
+                  <p className="options-subtitle">Choose how you'd like to add employees</p>
+                  <div className="options-grid">
+                    {/* Single Employee Card */}
+                    <div 
+                      className="option-card single-card"
+                      onClick={() => {
+                        setShowAddEmployeeModal(false);
+                        setActiveTab('create');
+                      }}
+                    >
+                      <div className="option-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                          <circle cx="12" cy="7" r="4" />
+                        </svg>
+                      </div>
+                      <h3>Single Employee</h3>
+                      <p>Add one employee at a time using the form</p>
+                      <div className="option-features">
+                        <span>✓ Quick setup</span>
+                        <span>✓ Immediate creation</span>
+                        <span>✓ Full form control</span>
+                      </div>
+                      <div className="option-badge">Recommended for 1-5 employees</div>
+                    </div>
+
+                    {/* Bulk Upload Card */}
+                    <div 
+                      className="option-card bulk-card"
+                      onClick={() => setBulkUploadMode(true)}
+                    >
+                      <div className="option-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                      </div>
+                      <h3>Bulk Upload</h3>
+                      <p>Import multiple employees via CSV file</p>
+                      <div className="option-features">
+                        <span>✓ Import from Excel</span>
+                        <span>✓ Validation preview</span>
+                        <span>✓ Error handling</span>
+                      </div>
+                      <div className="option-badge bulk-badge">Best for 5+ employees</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Bulk Upload Interface */}
+              {bulkUploadMode && !bulkValidationResults && !bulkUploadProgress.results && (
+                <div className="bulk-upload-interface">
+                  {/* Step 1: Download Template */}
+                  <div className="bulk-step">
+                    <div className="bulk-step-number">1</div>
+                    <div className="bulk-step-content">
+                      <h4>Download Template</h4>
+                      <p>Get the CSV template with the correct format</p>
+                      <button className="download-template-btn" onClick={handleDownloadTemplate}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        Download CSV Template
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Step 2: Fill Template */}
+                  <div className="bulk-step">
+                    <div className="bulk-step-number">2</div>
+                    <div className="bulk-step-content">
+                      <h4>Fill in Employee Data</h4>
+                      <p>Open the template in Excel or Google Sheets and fill in employee details</p>
+                      <div className="template-hint">
+                        <span className="hint-icon">💡</span>
+                        <span>Required fields: Employee ID, Username, Role, Institute Code</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Step 3: Upload */}
+                  <div className="bulk-step">
+                    <div className="bulk-step-number">3</div>
+                    <div className="bulk-step-content">
+                      <h4>Upload Your File</h4>
+                      <p>Drag and drop your CSV file or click to browse</p>
+                      
+                      <div 
+                        className={`bulk-dropzone ${dragActive ? 'drag-active' : ''} ${bulkUploadProgress.isValidating ? 'validating' : ''}`}
+                        onDragEnter={handleDrag}
+                        onDragLeave={handleDrag}
+                        onDragOver={handleDrag}
+                        onDrop={handleDrop}
+                        onClick={() => document.getElementById('csv-file-input').click()}
+                      >
+                        <input
+                          type="file"
+                          id="csv-file-input"
+                          accept=".csv,.xlsx,.xls"
+                          style={{ display: 'none' }}
+                          onChange={(e) => handleFileUpload(e.target.files[0])}
+                        />
+                        {bulkUploadProgress.isValidating ? (
+                          <div className="dropzone-validating">
+                            <div className="spinner"></div>
+                            <span>Validating data...</span>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="dropzone-icon">
+                              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                              </svg>
+                            </div>
+                            <span className="dropzone-text">
+                              {dragActive ? 'Drop your file here!' : 'Drag & drop Excel or CSV file here'}
+                            </span>
+                            <span className="dropzone-subtext">or click to browse</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button className="bulk-back-btn" onClick={() => setBulkUploadMode(false)}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
+                    Back to Options
+                  </button>
+                </div>
+              )}
+
+              {/* Validation Results Preview */}
+              {bulkValidationResults && !bulkUploadProgress.results && (
+                <div className="bulk-validation-results">
+                  <div className="validation-summary">
+                    <div className={`summary-item ${bulkValidationResults.validCount > 0 ? 'valid' : ''}`}>
+                      <span className="summary-icon">✓</span>
+                      <span className="summary-count">{bulkValidationResults.validCount}</span>
+                      <span className="summary-label">Valid</span>
+                    </div>
+                    <div className={`summary-item ${bulkValidationResults.invalidCount > 0 ? 'invalid' : ''}`}>
+                      <span className="summary-icon">✕</span>
+                      <span className="summary-count">{bulkValidationResults.invalidCount}</span>
+                      <span className="summary-label">Invalid</span>
+                    </div>
+                    <div className="summary-item total">
+                      <span className="summary-icon">∑</span>
+                      <span className="summary-count">{bulkValidationResults.totalRows}</span>
+                      <span className="summary-label">Total</span>
+                    </div>
+                  </div>
+
+                  <div className="validation-table-container">
+                    <table className="validation-table">
+                      <thead>
+                        <tr>
+                          <th>Row</th>
+                          <th>Status</th>
+                          <th>Employee ID</th>
+                          <th>Username</th>
+                          <th>Role</th>
+                          <th>Institute</th>
+                          <th>Branch</th>
+                          <th>Issues</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {bulkValidationResults.results.map((row, idx) => (
+                          <tr key={idx} className={row.isValid ? 'row-valid' : 'row-invalid'}>
+                            <td>{row.row}</td>
+                            <td>
+                              <span className={`status-indicator ${row.isValid ? 'valid' : 'invalid'}`}>
+                                {row.isValid ? '✓' : '✕'}
+                              </span>
+                            </td>
+                            <td>{row.employeeId}</td>
+                            <td>{row.username}</td>
+                            <td>{row.role}</td>
+                            <td>{row.instituteCode}</td>
+                            <td>{row.branchCode}</td>
+                            <td className="issues-cell">
+                              {row.errors.length > 0 && (
+                                <div className="error-list">
+                                  {row.errors.map((err, i) => (
+                                    <span key={i} className="error-tag">{err}</span>
+                                  ))}
+                                </div>
+                              )}
+                              {row.warnings.length > 0 && (
+                                <div className="warning-list">
+                                  {row.warnings.map((warn, i) => (
+                                    <span key={i} className="warning-tag">{warn}</span>
+                                  ))}
+                                </div>
+                              )}
+                              {row.isValid && row.warnings.length === 0 && <span className="ok-text">Ready to create</span>}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="validation-actions">
+                    <button className="bulk-back-btn" onClick={() => {
+                      setBulkValidationResults(null);
+                      setBulkUploadData([]);
+                    }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
+                      Upload Different File
+                    </button>
+                    <button 
+                      className="bulk-create-btn"
+                      onClick={handleBulkCreate}
+                      disabled={bulkValidationResults.validCount === 0 || bulkUploadProgress.isUploading}
+                    >
+                      {bulkUploadProgress.isUploading ? (
+                        <>
+                          <div className="spinner small"></div>
+                          Creating...
+                        </>
+                      ) : (
+                        <>
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <line x1="19" y1="8" x2="19" y2="14" />
+                            <line x1="22" y1="11" x2="16" y2="11" />
+                          </svg>
+                          Create {bulkValidationResults.validCount} Employee{bulkValidationResults.validCount !== 1 ? 's' : ''}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Upload Results */}
+              {bulkUploadProgress.results && (
+                <div className="bulk-upload-results">
+                  <div className="results-header">
+                    <div className="results-icon success">
+                      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <polyline points="16 8 10 14 8 12" />
+                      </svg>
+                    </div>
+                    <h3>Bulk Upload Complete!</h3>
+                    <p>{bulkUploadProgress.results.success.length} employee(s) created successfully</p>
+                  </div>
+
+                  {bulkUploadProgress.results.errors.length > 0 && (
+                    <div className="results-errors">
+                      <h4>⚠️ {bulkUploadProgress.results.errors.length} Failed</h4>
+                      <div className="error-details">
+                        {bulkUploadProgress.results.errors.map((err, idx) => (
+                          <div key={idx} className="error-item">
+                            <span className="error-row">Row {err.row}</span>
+                            <span className="error-info">{err.employeeId} - {err.errors.join(', ')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="results-actions">
+                    <button className="bulk-done-btn" onClick={resetBulkUpload}>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      Done
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

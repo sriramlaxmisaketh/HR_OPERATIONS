@@ -2,6 +2,8 @@ import User from '../models/User.js';
 import EmployeeProfile from '../models/EmployeeProfile.js';
 import EmployeeCreationLog from '../models/EmployeeCreationLog.js';
 import VerificationComment from '../models/VerificationComment.js';
+import Institute from '../models/Institute.js';
+import Branch from '../models/Branch.js';
 
 // @desc    Create new employee account
 // @route   POST /api/employees/create
@@ -693,6 +695,355 @@ const getAllCreationLogs = async (req, res) => {
   }
 };
 
+// @desc    Download CSV template for bulk employee creation
+// @route   GET /api/employees/template
+// @access  Private (HR only)
+const getCSVTemplate = async (req, res) => {
+  try {
+    // Get all institutes and branches from the database
+    const institutes = await Institute.find().select('name code type');
+    const branches = await Branch.find().populate('institute', 'code').select('name code institute');
+
+    // Build institute codes list
+    const instituteInfo = institutes.map(i => `${i.code} (${i.name})`).join(', ');
+    
+    // Build branch codes list grouped by institute
+    const branchInfo = branches.map(b => `${b.code} [${b.institute?.code || 'N/A'}]`).join(', ');
+
+    // CSV header with instructions
+    const csvContent = [
+      '# BULK EMPLOYEE UPLOAD TEMPLATE',
+      '# Instructions:',
+      '# 1. Fill in all required fields (marked with *)',
+      '# 2. Delete these instruction lines before uploading',
+      '# 3. Available Roles: Employee, HOD, Management, General Administration',
+      `# 4. Available Institutes: ${instituteInfo}`,
+      `# 5. Available Branches (required for Employee/HOD): ${branchInfo}`,
+      '# 6. Date format: YYYY-MM-DD (e.g., 2024-01-15)',
+      '# 7. Username must be unique',
+      '',
+      'employeeId*,username*,role*,instituteCode*,branchCode,joiningDate',
+      'EMP001,john_doe,Employee,GNI,CSE,2024-01-15',
+      'EMP002,jane_smith,HOD,GNU,ECE,2024-02-01',
+      'EMP003,admin_user,Management,GNI,,2024-03-10'
+    ].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="employee_bulk_upload_template.csv"');
+    res.send(csvContent);
+
+  } catch (error) {
+    console.error('Get CSV template error:', error);
+    res.status(500).json({ message: 'Server error while generating template' });
+  }
+};
+
+// @desc    Bulk create employees from CSV data
+// @route   POST /api/employees/bulk-create
+// @access  Private (HR only)
+const bulkCreateEmployees = async (req, res) => {
+  try {
+    const { employees: employeeData, defaultPassword = 'Welcome@123' } = req.body;
+
+    if (!employeeData || !Array.isArray(employeeData) || employeeData.length === 0) {
+      return res.status(400).json({ message: 'Please provide employee data array' });
+    }
+
+    // Get all institutes and branches for validation
+    const institutes = await Institute.find();
+    const branches = await Branch.find().populate('institute');
+
+    const results = {
+      success: [],
+      errors: [],
+      totalProcessed: employeeData.length
+    };
+
+    // Process each employee
+    for (let i = 0; i < employeeData.length; i++) {
+      const emp = employeeData[i];
+      const rowNum = i + 1;
+      const errors = [];
+
+      // Validate required fields
+      if (!emp.employeeId || emp.employeeId.trim() === '') {
+        errors.push('Employee ID is required');
+      }
+      if (!emp.username || emp.username.trim() === '') {
+        errors.push('Username is required');
+      }
+      if (!emp.role || emp.role.trim() === '') {
+        errors.push('Role is required');
+      }
+      if (!emp.instituteCode || emp.instituteCode.trim() === '') {
+        errors.push('Institute code is required');
+      }
+
+      // Validate role
+      const validRoles = ['Employee', 'HOD', 'Management', 'General Administration'];
+      if (emp.role && !validRoles.includes(emp.role)) {
+        errors.push(`Invalid role. Valid roles: ${validRoles.join(', ')}`);
+      }
+
+      // Find institute by code
+      const institute = institutes.find(
+        i => i.code.toUpperCase() === (emp.instituteCode || '').toUpperCase()
+      );
+      if (emp.instituteCode && !institute) {
+        errors.push(`Institute code '${emp.instituteCode}' not found`);
+      }
+
+      // Validate branch for Employee/HOD roles
+      const requiresBranch = ['Employee', 'HOD'].includes(emp.role);
+      let branch = null;
+      if (requiresBranch) {
+        if (!emp.branchCode || emp.branchCode.trim() === '') {
+          errors.push('Branch code is required for Employee/HOD roles');
+        } else {
+          branch = branches.find(
+            b => b.code.toUpperCase() === emp.branchCode.toUpperCase() &&
+                 institute && b.institute._id.toString() === institute._id.toString()
+          );
+          if (!branch) {
+            errors.push(`Branch code '${emp.branchCode}' not found for institute '${emp.instituteCode}'`);
+          }
+        }
+      }
+
+      // Check for duplicate username
+      if (emp.username) {
+        const existingUser = await User.findOne({ username: emp.username.toLowerCase() });
+        if (existingUser) {
+          errors.push(`Username '${emp.username}' already exists`);
+        }
+      }
+
+      // If there are validation errors, add to errors list
+      if (errors.length > 0) {
+        results.errors.push({
+          row: rowNum,
+          employeeId: emp.employeeId || '(missing)',
+          username: emp.username || '(missing)',
+          errors: errors
+        });
+        continue;
+      }
+
+      // Create the employee
+      try {
+        // Create user data
+        const userData = {
+          username: emp.username.toLowerCase(),
+          password: defaultPassword,
+          role: emp.role,
+          institute: institute._id,
+          isFirstLogin: true,
+          isActive: true
+        };
+
+        // Add branch only if required
+        if (requiresBranch && branch) {
+          userData.branch = branch._id;
+        }
+
+        // Create user account
+        const user = await User.create(userData);
+
+        // Parse joining date
+        let joiningDate = null;
+        if (emp.joiningDate) {
+          const parsedDate = new Date(emp.joiningDate);
+          if (!isNaN(parsedDate.getTime())) {
+            joiningDate = parsedDate;
+          }
+        }
+
+        // Create employee profile
+        const profileData = {
+          userId: user._id,
+          createdBy: req.user._id,
+          basicInfo: {
+            empId: emp.employeeId
+          },
+          professionalInfo: {
+            doj: joiningDate,
+            physicalDoj: joiningDate
+          },
+          verificationStatus: {
+            status: 'pending_details'
+          }
+        };
+
+        await EmployeeProfile.create(profileData);
+
+        // Create creation log
+        await EmployeeCreationLog.create({
+          employeeUserId: user._id,
+          createdBy: req.user._id,
+          createdByName: req.user.username,
+          username: user.username,
+          employeeId: emp.employeeId,
+          role: user.role,
+          institute: user.institute,
+          branch: user.branch || null,
+          action: 'created',
+          notes: 'Created via bulk upload'
+        });
+
+        results.success.push({
+          row: rowNum,
+          employeeId: emp.employeeId,
+          username: user.username,
+          role: user.role
+        });
+
+      } catch (createError) {
+        console.error(`Error creating employee at row ${rowNum}:`, createError);
+        results.errors.push({
+          row: rowNum,
+          employeeId: emp.employeeId,
+          username: emp.username,
+          errors: [`Failed to create: ${createError.message}`]
+        });
+      }
+    }
+
+    // Return results summary
+    res.status(results.errors.length === employeeData.length ? 400 : 201).json({
+      message: `Bulk upload completed. ${results.success.length} created, ${results.errors.length} failed.`,
+      results
+    });
+
+  } catch (error) {
+    console.error('Bulk create employees error:', error);
+    res.status(500).json({ message: 'Server error while processing bulk upload' });
+  }
+};
+
+// @desc    Validate bulk upload data without creating
+// @route   POST /api/employees/bulk-validate
+// @access  Private (HR only)
+const validateBulkData = async (req, res) => {
+  try {
+    const { employees: employeeData } = req.body;
+
+    if (!employeeData || !Array.isArray(employeeData) || employeeData.length === 0) {
+      return res.status(400).json({ message: 'Please provide employee data array' });
+    }
+
+    // Get all institutes and branches for validation
+    const institutes = await Institute.find();
+    const branches = await Branch.find().populate('institute');
+
+    const validationResults = [];
+    const usernamesInBatch = new Set();
+
+    // Process each employee
+    for (let i = 0; i < employeeData.length; i++) {
+      const emp = employeeData[i];
+      const rowNum = i + 1;
+      const errors = [];
+      const warnings = [];
+
+      // Validate required fields
+      if (!emp.employeeId || emp.employeeId.trim() === '') {
+        errors.push('Employee ID is required');
+      }
+      if (!emp.username || emp.username.trim() === '') {
+        errors.push('Username is required');
+      }
+      if (!emp.role || emp.role.trim() === '') {
+        errors.push('Role is required');
+      }
+      if (!emp.instituteCode || emp.instituteCode.trim() === '') {
+        errors.push('Institute code is required');
+      }
+
+      // Validate role
+      const validRoles = ['Employee', 'HOD', 'Management', 'General Administration'];
+      if (emp.role && !validRoles.includes(emp.role)) {
+        errors.push(`Invalid role. Valid roles: ${validRoles.join(', ')}`);
+      }
+
+      // Find institute by code
+      const institute = institutes.find(
+        i => i.code.toUpperCase() === (emp.instituteCode || '').toUpperCase()
+      );
+      if (emp.instituteCode && !institute) {
+        errors.push(`Institute code '${emp.instituteCode}' not found`);
+      }
+
+      // Validate branch for Employee/HOD roles
+      const requiresBranch = ['Employee', 'HOD'].includes(emp.role);
+      if (requiresBranch) {
+        if (!emp.branchCode || emp.branchCode.trim() === '') {
+          errors.push('Branch code is required for Employee/HOD roles');
+        } else {
+          const branch = branches.find(
+            b => b.code.toUpperCase() === emp.branchCode.toUpperCase() &&
+                 institute && b.institute._id.toString() === institute._id.toString()
+          );
+          if (!branch) {
+            errors.push(`Branch code '${emp.branchCode}' not found for institute '${emp.instituteCode}'`);
+          }
+        }
+      }
+
+      // Check for duplicate username in database
+      if (emp.username) {
+        const existingUser = await User.findOne({ username: emp.username.toLowerCase() });
+        if (existingUser) {
+          errors.push(`Username '${emp.username}' already exists in database`);
+        }
+        
+        // Check for duplicate username within the batch
+        if (usernamesInBatch.has(emp.username.toLowerCase())) {
+          errors.push(`Username '${emp.username}' appears multiple times in this upload`);
+        }
+        usernamesInBatch.add(emp.username.toLowerCase());
+      }
+
+      // Validate date format if provided
+      if (emp.joiningDate) {
+        const parsedDate = new Date(emp.joiningDate);
+        if (isNaN(parsedDate.getTime())) {
+          warnings.push('Invalid joining date format. Use YYYY-MM-DD');
+        }
+      } else {
+        warnings.push('No joining date provided, will default to today');
+      }
+
+      validationResults.push({
+        row: rowNum,
+        employeeId: emp.employeeId || '(missing)',
+        username: emp.username || '(missing)',
+        role: emp.role || '(missing)',
+        instituteCode: emp.instituteCode || '(missing)',
+        branchCode: emp.branchCode || '-',
+        joiningDate: emp.joiningDate || '(today)',
+        isValid: errors.length === 0,
+        errors,
+        warnings
+      });
+    }
+
+    const validCount = validationResults.filter(r => r.isValid).length;
+    const invalidCount = validationResults.filter(r => !r.isValid).length;
+
+    res.json({
+      message: `Validation complete. ${validCount} valid, ${invalidCount} invalid.`,
+      totalRows: employeeData.length,
+      validCount,
+      invalidCount,
+      results: validationResults
+    });
+
+  } catch (error) {
+    console.error('Validate bulk data error:', error);
+    res.status(500).json({ message: 'Server error while validating data' });
+  }
+};
+
 export {
   createEmployee,
   getAllEmployees,
@@ -706,5 +1057,8 @@ export {
   reactivateEmployee,
   unlockProfile,
   updateEmployeeProfile,
-  getAllCreationLogs
+  getAllCreationLogs,
+  getCSVTemplate,
+  bulkCreateEmployees,
+  validateBulkData
 };

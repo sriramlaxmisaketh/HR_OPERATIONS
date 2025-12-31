@@ -13,7 +13,10 @@ import {
   reactivateEmployee,
   unlockProfile,
   updateEmployeeProfile,
-  getAllCreationLogs
+  getAllCreationLogs,
+  getCSVTemplate,
+  bulkCreateEmployees,
+  validateBulkData
 } from '../controllers/employeeController.js';
 
 const router = express.Router();
@@ -21,6 +24,11 @@ const router = express.Router();
 // All routes require authentication and HR role
 router.use(protect);
 router.use(requireHR);
+
+// Bulk upload routes (must be before /:id routes)
+router.get('/template', getCSVTemplate);
+router.post('/bulk-validate', validateBulkData);
+router.post('/bulk-create', bulkCreateEmployees);
 
 // Employee management routes
 router.post('/create', createEmployee);

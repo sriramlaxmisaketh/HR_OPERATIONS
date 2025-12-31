@@ -5,6 +5,7 @@ import HRDashboard from './pages/HRDashboard';
 import HrProfile from './pages/HrProfile';
 import EmployeeHome from './pages/EmployeeHome';
 import EmployeeDashboard from './pages/EmployeeDashboard';
+import HODHome from './pages/HODHome';
 
 // Protected Route component
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -18,6 +19,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     // Redirect to appropriate dashboard based on role
     if (user.role === 'HR') return <Navigate to="/hr-dashboard" replace />;
+    if (user.role === 'HOD') return <Navigate to="/hod-dashboard" replace />;
     // All other roles go to employee dashboard
     if (user.role) return <Navigate to="/employee-dashboard" replace />;
     return <Navigate to="/login" replace />;
@@ -35,7 +37,12 @@ const DashboardRedirect = () => {
     return <Navigate to="/hr-dashboard" replace />;
   }
 
-  // All other roles (Employee, Management, Director, HOD, R&D, etc.) go to employee dashboard
+  // HOD role goes to HOD dashboard
+  if (user.role === 'HOD') {
+    return <Navigate to="/hod-dashboard" replace />;
+  }
+
+  // All other roles (Employee, Management, Director, R&D, etc.) go to employee dashboard
   if (user.role) {
     return <Navigate to="/employee-dashboard" replace />;
   }
@@ -68,9 +75,17 @@ function App() {
             }
           />
           <Route
+            path="/hod-dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['HOD']}>
+                <HODHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/employee-dashboard"
             element={
-              <ProtectedRoute allowedRoles={['Employee', 'Management', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'General Administration']}>
+              <ProtectedRoute allowedRoles={['Employee', 'Management', 'Director', 'R&D', 'Exam Cell', 'IQAC', 'General Administration']}>
                 <EmployeeHome />
               </ProtectedRoute>
             }
@@ -92,4 +107,3 @@ function App() {
 }
 
 export default App;
-
