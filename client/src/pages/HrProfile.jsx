@@ -6,7 +6,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { hrProfileAPI } from '../services/api';
+import { hrProfileAPI, BASE_URL } from '../services/api';
 import HRLayout from './HRLayout';
 import './HRLayout.css';
 
@@ -210,7 +210,7 @@ const HrProfile = () => {
             }}
           >
             <img
-              src={profile.personalInfo?.profilePicture ? `http://localhost:5000${profile.personalInfo.profilePicture}` : '/default-avatar.png'}
+              src={profile.personalInfo?.profilePicture ? `${BASE_URL}${profile.personalInfo.profilePicture}` : '/default-avatar.png'}
               alt="Profile"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               onError={(e) => { e.target.src = '/default-avatar.png'; }}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { employeeAPI, dataAPI, hrProfileAPI } from "../services/api";
+import { employeeAPI, dataAPI, hrProfileAPI, BASE_URL } from "../services/api";
 import html2pdf from "html2pdf.js";
 import * as XLSX from "xlsx";
 import HRLayout from "./HRLayout";
@@ -84,6 +84,11 @@ const HRDashboard = () => {
 
   // Search state (for global search in header)
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter state for All Employees table
+  const [filterRole, setFilterRole] = useState("All");
+  const [filterBranch, setFilterBranch] = useState("All");
+  const [filterStatus, setFilterStatus] = useState("All");
 
   // Get current user
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -800,7 +805,7 @@ const HRDashboard = () => {
               <div className="profile-avatar-ring">
                 {userProfile?.personalInfo?.profilePicture ? (
                   <img
-                    src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                    src={`${BASE_URL}${userProfile.personalInfo.profilePicture}`}
                     alt="Profile"
                     className="profile-avatar-img"
                     onError={(e) => {
@@ -884,7 +889,7 @@ const HRDashboard = () => {
                     <div className="hero-avatar">
                       {userProfile?.personalInfo?.profilePicture ? (
                         <img
-                          src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                          src={`${BASE_URL}${userProfile.personalInfo.profilePicture}`}
                           alt="Profile"
                           onError={(e) => { e.target.style.display = 'none'; }}
                         />
@@ -1522,22 +1527,103 @@ const HRDashboard = () => {
           {activeTab === "list" && (
             <div className="list-section fade-enter-active">
               <div className="glass-table-container">
+                {/* Header with Search and Filters */}
                 <div
                   style={{
                     display: "flex",
+                    flexWrap: "wrap",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    gap: "1rem",
                     marginBottom: "1.5rem",
                     padding: "0 0.5rem",
                   }}
                 >
-                  <h2>All Employees</h2>
-                  <input
-                    type="text"
-                    placeholder="Search employees..."
-                    className="glass-input"
-                    style={{ width: "300px" }}
-                  />
+                  <h2 style={{ margin: 0 }}>All Employees</h2>
+                  
+                  {/* Search and Filters Container */}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
+                    {/* Search Input */}
+                    <input
+                      type="text"
+                      placeholder="Search by name, ID, role..."
+                      className="glass-input"
+                      style={{ width: "220px" }}
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    
+                    {/* Role Filter */}
+                    <select
+                      className="glass-input"
+                      style={{ width: "140px", cursor: "pointer" }}
+                      value={filterRole}
+                      onChange={(e) => setFilterRole(e.target.value)}
+                    >
+                      <option value="All">All Roles</option>
+                      {roles.map((role) => (
+                        <option key={role} value={role}>{role}</option>
+                      ))}
+                    </select>
+                    
+                    {/* Branch/Department Filter */}
+                    <select
+                      className="glass-input"
+                      style={{ width: "160px", cursor: "pointer" }}
+                      value={filterBranch}
+                      onChange={(e) => setFilterBranch(e.target.value)}
+                    >
+                      <option value="All">All Departments</option>
+                      {[...new Set(employees.map((emp) => emp.branch?.name).filter(Boolean))].sort().map((branchName) => (
+                        <option key={branchName} value={branchName}>{branchName}</option>
+                      ))}
+                    </select>
+                    
+                    {/* Status Filter */}
+                    <select
+                      className="glass-input"
+                      style={{ width: "150px", cursor: "pointer" }}
+                      value={filterStatus}
+                      onChange={(e) => setFilterStatus(e.target.value)}
+                    >
+                      <option value="All">All Statuses</option>
+                      <option value="pending_details">Pending Details</option>
+                      <option value="submitted">Submitted</option>
+                      <option value="verified">Verified</option>
+                      <option value="needs_revision">Needs Revision</option>
+                    </select>
+                    
+                    {/* Clear Filters Button */}
+                    {(searchQuery || filterRole !== "All" || filterBranch !== "All" || filterStatus !== "All") && (
+                      <button
+                        onClick={() => {
+                          setSearchQuery("");
+                          setFilterRole("All");
+                          setFilterBranch("All");
+                          setFilterStatus("All");
+                        }}
+                        style={{
+                          padding: "8px 12px",
+                          borderRadius: "8px",
+                          border: "1px solid var(--neutral-300)",
+                          background: "transparent",
+                          color: "var(--neutral-600)",
+                          cursor: "pointer",
+                          fontSize: "0.85rem",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px"
+                        }}
+                        title="Clear all filters"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                        Clear
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <table className="glass-table">
                   <thead>
@@ -1553,15 +1639,27 @@ const HRDashboard = () => {
                   <tbody>
                     {employees
                       .filter((emp) => {
-                        if (!searchQuery) return true;
+                        // Search filter
                         const query = searchQuery.toLowerCase();
-                        return (
+                        const matchesSearch = !searchQuery || (
                           emp.username?.toLowerCase().includes(query) ||
                           emp.role?.toLowerCase().includes(query) ||
                           emp.branch?.name?.toLowerCase().includes(query) ||
                           emp.institute?.name?.toLowerCase().includes(query) ||
                           emp.profile?.basicInfo?.empId?.toLowerCase().includes(query)
                         );
+                        
+                        // Role filter
+                        const matchesRole = filterRole === "All" || emp.role === filterRole;
+                        
+                        // Branch filter
+                        const matchesBranch = filterBranch === "All" || emp.branch?.name === filterBranch;
+                        
+                        // Status filter
+                        const empStatus = emp.profile?.verificationStatus?.status || "pending_details";
+                        const matchesStatus = filterStatus === "All" || empStatus === filterStatus;
+                        
+                        return matchesSearch && matchesRole && matchesBranch && matchesStatus;
                       })
                       .map((emp) => (
                         <tr key={emp._id}>

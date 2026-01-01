@@ -1,5 +1,7 @@
 import TeachingAppraisal from '../models/TeachingAppraisal.js';
 import EmployeeProfile from '../models/EmployeeProfile.js';
+import User from '../models/User.js';
+import { createNotification } from './notificationController.js';
 
 // Get current employee's appraisal for a specific academic year
 export const getMyAppraisal = async (req, res) => {
@@ -124,6 +126,31 @@ export const submitAppraisal = async (req, res) => {
     appraisal.status = 'submitted';
     appraisal.submittedAt = new Date();
     await appraisal.save();
+
+    // Notify HOD
+    try {
+      // Find HOD of the same branch
+      const hod = await User.findOne({ 
+        role: 'hod', 
+        branch: req.user.branch,
+        institute: req.user.institute // Ensure same institute
+      });
+
+      if (hod) {
+        await createNotification({
+          recipient: hod._id,
+          sender: userId,
+          type: 'appraisal',
+          title: 'New Appraisal Submitted',
+          message: `A new appraisal has been submitted for ${academicYear}.`,
+          link: '/appraisals', // Navigate to appraisals tab
+          metadata: { appraisalId: appraisal._id }
+        });
+      }
+    } catch (notifyError) {
+      console.error('Notification error:', notifyError);
+      // Don't fail the request if notification fails
+    }
 
     res.json({
       message: 'Appraisal submitted successfully',

@@ -455,7 +455,7 @@
 /* ===== TOOLBAR ===== */
 .hod-toolbar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
   gap: 16px;
   margin-bottom: 20px;
@@ -483,6 +483,7 @@
   padding: 10px 16px;
   flex: 1;
   max-width: 400px;
+  margin-right: auto;
 }
 
 [data-theme="dark"] .hod-search {

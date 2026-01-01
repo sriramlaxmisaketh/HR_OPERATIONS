@@ -11,6 +11,8 @@ node_modules/
 /dist
 /build
 /out
+client/dist/
+dist/
 
 # IDEs
 .vscode/

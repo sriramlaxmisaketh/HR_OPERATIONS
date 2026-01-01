@@ -12,6 +12,7 @@ import hrRoutes from './routes/hrRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import appraisalRoutes from './routes/appraisalRoutes.js';
 import hodRoutes from './routes/hodRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import seedData from './utils/seedData.js';
 
 // Load environment variables
@@ -43,6 +44,7 @@ app.use('/api/hr', hrRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/appraisal', appraisalRoutes);
 app.use('/api/hod', hodRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

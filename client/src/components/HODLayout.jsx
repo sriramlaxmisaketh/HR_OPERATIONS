@@ -7,6 +7,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import NotificationBell from './NotificationBell';
+import { notificationAPI } from '../services/api';
 import './HODLayout.css';
 
 // Navigation items for HOD Portal
@@ -95,10 +97,69 @@ const HODLayout = ({
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
 
+  const [notifications, setNotifications] = useState([]);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
     localStorage.setItem('hod-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
+
+  // Fetch notifications
+  const fetchNotifications = async () => {
+    try {
+      const res = await notificationAPI.getAll();
+      // Map API response to NotificationBell format
+      const formattedNotifications = res.data.map(n => ({
+        id: n._id,
+        title: n.title,
+        message: n.message,
+        time: new Date(n.createdAt).toLocaleDateString(),
+        read: n.read,
+        type: n.type,
+        icon: n.type === 'appraisal' ? '📝' : n.type === 'profile' ? '👤' : '🔔'
+      }));
+      setNotifications(formattedNotifications);
+    } catch (error) {
+      console.error('Error fetching notifications');
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    
+    // Poll for notifications every minute
+    const interval = setInterval(fetchNotifications, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationAPI.markAllAsRead();
+      setNotifications(notifications.map(n => ({ ...n, read: true })));
+    } catch (error) {
+      console.error('Error marking all read');
+    }
+  };
+
+  const handleNotificationClick = async (notification) => {
+    try {
+      if (!notification.read) {
+        await notificationAPI.markAsRead(notification.id);
+        setNotifications(notifications.map(n => 
+          n.id === notification.id ? { ...n, read: true } : n
+        ));
+      }
+      
+      // Navigate based on type
+      if (notification.type === 'appraisal') {
+        setActiveTab('appraisals');
+      } else if (notification.type === 'profile') {
+        setActiveTab('faculty');
+      }
+    } catch (error) {
+      console.error('Error handling notification click');
+    }
+  };
 
   const toggleDarkMode = () => setDarkMode(!darkMode);
 
@@ -246,6 +307,13 @@ const HODLayout = ({
           </div>
 
           <div className="hod-header-right">
+            {/* Notification Bell */}
+             <NotificationBell 
+              notifications={notifications}
+              onMarkAllRead={handleMarkAllRead}
+              onNotificationClick={handleNotificationClick}
+            />
+
             {/* Dark Mode Toggle */}
             <button
               className="hod-header-action"

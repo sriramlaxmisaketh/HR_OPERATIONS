@@ -94,7 +94,7 @@ const getDepartmentFaculty = async (req, res) => {
   try {
     const hodBranch = req.user.branch;
     const hodInstitute = req.user.institute;
-    const { search, status, page = 1, limit = 20 } = req.query;
+    const { search, status, employeeType, designation, page = 1, limit = 20 } = req.query;
 
     if (!hodBranch) {
       return res.status(400).json({ message: 'HOD must be assigned to a branch' });
@@ -131,6 +131,16 @@ const getDepartmentFaculty = async (req, res) => {
           return null;
         }
 
+        // Apply employee type filter
+        if (employeeType && profile?.professionalInfo?.employeeCategory !== employeeType) {
+          return null;
+        }
+
+        // Apply designation filter
+        if (designation && profile?.professionalInfo?.designation !== designation) {
+          return null;
+        }
+
         return {
           ...faculty.toObject(),
           profile: profile ? {
@@ -144,7 +154,7 @@ const getDepartmentFaculty = async (req, res) => {
       })
     );
 
-    // Filter out nulls (filtered by status)
+    // Filter out nulls (filtered by status/type/designation)
     const filteredFaculty = facultyWithProfiles.filter(f => f !== null);
 
     // Apply pagination
@@ -289,7 +299,7 @@ const getAppraisalsForReview = async (req, res) => {
   try {
     const hodBranch = req.user.branch;
     const hodInstitute = req.user.institute;
-    const { status, academicYear, page = 1, limit = 20 } = req.query;
+    const { status, academicYear, employeeType, designation, page = 1, limit = 20 } = req.query;
 
     if (!hodBranch) {
       return res.status(400).json({ message: 'HOD must be assigned to a branch' });
@@ -303,7 +313,23 @@ const getAppraisalsForReview = async (req, res) => {
       isActive: true
     }).select('_id');
 
-    const facultyIds = facultyUsers.map(u => u._id);
+    let facultyIds = facultyUsers.map(u => u._id);
+
+    // Apply Profile Filters (Employee Type & Designation)
+    if (employeeType || designation) {
+      const profileQuery = { userId: { $in: facultyIds } };
+      
+      if (employeeType) {
+        profileQuery['professionalInfo.employeeCategory'] = employeeType;
+      }
+      
+      if (designation) {
+        profileQuery['professionalInfo.designation'] = designation;
+      }
+
+      const matchingProfiles = await EmployeeProfile.find(profileQuery).select('userId');
+      facultyIds = matchingProfiles.map(p => p.userId);
+    }
 
     // Build appraisal query
     const appraisalQuery = {
@@ -311,10 +337,10 @@ const getAppraisalsForReview = async (req, res) => {
     };
 
     // Filter by status
-    if (status) {
+    if (status && status !== 'all') {
       appraisalQuery.status = status;
-    } else {
-      // By default show submitted and under_review
+    } else if (!status) {
+      // By default show submitted and under_review if no status specified AND not explicitly 'all'
       appraisalQuery.status = { $in: ['submitted', 'under_review'] };
     }
 

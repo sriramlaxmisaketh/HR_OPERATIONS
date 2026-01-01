@@ -10,6 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './HRLayout.css';
+import { BASE_URL } from '../services/api';
 
 // Navigation items - these map to existing activeTab values
 const navItems = [
@@ -204,7 +205,7 @@ const HRLayout = ({
           >
             {userProfile?.personalInfo?.profilePicture ? (
               <img
-                src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                src={`${BASE_URL}${userProfile.personalInfo.profilePicture}`}
                 alt="Profile"
                 onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
               />

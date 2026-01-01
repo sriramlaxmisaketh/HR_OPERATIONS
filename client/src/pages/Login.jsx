@@ -1,8 +1,28 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { authAPI } from '../services/api';
 import './Login.css';
 
 const Login = () => {
+  const navigate = useNavigate();
+
+  // Redirect if already logged in (prevents back button from showing login)
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    
+    if (token && user.role) {
+      // User is already authenticated, redirect to their dashboard
+      if (user.role === 'HR') {
+        navigate('/hr-dashboard', { replace: true });
+      } else if (user.role === 'HOD') {
+        navigate('/hod-dashboard', { replace: true });
+      } else {
+        navigate('/employee-dashboard', { replace: true });
+      }
+    }
+  }, [navigate]);
+
   // Form state - simplified, using Employee ID for login
   const [formData, setFormData] = useState({
     employeeId: '',

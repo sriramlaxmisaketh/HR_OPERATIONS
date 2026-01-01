@@ -42,6 +42,8 @@ const HODHome = () => {
   const [faculty, setFaculty] = useState([]);
   const [facultySearch, setFacultySearch] = useState('');
   const [facultyFilter, setFacultyFilter] = useState('');
+  const [employeeTypeFilter, setEmployeeTypeFilter] = useState(''); // New Filter
+  const [designationFilter, setDesignationFilter] = useState(''); // New Filter
   const [selectedFaculty, setSelectedFaculty] = useState(null);
   const [facultyDetail, setFacultyDetail] = useState(null);
 
@@ -66,15 +68,17 @@ const HODHome = () => {
   const fetchInitialData = async () => {
     try {
       setLoading(true);
-      const [profileRes, dashboardRes] = await Promise.all([
+      const [profileRes, dashboardRes, analyticsRes] = await Promise.all([
         profileAPI.getMe(),
-        hodAPI.getDashboardStats()
+        hodAPI.getDashboardStats(),
+        hodAPI.getAnalytics() // Fetch analytics for designations
       ]);
 
       setUserProfile(profileRes.data);
       setStats(dashboardRes.data.stats);
       setRecentAppraisals(dashboardRes.data.recentAppraisals || []);
       setRecentSubmissions(dashboardRes.data.recentSubmissions || []);
+      setAnalytics(analyticsRes.data); // Set analytics data
 
       // Get branch name
       if (profileRes.data?.userId?.branch?.name) {
@@ -93,7 +97,9 @@ const HODHome = () => {
       setLoading(true);
       const res = await hodAPI.getFaculty({
         search: facultySearch,
-        status: facultyFilter
+        status: facultyFilter,
+        employeeType: employeeTypeFilter,
+        designation: designationFilter
       });
       setFaculty(res.data.faculty || []);
     } catch (err) {
@@ -122,7 +128,11 @@ const HODHome = () => {
   const fetchAppraisals = async () => {
     try {
       setLoading(true);
-      const res = await hodAPI.getAppraisals({ status: appraisalFilter });
+      const res = await hodAPI.getAppraisals({
+        status: appraisalFilter,
+        employeeType: employeeTypeFilter,
+        designation: designationFilter
+      });
       setAppraisals(res.data.appraisals || []);
     } catch (err) {
       console.error('Error fetching appraisals:', err);
@@ -191,7 +201,7 @@ const HODHome = () => {
     } else if (activeTab === 'analytics') {
       fetchAnalytics();
     }
-  }, [activeTab, facultySearch, facultyFilter, appraisalFilter]);
+  }, [activeTab, facultySearch, facultyFilter, appraisalFilter, employeeTypeFilter, designationFilter]);
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';
@@ -436,6 +446,29 @@ const HODHome = () => {
                   onChange={(e) => setFacultySearch(e.target.value)}
                 />
               </div>
+              
+              <select
+                className="hod-filter"
+                value={employeeTypeFilter}
+                onChange={(e) => setEmployeeTypeFilter(e.target.value)}
+              >
+                <option value="">All Types</option>
+                <option value="Teaching">Teaching</option>
+                <option value="Non Teaching">Non Teaching</option>
+                <option value="Technical">Technical</option>
+              </select>
+
+              <select
+                className="hod-filter"
+                value={designationFilter}
+                onChange={(e) => setDesignationFilter(e.target.value)}
+              >
+                <option value="">All Designations</option>
+                {analytics?.designationDistribution && Object.keys(analytics.designationDistribution).map(desig => (
+                  <option key={desig} value={desig}>{desig}</option>
+                ))}
+              </select>
+
               <select
                 className="hod-filter"
                 value={facultyFilter}
@@ -559,6 +592,29 @@ const HODHome = () => {
           <div className="hod-appraisals fade-in">
             <div className="hod-toolbar">
               <h2 className="toolbar-title">Appraisal Review Queue</h2>
+              
+              <select
+                className="hod-filter"
+                value={employeeTypeFilter}
+                onChange={(e) => setEmployeeTypeFilter(e.target.value)}
+              >
+                <option value="">All Types</option>
+                <option value="Teaching">Teaching</option>
+                <option value="Non Teaching">Non Teaching</option>
+                <option value="Technical">Technical</option>
+              </select>
+
+              <select
+                className="hod-filter"
+                value={designationFilter}
+                onChange={(e) => setDesignationFilter(e.target.value)}
+              >
+                <option value="">All Designations</option>
+                {analytics?.designationDistribution && Object.keys(analytics.designationDistribution).map(desig => (
+                  <option key={desig} value={desig}>{desig}</option>
+                ))}
+              </select>
+
               <select
                 className="hod-filter"
                 value={appraisalFilter}
@@ -568,6 +624,8 @@ const HODHome = () => {
                 <option value="under_review">Under Review</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
+                <option value="draft">Activated (Draft)</option>
+                <option value="all">All</option>
               </select>
             </div>
 

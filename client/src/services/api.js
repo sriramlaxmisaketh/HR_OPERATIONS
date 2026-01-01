@@ -1,8 +1,10 @@
 import axios from 'axios';
 
+export const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 const API_BASE_URL = import.meta.env.PROD
   ? '/api'
-  : 'http://localhost:5000/api';
+  : `${BASE_URL}/api`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -146,6 +148,13 @@ export const hodAPI = {
   
   // Analytics
   getAnalytics: () => api.get('/hod/analytics')
+};
+
+// Notification API
+export const notificationAPI = {
+  getAll: () => api.get('/notifications'),
+  markAsRead: (id) => api.put(`/notifications/${id}/read`),
+  markAllAsRead: () => api.put('/notifications/read-all'),
 };
 
 // Form Validation Utilities

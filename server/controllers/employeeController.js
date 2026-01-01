@@ -791,11 +791,11 @@ const bulkCreateEmployees = async (req, res) => {
         }
       }
 
-      // Check for duplicate username
-      if (emp.username) {
-        const existingUser = await User.findOne({ username: emp.username.toLowerCase() });
-        if (existingUser) {
-          errors.push(`Username '${emp.username}' already exists`);
+      // Check for duplicate Employee ID
+      if (emp.employeeId) {
+        const existingProfile = await EmployeeProfile.findOne({ 'basicInfo.empId': emp.employeeId });
+        if (existingProfile) {
+          errors.push(`Employee ID '${emp.employeeId}' already exists`);
         }
       }
 
@@ -917,7 +917,7 @@ const validateBulkData = async (req, res) => {
     const branches = await Branch.find().populate('institute');
 
     const validationResults = [];
-    const usernamesInBatch = new Set();
+    const employeeIdsInBatch = new Set();
 
     // Process each employee
     for (let i = 0; i < employeeData.length; i++) {
@@ -970,18 +970,18 @@ const validateBulkData = async (req, res) => {
         }
       }
 
-      // Check for duplicate username in database
-      if (emp.username) {
-        const existingUser = await User.findOne({ username: emp.username.toLowerCase() });
-        if (existingUser) {
-          errors.push(`Username '${emp.username}' already exists in database`);
+      // Check for duplicate Employee ID in database
+      if (emp.employeeId) {
+        const existingProfile = await EmployeeProfile.findOne({ 'basicInfo.empId': emp.employeeId });
+        if (existingProfile) {
+          errors.push(`Employee ID '${emp.employeeId}' already exists in database`);
         }
         
-        // Check for duplicate username within the batch
-        if (usernamesInBatch.has(emp.username.toLowerCase())) {
-          errors.push(`Username '${emp.username}' appears multiple times in this upload`);
+        // Check for duplicate Employee ID within the batch
+        if (employeeIdsInBatch.has(emp.employeeId)) {
+          errors.push(`Employee ID '${emp.employeeId}' appears multiple times in this upload`);
         }
-        usernamesInBatch.add(emp.username.toLowerCase());
+        employeeIdsInBatch.add(emp.employeeId);
       }
 
       // Validate date format if provided
