@@ -2054,10 +2054,10 @@
 /* ===== BIO-DATA FORMAL TABLE FORMAT ===== */
 
 .biodata-document {
-  max-width: 800px;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
   background: #fff;
-  padding: 0;
+  padding: 20px 12px 12px 12px;
   font-family: 'Times New Roman', Times, serif;
   font-size: 12pt;
   line-height: 1.4;
@@ -2068,11 +2068,24 @@
 .biodata-header {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 15px;
+  gap: 12px;
+  padding: 8px 12px;
   background: #fff;
-  border-bottom: 3px solid #cc0000;
+  border-bottom: none;
   margin-bottom: 0;
+  margin-top: 8px;
+  position: relative;
+  padding-bottom: 12px;
+}
+
+.biodata-header::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  background: #cc0000;
 }
 
 .biodata-logo {
@@ -2107,8 +2120,9 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 8px 15px;
+  padding: 6px 12px;
   border-bottom: none;
+  gap: 15px;
 }
 
 .biodata-title-center {
@@ -2153,7 +2167,8 @@
 
 /* Section Styling - Independent Layout */
 .biodata-section {
-  margin-bottom: 20px;
+  margin-bottom: 8px;
+  padding: 0 12px;
   border: none;
   background: white;
 }
@@ -2165,21 +2180,25 @@
 .biodata-section-header {
   font-size: 11pt;
   font-weight: bold;
-  padding: 8px 0;
+  padding: 5px 0;
   background: transparent;
-  border-bottom: 2px solid #cc0000;
+  border-bottom: 1px solid #cc0000;
   letter-spacing: 0.5px;
   color: #cc0000;
   text-transform: uppercase;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
+  margin-left: 0;
+  margin-right: 0;
+  width: fit-content;
+  max-width: 80%;
 }
 
 /* Field Rows - Grid Layout */
 .biodata-fields {
   display: grid;
   grid-template-columns: 1fr 1fr; /* Two column layout */
-  column-gap: 30px;
-  row-gap: 12px;
+  column-gap: 25px;
+  row-gap: 8px;
 }
 
 .biodata-field {
@@ -2187,7 +2206,7 @@
   align-items: baseline;
   border-bottom: 1px dotted #ccc;
   min-height: 0;
-  padding-bottom: 5px;
+  padding-bottom: 3px;
 }
 
 .biodata-field:last-child {
@@ -2223,13 +2242,21 @@
 
 /* Card Layout for Education/Experience/Publications */
 .biodata-cards {
-  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
 }
 
 .biodata-card {
   display: flex;
-  border-bottom: 1px solid #ddd;
-  padding: 0;
+  border: 1px solid #ddd;
+  background: #fff;
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 180px;
+  flex: 1 1 calc(50% - 8px);
+  max-width: calc(50% - 8px);
 }
 
 .biodata-card:last-child {
@@ -2237,39 +2264,42 @@
 }
 
 .biodata-card-num {
-  width: 35px;
-  padding: 10px 0;
-  text-align: center;
+  background: #cc0000;
+  color: white;
   font-weight: bold;
-  color: #666;
-  background: #f5f5f5;
-  border-right: 1px solid #ddd;
-  font-size: 10pt;
+  font-size: 12pt;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  min-width: 32px;
 }
 
 .biodata-card-content {
   flex: 1;
-  padding: 8px 15px;
+  padding: 5px 10px;
 }
 
 .biodata-card-title {
-  font-weight: 600;
-  font-size: 10pt;
-  color: #000;
+  font-weight: bold;
+  font-size: 9.5pt;
+  color: #333;
   margin-bottom: 2px;
 }
 
 .biodata-card-detail {
   font-size: 9pt;
-  color: #444;
+  color: #555;
   margin-bottom: 2px;
+  line-height: 1.3;
 }
 
 .biodata-card-meta {
   display: flex;
-  gap: 15px;
+  gap: 10px;
   font-size: 8.5pt;
-  color: #666;
+  color: #777;
+  margin-top: 2px;
 }
 
 .biodata-card-meta span {
@@ -2428,7 +2458,10 @@
 /* Print adjustments for biodata */
 @media print {
   @page {
-    margin: 0; /* Removing margin hides default browser headers & footers */
+    margin-top: 50px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-bottom: 0;
     size: A4;
   }
 
@@ -2444,7 +2477,7 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     margin: 0;
-    padding: 10mm; /* Outer safety margin (whitespace outside border) */
+    padding: 0;
     box-sizing: border-box;
   }
 
@@ -2459,9 +2492,9 @@
     max-width: 100%;
     width: 100%;
     margin: 0;
-    padding: 15mm !important; /* Clean margins around content */
+    padding: 0 !important;
     box-shadow: none !important;
-    border: none !important; /* No border - clean minimal look */
+    border: none !important;
     outline: none !important;
     box-sizing: border-box !important;
     background: #fff !important;
@@ -2537,9 +2570,9 @@
 .generating-pdf {
   /* Ensure white background */
   background: #fff !important;
-  padding: 10mm !important;
-  max-width: 190mm !important; /* A4 width minus margins */
-  margin: 0 auto !important;
+  padding: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
 }
 
 .generating-pdf .biodata-section {

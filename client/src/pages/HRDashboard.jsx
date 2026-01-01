@@ -1859,7 +1859,7 @@ const HRDashboard = () => {
                       element.classList.add('generating-pdf');
 
                       const options = {
-                        margin: [5, 5, 5, 5],
+                        margin: [12, 10, 10, 10],
                         image: { type: 'jpeg', quality: 0.98 },
                         html2canvas: { scale: 2, useCORS: true, logging: false, letterRendering: true },
                         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
@@ -1873,8 +1873,8 @@ const HRDashboard = () => {
                         for (let i = 1; i <= totalPages; i++) {
                           pdf.setPage(i);
                           pdf.setDrawColor(0, 0, 0);
-                          pdf.setLineWidth(0.5);
-                          pdf.rect(3, 3, pageWidth - 6, pageHeight - 6);
+                          pdf.setLineWidth(0.8);
+                          pdf.rect(12, 12, pageWidth - 24, pageHeight - 24);
                         }
                         // Show PDF in same window modal
                         const pdfBlob = pdf.output('blob');
@@ -1898,30 +1898,36 @@ const HRDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Title and Photo Row */}
-                  <div className="biodata-title-row">
-                    <div className="biodata-title-center">
-                      <h2 className="biodata-title">BIO-DATA</h2>
-                      <div className="biodata-dept">Department: {professional.departmentName || '_______________'}</div>
-                    </div>
-                    <div className="biodata-photo-box">{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br />Photo</span>}</div>
+                  {/* Title Row */}
+                  <div style={{ textAlign: 'center', marginBottom: '8px', padding: '0 12px' }}>
+                    <h2 className="biodata-title" style={{ margin: '0 0 4px 0' }}>BIO-DATA</h2>
+                    <div className="biodata-dept">Department: {professional.departmentName || '_______________'}</div>
                   </div>
 
-                  {/* Personal Details */}
+                  {/* Personal Details with Photo - Side by Side */}
                   <div className="biodata-section">
                     <div className="biodata-section-header">PERSONAL DETAILS</div>
-                    <div className="biodata-fields">
-                      <div className="biodata-field"><span className="biodata-label">1. Name (in Full)</span><span className="biodata-value">{fullName()}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">2. Father's / Husband's Name</span><span className="biodata-value">{family.fatherName || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">3. Date of Birth</span><span className="biodata-value">{formatDateOnly(basic.dateOfBirth)}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">4. Nationality</span><span className="biodata-value">{basic.nationality || 'Indian'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">5. Religion</span><span className="biodata-value">{basic.religion || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">6. Caste</span><span className="biodata-value">{basic.caste || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">7. Gender</span><span className="biodata-value">{basic.gender || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">8. Marital Status</span><span className="biodata-value">{family.maritalStatus || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">9. Blood Group</span><span className="biodata-value">{identity.bloodGroup || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">10. Aadhar Number</span><span className="biodata-value">{identity.aadharNo || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">11. PAN Number</span><span className="biodata-value">{identity.panNo || '—'}</span></div>
+                    <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
+                      {/* Personal Details Fields - Left Side */}
+                      <div className="biodata-fields" style={{ flex: 1 }}>
+                        <div className="biodata-field"><span className="biodata-label">1. Employee ID</span><span className="biodata-value">{basic.empId || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">2. Name (in Full)</span><span className="biodata-value">{fullName()}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">3. Father's / Husband's Name</span><span className="biodata-value">{family.fatherName || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">4. Date of Birth</span><span className="biodata-value">{formatDateOnly(basic.dateOfBirth)}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">5. Nationality</span><span className="biodata-value">{basic.nationality || 'Indian'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">6. Religion</span><span className="biodata-value">{basic.religion || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">7. Caste</span><span className="biodata-value">{basic.caste || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">8. Gender</span><span className="biodata-value">{basic.gender || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">9. Marital Status</span><span className="biodata-value">{family.maritalStatus || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">10. Blood Group</span><span className="biodata-value">{identity.bloodGroup || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">11. Aadhar Number</span><span className="biodata-value">{identity.aadharNo || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">12. PAN Number</span><span className="biodata-value">{identity.panNo || '—'}</span></div>
+                        {experience.filter(e => e.organizationName).length > 0 && (
+                          <div className="biodata-field"><span className="biodata-label">13. Total Experience</span><span className="biodata-value">{professional.yearsOfExperience || experience.filter(e => e.organizationName).length} {professional.yearsOfExperience ? 'years' : 'positions'}</span></div>
+                        )}
+                      </div>
+                      {/* Photo - Right Side */}
+                      <div className="biodata-photo-box" style={{ flexShrink: 0 }}>{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br />Photo</span>}</div>
                     </div>
                   </div>
 
