@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { appraisalAPI } from '../services/api';
 import './Sidebar.css';
 
 // Icons as SVG components
@@ -98,42 +97,21 @@ const LogoutIcon = () => (
 const Sidebar = ({ isExpanded, onToggle, onLogout, user, profilePicture }) => {
     const navigate = useNavigate();
     const location = useLocation();
-    const [appraisalActive, setAppraisalActive] = useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-
-    // Check if appraisal is active
-    useEffect(() => {
-        const checkAppraisalStatus = async () => {
-            try {
-                const response = await appraisalAPI.getMe();
-                if (response.data && response.data.isAppraisalActive) {
-                    setAppraisalActive(true);
-                }
-            } catch (err) {
-                setAppraisalActive(false);
-            }
-        };
-        checkAppraisalStatus();
-    }, []);
 
     const mainMenuItems = [
         { id: 'home', label: 'Dashboard', icon: <HomeIcon />, path: '/employee-dashboard' },
         { id: 'profile', label: 'My Profile', icon: <ProfileIcon />, path: '/employee-profile' },
         { id: 'documents', label: 'Documents', icon: <DocumentIcon />, path: null, placeholder: true },
         { id: 'rd', label: 'R&D', icon: <RDIcon />, path: null, placeholder: true },
-    ];
-
-    // Add Appraisal item conditionally
-    if (appraisalActive) {
-        mainMenuItems.push({ 
+        { 
             id: 'appraisal', 
             label: 'Appraisal', 
             icon: <AppraisalIcon />, 
             path: '/employee-profile',
-            state: { openAppraisal: true },
-            hasNotification: true 
-        });
-    }
+            state: { openAppraisal: true }
+        },
+    ];
 
     const otherMenuItems = [
         { id: 'leave', label: 'Leave', icon: <LeaveIcon />, path: null, placeholder: true },
@@ -166,16 +144,25 @@ const Sidebar = ({ isExpanded, onToggle, onLogout, user, profilePicture }) => {
         }
     };
 
-    const isActive = (path) => {
-        if (!path) return false;
-        return location.pathname === path;
+    const isActive = (item) => {
+        if (!item.path) return false;
+        const pathMatch = location.pathname === item.path;
+        
+        // Special handling for appraisal vs profile
+        if (item.id === 'appraisal') {
+            return pathMatch && location.state?.openAppraisal === true;
+        }
+        if (item.id === 'profile') {
+            return pathMatch && !location.state?.openAppraisal;
+        }
+        return pathMatch;
     };
 
     const renderMenuItems = (items) => (
         items.map((item) => (
             <button
                 key={item.id}
-                className={`sidebar-nav-item ${isActive(item.path) ? 'active' : ''} ${item.placeholder ? 'placeholder' : ''}`}
+                className={`sidebar-nav-item ${isActive(item) ? 'active' : ''} ${item.placeholder ? 'placeholder' : ''}`}
                 onClick={() => handleNavigation(item)}
                 title={isExpanded ? undefined : item.label}
             >

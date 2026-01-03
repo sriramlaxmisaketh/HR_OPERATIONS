@@ -59,7 +59,7 @@ export const employeeAPI = {
   sendComment: (id, comment) => api.post(`/employees/${id}/comment`, { comment }),
   updateCredentials: (id, data) => api.put(`/employees/${id}/credentials`, data),
   updateProfile: (id, data) => api.put(`/employees/${id}/profile`, data),
-  toggleAppraisal: (id) => api.post(`/employees/${id}/toggle-appraisal`),
+  toggleAppraisal: (id, data = {}) => api.post(`/employees/${id}/toggle-appraisal`, data),
   reactivate: (id) => api.post(`/employees/${id}/reactivate`),
   unlock: (id, reason) => api.post(`/employees/${id}/unlock`, { reason }),
   getLogs: (params) => api.get('/employees/logs', { params }),

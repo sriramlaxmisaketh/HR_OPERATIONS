@@ -31,6 +31,7 @@ const HRDashboard = () => {
     institute: "",
     branch: "",
     joiningDate: "",
+    expectedAppraisalDate: "",
   });
 
   // Available roles
@@ -66,6 +67,14 @@ const HRDashboard = () => {
     branch: "",
   });
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // Early Appraisal Activation Modal state
+  const [earlyActivationModal, setEarlyActivationModal] = useState({
+    show: false,
+    userId: null,
+    expectedDate: null,
+    reason: ""
+  });
 
   // PDF Preview state
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState(null);
@@ -158,6 +167,7 @@ const HRDashboard = () => {
         role: createForm.role,
         institute: createForm.institute,
         joiningDate: createForm.joiningDate || new Date().toISOString(),
+        expectedAppraisalDate: createForm.expectedAppraisalDate || null,
       };
 
       // Only include branch if role requires it
@@ -176,6 +186,7 @@ const HRDashboard = () => {
         institute: "",
         branch: "",
         joiningDate: "",
+        expectedAppraisalDate: "",
       });
       fetchInitialData();
     } catch (err) {
@@ -283,17 +294,40 @@ const HRDashboard = () => {
     }
   };
 
-  const handleToggleAppraisal = async (userId) => {
+  const handleToggleAppraisal = async (userId, reason = null) => {
     try {
       setLoading(true);
-      const res = await employeeAPI.toggleAppraisal(userId);
+      console.log('[Frontend] Calling toggleAppraisal for:', userId, 'with reason:', reason);
+      const res = await employeeAPI.toggleAppraisal(userId, reason ? { reason } : {});
+      console.log('[Frontend] Success response:', res.data);
       setSuccess(res.data.message);
+      setEarlyActivationModal({ show: false, userId: null, expectedDate: null, reason: "" });
       fetchInitialData();
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to toggle appraisal");
+      console.log('[Frontend] Error response:', err.response?.data);
+      // Check if it's an early activation error
+      if (err.response?.data?.isEarlyActivation) {
+        console.log('[Frontend] Early activation detected, showing modal');
+        setEarlyActivationModal({
+          show: true,
+          userId: userId,
+          expectedDate: err.response.data.expectedDate,
+          reason: ""
+        });
+      } else {
+        setError(err.response?.data?.message || "Failed to toggle appraisal");
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleEarlyActivationSubmit = () => {
+    if (!earlyActivationModal.reason.trim()) {
+      setError("Please provide a reason for early activation");
+      return;
+    }
+    handleToggleAppraisal(earlyActivationModal.userId, earlyActivationModal.reason);
   };
 
   const openCredentialsModal = (emp) => {
@@ -459,7 +493,15 @@ const HRDashboard = () => {
       'date_of_birth': 'dateOfBirth',
       'dob': 'dateOfBirth',
       'birthdate': 'dateOfBirth',
-      'birth date': 'dateOfBirth'
+      'birth date': 'dateOfBirth',
+      
+      // Expected Appraisal Date variations
+      'expectedappraisaldate': 'expectedAppraisalDate',
+      'expected appraisal date': 'expectedAppraisalDate',
+      'expected_appraisal_date': 'expectedAppraisalDate',
+      'appraisaldate': 'expectedAppraisalDate',
+      'appraisal date': 'expectedAppraisalDate',
+      'appraisal_date': 'expectedAppraisalDate'
     };
     
     return headerMappings[cleaned] || header.trim();
@@ -517,7 +559,7 @@ const HRDashboard = () => {
           }
 
           // Date format correction: DD-MM-YYYY -> YYYY-MM-DD
-          if ((header === 'joiningDate' || header === 'dateOfBirth') && value) {
+          if ((header === 'joiningDate' || header === 'dateOfBirth' || header === 'expectedAppraisalDate') && value) {
             // Check if matches DD-MM-YYYY format
             const ddmmyyyy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/;
             const match = value.match(ddmmyyyy);
@@ -573,7 +615,7 @@ const HRDashboard = () => {
           
           // Handle Excel dates (they come as numbers)
           // Check both normalized header and if it includes 'date'
-          const isDateField = header === 'joiningDate' || header === 'dateOfBirth' || 
+          const isDateField = header === 'joiningDate' || header === 'dateOfBirth' || header === 'expectedAppraisalDate' ||
                               (typeof rawHeaders[index] === 'string' && rawHeaders[index].toLowerCase().includes('date'));
           
           if (isDateField && typeof value === 'number') {
@@ -1405,6 +1447,31 @@ const HRDashboard = () => {
                         max={new Date().toISOString().split('T')[0]}
                       />
                     </div>
+
+                    {/* Expected Appraisal Date Field */}
+                    <div className="form-group full-width">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Expected Appraisal Date *
+                      </label>
+                      <input
+                        className="glass-input"
+                        type="date"
+                        value={createForm.expectedAppraisalDate}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            expectedAppraisalDate: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
                   </div>
 
                   <button
@@ -1831,6 +1898,7 @@ const HRDashboard = () => {
 
             // Additional sections for comprehensive Bio-Data
             const certifications = p.certifications || {};
+            const journalArticles = p.journalArticles || []; 
             const patents = p.patents || [];
             const books = p.books || [];
             const grants = p.grants || [];
@@ -1905,27 +1973,52 @@ const HRDashboard = () => {
                   </div>
 
                   {/* Personal Details with Photo - Side by Side */}
+                  {/* Personal Details with Photo - Side by Side */}
                   <div className="biodata-section">
                     <div className="biodata-section-header">PERSONAL DETAILS</div>
                     <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
                       {/* Personal Details Fields - Left Side */}
                       <div className="biodata-fields" style={{ flex: 1 }}>
-                        <div className="biodata-field"><span className="biodata-label">1. Employee ID</span><span className="biodata-value">{basic.empId || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">2. Name (in Full)</span><span className="biodata-value">{fullName()}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">3. Father's / Husband's Name</span><span className="biodata-value">{family.fatherName || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">4. Date of Birth</span><span className="biodata-value">{formatDateOnly(basic.dateOfBirth)}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">5. Nationality</span><span className="biodata-value">{basic.nationality || 'Indian'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">6. Religion</span><span className="biodata-value">{basic.religion || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">7. Caste</span><span className="biodata-value">{basic.caste || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">8. Gender</span><span className="biodata-value">{basic.gender || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">9. Marital Status</span><span className="biodata-value">{family.maritalStatus || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">10. Blood Group</span><span className="biodata-value">{identity.bloodGroup || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">11. Aadhar Number</span><span className="biodata-value">{identity.aadharNo || '—'}</span></div>
-                        <div className="biodata-field"><span className="biodata-label">12. PAN Number</span><span className="biodata-value">{identity.panNo || '—'}</span></div>
-                        {experience.filter(e => e.organizationName).length > 0 && (
-                          <div className="biodata-field"><span className="biodata-label">13. Total Experience</span><span className="biodata-value">{professional.yearsOfExperience || experience.filter(e => e.organizationName).length} {professional.yearsOfExperience ? 'years' : 'positions'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Employee ID</span><span className="biodata-value" style={{ fontWeight: 'bold' }}>{p.basicInfo?.empId || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Full Name</span><span className="biodata-value">{p.basicInfo?.name} {p.basicInfo?.surname}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Gender</span><span className="biodata-value">{p.basicInfo?.gender || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Date of Birth</span><span className="biodata-value">{formatDateOnly(p.basicInfo?.dateOfBirth)}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Marital Status</span><span className="biodata-value">{p.familyInfo?.maritalStatus || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Father's Name</span><span className="biodata-value">{p.familyInfo?.fatherName || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Mother's Name</span><span className="biodata-value">{p.familyInfo?.motherName || '—'}</span></div>
+                        {p.familyInfo?.spouseName && <div className="biodata-field"><span className="biodata-label">Spouse Name</span><span className="biodata-value">{p.familyInfo.spouseName}</span></div>}
+                        <div className="biodata-field"><span className="biodata-label">Caste</span><span className="biodata-value">{p.identityInfo?.caste || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Blood Group</span><span className="biodata-value">{p.identityInfo?.bloodGroup || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Religion</span><span className="biodata-value">{p.identityInfo?.religion || '—'}</span></div>
+                        <div className="biodata-field"><span className="biodata-label">Nationality</span><span className="biodata-value">{p.identityInfo?.nationality || '—'}</span></div>
+                        
+                        <div className="biodata-field">
+                          <span className="biodata-label">Aadhar Number</span>
+                          <span className="biodata-value">
+                            {p.identityInfo?.aadhar || '—'}
+                            {p.documents?.aadhar?.url && <a href={p.documents.aadhar.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', marginLeft: '5px' }}>👁️</a>}
+                          </span>
+                        </div>
+                        <div className="biodata-field">
+                          <span className="biodata-label">PAN Number</span>
+                          <span className="biodata-value">
+                            {p.identityInfo?.pan || '—'}
+                            {p.documents?.pan?.url && <a href={p.documents.pan.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', marginLeft: '5px' }}>👁️</a>}
+                          </span>
+                        </div>
+                        {p.documents?.passport?.url && (
+                          <div className="biodata-field">
+                            <span className="biodata-label">Passport</span>
+                            <span className="biodata-value">
+                              {p.identityInfo?.passport || 'Provided'}
+                              <a href={p.documents.passport.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', marginLeft: '5px' }}>👁️</a>
+                            </span>
+                          </div>
                         )}
+                        
+                        <div className="biodata-field"><span className="biodata-label">Total Experience</span><span className="biodata-value">{professional.yearsOfExperience ? `${professional.yearsOfExperience} Years` : '—'}</span></div>
                       </div>
+                      
                       {/* Photo - Right Side */}
                       <div className="biodata-photo-box" style={{ flexShrink: 0 }}>{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br />Photo</span>}</div>
                     </div>
@@ -1935,59 +2028,96 @@ const HRDashboard = () => {
                   <div className="biodata-section">
                     <div className="biodata-section-header">CONTACT DETAILS</div>
                     <div className="biodata-fields">
-                      <div className="biodata-field"><span className="biodata-label">12. Permanent Address</span><span className="biodata-value">{address.permanentAddress || '—'}, {address.permanentCity || ''} - {address.permanentPincode || ''}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">13. Present Address</span><span className="biodata-value">{address.presentAddress || '—'}, {address.presentCity || ''} - {address.presentPincode || ''}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">14. Mobile Number</span><span className="biodata-value">{contact.mobile || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">15. Email ID</span><span className="biodata-value">{contact.personalEmail || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">16. Emergency Contact</span><span className="biodata-value">{contact.emergencyContact || '—'}</span></div>
+                       <div className="biodata-field"><span className="biodata-label">Mobile</span><span className="biodata-value">{p.contactInfo?.mobile || '—'}</span></div>
+                       <div className="biodata-field"><span className="biodata-label">Email</span><span className="biodata-value">{p.contactInfo?.personalEmail || '—'}</span></div>
+                       <div className="biodata-field"><span className="biodata-label">Address</span><span className="biodata-value" style={{ gridColumn: 'span 3' }}>{p.addressInfo?.presentAddress || '—'}</span></div>
                     </div>
                   </div>
 
-                  {/* Educational Qualifications - Card Layout */}
+                  {/* Educational Qualifications - Table Layout */}
                   <div className="biodata-section">
                     <div className="biodata-section-header">EDUCATIONAL QUALIFICATIONS</div>
-                    <div className="biodata-cards">
-                      {eduSSC.schoolName && <div className="biodata-card">
-                        <div className="biodata-card-num">1</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">SSC / 10th</div>
-                          <div className="biodata-card-detail">{eduSSC.schoolName}</div>
-                          <div className="biodata-card-meta"><span>{eduSSC.yearOfPassing}</span><span>{eduSSC.percentage || eduSSC.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>}
-                      {eduInter.collegeName && <div className="biodata-card">
-                        <div className="biodata-card-num">2</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">Intermediate / 12th</div>
-                          <div className="biodata-card-detail">{eduInter.collegeName}</div>
-                          <div className="biodata-card-meta"><span>{eduInter.yearOfPassing}</span><span>{eduInter.percentage || eduInter.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>}
-                      {eduUG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`ug-${i}`}>
-                        <div className="biodata-card-num">{3 + i}</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">{edu.degree || 'UG Degree'}</div>
-                          <div className="biodata-card-detail">{edu.collegeName}</div>
-                          <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>)}
-                      {eduPG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`pg-${i}`}>
-                        <div className="biodata-card-num">{3 + eduUG.length + i}</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">{edu.degree || 'PG Degree'}</div>
-                          <div className="biodata-card-detail">{edu.collegeName}</div>
-                          <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>)}
-                      {eduPhD.map((edu, i) => edu.university && <div className="biodata-card" key={`phd-${i}`}>
-                        <div className="biodata-card-num">{3 + eduUG.length + eduPG.length + i}</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">Ph.D</div>
-                          <div className="biodata-card-detail">{edu.university}</div>
-                          <div className="biodata-card-meta"><span>{edu.yearOfCompletion}</span><span>{edu.specialization || '—'}</span></div>
-                        </div>
-                      </div>)}
-                    </div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '20%' }}>Qualification</th>
+                          <th style={{ width: '30%' }}>Institution / University</th>
+                          <th style={{ width: '15%' }}>Year</th>
+                          <th style={{ width: '15%' }}>% / CGPA</th>
+                          <th style={{ width: '15%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {/* SSC */}
+                        <tr>
+                          <td>1</td>
+                          <td>SSC / Metric</td>
+                          <td>{p.educationMatriculation?.schoolName}</td>
+                          <td style={{ textAlign: 'center' }}>{p.educationMatriculation?.yearOfPassing}</td>
+                          <td style={{ textAlign: 'center' }}>{p.educationMatriculation?.obtainedPercentage ? `${p.educationMatriculation.obtainedPercentage}%` : (p.educationMatriculation?.obtainedCgpa || '—')}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            {p.certificates?.matriculation?.url ? <a href={p.certificates.matriculation.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a> : '—'}
+                          </td>
+                        </tr>
+                        {/* Inter */}
+                        <tr>
+                          <td>2</td>
+                          <td>Intermediate</td>
+                          <td>{p.educationIntermediate?.collegeName}</td>
+                          <td style={{ textAlign: 'center' }}>{p.educationIntermediate?.yearOfPassing}</td>
+                          <td style={{ textAlign: 'center' }}>{p.educationIntermediate?.obtainedPercentage ? `${p.educationIntermediate.obtainedPercentage}%` : (p.educationIntermediate?.obtainedCgpa || '—')}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            {p.certificates?.intermediate?.url ? <a href={p.certificates.intermediate.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a> : '—'}
+                          </td>
+                        </tr>
+                        {/* UG */}
+                        {eduUG.length > 0 && eduUG.map((edu, i) => (
+                          <tr key={`ug-${i}`}>
+                            <td>{3 + i}</td>
+                            <td>{edu.degree} - {edu.specialization}</td>
+                            <td>{edu.collegeName}<br/>{edu.university}</td>
+                            <td style={{ textAlign: 'center' }}>{edu.yearOfPassing}</td>
+                            <td style={{ textAlign: 'center' }}>{edu.obtainedPercentage ? `${edu.obtainedPercentage}%` : (edu.obtainedCgpa || '—')}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              {edu.degreeCertificate && <a href={edu.degreeCertificate} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt', marginRight: '5px' }} title="Degree">🎓</a>}
+                              {edu.consolidatedMarks && <a href={edu.consolidatedMarks} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }} title="Marks">📄</a>}
+                              {!edu.degreeCertificate && !edu.consolidatedMarks && '—'}
+                            </td>
+                          </tr>
+                        ))}
+                        {/* PG */}
+                        {eduPG.length > 0 && eduPG.map((edu, i) => (
+                          <tr key={`pg-${i}`}>
+                            <td>{3 + eduUG.length + i}</td>
+                            <td>{edu.degree} - {edu.specialization}</td>
+                            <td>{edu.collegeName}<br/>{edu.university}</td>
+                            <td style={{ textAlign: 'center' }}>{edu.yearOfPassing}</td>
+                            <td style={{ textAlign: 'center' }}>{edu.obtainedPercentage ? `${edu.obtainedPercentage}%` : (edu.obtainedCgpa || '—')}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              {edu.degreeCertificate && <a href={edu.degreeCertificate} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt', marginRight: '5px' }} title="Degree">🎓</a>}
+                              {edu.consolidatedMarks && <a href={edu.consolidatedMarks} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }} title="Marks">📄</a>}
+                              {!edu.degreeCertificate && !edu.consolidatedMarks && '—'}
+                            </td>
+                          </tr>
+                        ))}
+                        {/* PhD */}
+                        {eduPhD.length > 0 && eduPhD.map((edu, i) => (
+                          <tr key={`phd-${i}`}>
+                            <td>{3 + eduUG.length + eduPG.length + i}</td>
+                            <td>PhD - {edu.topic}</td>
+                            <td>{edu.university}</td>
+                            <td style={{ textAlign: 'center' }}>{edu.yearOfCompletion}</td>
+                            <td style={{ textAlign: 'center' }}>—</td>
+                            <td style={{ textAlign: 'center' }}>
+                              {edu.phdCertificate && <a href={edu.phdCertificate} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt', marginRight: '5px' }} title="Certificate">🎓</a>}
+                              {edu.thesis && <a href={edu.thesis} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }} title="Thesis">📚</a>}
+                              {!edu.phdCertificate && !edu.thesis && '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
 
                   {/* Professional Experience - Card Layout */}
@@ -1999,7 +2129,12 @@ const HRDashboard = () => {
                           <div className="biodata-card" key={i}>
                             <div className="biodata-card-num">{i + 1}</div>
                             <div className="biodata-card-content">
-                              <div className="biodata-card-title">{exp.designation}</div>
+                              <div className="biodata-card-title">
+                                {exp.designation} 
+                                {exp.experienceCertificate && (
+                                  <a href={exp.experienceCertificate} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12pt', marginLeft: '8px', textDecoration: 'none' }}>👁️</a>
+                                )}
+                              </div>
                               <div className="biodata-card-detail">{exp.organizationName}</div>
                               <div className="biodata-card-meta"><span>{formatDateOnly(exp.fromDate)} - {formatDateOnly(exp.toDate)}</span><span>{exp.experienceType || '—'}</span></div>
                             </div>
@@ -2009,23 +2144,42 @@ const HRDashboard = () => {
                     </div>
                   )}
 
-                  {/* Publications - Card Layout */}
-                  {journals.filter(j => j.journalName).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">RESEARCH PUBLICATIONS</div>
-                      <div className="biodata-cards">
-                        {journals.filter(j => j.journalName).map((pub, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{pub.journalName}</div>
-                              <div className="biodata-card-meta"><span>{pub.publicationYear}</span><span>{pub.indexing || '—'}</span><span>{pub.authorPosition || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Publications - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">RESEARCH PUBLICATIONS</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '35%' }}>Journal Name</th>
+                          <th style={{ width: '15%' }}>Year</th>
+                          <th style={{ width: '25%' }}>Indexing</th>
+                          <th style={{ width: '15%' }}>Author Position</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {journals.filter(j => j.journalName).length > 0 ? (
+                          journals.filter(j => j.journalName).map((pub, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{pub.journalName}</td>
+                              <td style={{ textAlign: 'center' }}>{pub.publicationYear}</td>
+                              <td>{pub.indexing || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{pub.authorPosition || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {pub.proofOfPublication ? (
+                                  <a href={pub.proofOfPublication} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="6" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
                   {/* Professional Info - Show if any professional data exists */}
                   {(professional.doj || professional.designation || userBranch || userRole) && (
@@ -2073,81 +2227,151 @@ const HRDashboard = () => {
                     </div>
                   )}
 
-                  {/* Patents - Only if data exists */}
-                  {patents.filter(p => p.patentTitle).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">PATENTS</div>
-                      <div className="biodata-cards">
-                        {patents.filter(p => p.patentTitle).map((patent, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{patent.patentTitle}</div>
-                              <div className="biodata-card-detail">{patent.patentType || ''} - {patent.patentStatus || '—'}</div>
-                              <div className="biodata-card-meta"><span>{patent.filingDate ? formatDateOnly(patent.filingDate) : '—'}</span><span>{patent.applicationNo || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Patents - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">PATENTS</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '30%' }}>Patent Title</th>
+                          <th style={{ width: '25%' }}>Type / Status</th>
+                          <th style={{ width: '15%' }}>Filing Date</th>
+                          <th style={{ width: '15%' }}>Application No</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {patents.filter(p => p.patentTitle).length > 0 ? (
+                          patents.filter(p => p.patentTitle).map((patent, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{patent.patentTitle}</td>
+                              <td>{patent.patentType || ''} - {patent.patentStatus || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{patent.filingDate ? formatDateOnly(patent.filingDate) : '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{patent.applicationNo || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {patent.proofDocument ? (
+                                  <a href={patent.proofDocument} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="6" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-                  {/* Books - Only if data exists */}
-                  {books.filter(b => b.bookTitle).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">BOOKS PUBLISHED</div>
-                      <div className="biodata-cards">
-                        {books.filter(b => b.bookTitle).map((book, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{book.bookTitle}</div>
-                              <div className="biodata-card-detail">{book.publisher || '—'} | ISBN: {book.isbn || '—'}</div>
-                              <div className="biodata-card-meta"><span>{book.publicationYear || '—'}</span><span>{book.authorRole || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Books Published - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">BOOKS PUBLISHED</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '30%' }}>Book Title</th>
+                          <th style={{ width: '30%' }}>Publisher & ISBN</th>
+                          <th style={{ width: '10%' }}>Year</th>
+                          <th style={{ width: '15%' }}>Role</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {books.filter(b => b.bookTitle).length > 0 ? (
+                          books.filter(b => b.bookTitle).map((book, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{book.bookTitle}</td>
+                              <td>{book.publisher || '—'}<br/>ISBN: {book.isbn || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{book.publicationYear || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{book.authorRole || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {book.proofDocument ? (
+                                  <a href={book.proofDocument} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="6" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-                  {/* Grants - Only if data exists */}
-                  {grants.filter(g => g.projectTitle).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">GRANTS & FUNDED PROJECTS</div>
-                      <div className="biodata-cards">
-                        {grants.filter(g => g.projectTitle).map((grant, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{grant.projectTitle}</div>
-                              <div className="biodata-card-detail">{grant.fundingAgency || '—'} | ₹{grant.sanctionedAmount || '—'}</div>
-                              <div className="biodata-card-meta"><span>{grant.grantType || '—'}</span><span>{grant.projectStatus || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Grants - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">GRANTS & FUNDED PROJECTS</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '25%' }}>Project Title</th>
+                          <th style={{ width: '25%' }}>Funding Agency & Amount</th>
+                          <th style={{ width: '15%' }}>Type</th>
+                          <th style={{ width: '15%' }}>Status</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {grants.filter(g => g.projectTitle).length > 0 ? (
+                          grants.filter(g => g.projectTitle).map((grant, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{grant.projectTitle}</td>
+                              <td>{grant.fundingAgency || '—'}<br/>₹{grant.sanctionedAmount || '—'}</td>
+                              <td>{grant.grantType || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{grant.projectStatus || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {grant.proofDocument ? (
+                                  <a href={grant.proofDocument} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="6" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-                  {/* Consultancy - Only if data exists */}
-                  {consultancy.filter(c => c.clientName).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">CONSULTANCY PROJECTS</div>
-                      <div className="biodata-cards">
-                        {consultancy.filter(c => c.clientName).map((cons, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{cons.projectTitle || '—'}</div>
-                              <div className="biodata-card-detail">{cons.clientName} | ₹{cons.amount || '—'}</div>
-                              <div className="biodata-card-meta"><span>{formatDateOnly(cons.startDate)} - {formatDateOnly(cons.endDate)}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Consultancy - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">CONSULTANCY PROJECTS</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '30%' }}>Project Title</th>
+                          <th style={{ width: '30%' }}>Client Name & Amount</th>
+                          <th style={{ width: '20%' }}>Duration</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {consultancy.filter(c => c.clientName).length > 0 ? (
+                          consultancy.filter(c => c.clientName).map((cons, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{cons.projectTitle || '—'}</td>
+                              <td>{cons.clientName}<br/>₹{cons.amount || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{formatDateOnly(cons.startDate)} - {formatDateOnly(cons.endDate)}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {cons.proofDocument ? (
+                                  <a href={cons.proofDocument} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="5" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
                   {/* MOOCs - Only if data exists */}
                   {moocs.filter(m => m.courseName).length > 0 && (
@@ -2168,24 +2392,42 @@ const HRDashboard = () => {
                     </div>
                   )}
 
-                  {/* Participations (Workshops/FDPs) - Only if data exists */}
-                  {participations.filter(p => p.eventName).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">WORKSHOPS / FDPs / CONFERENCES</div>
-                      <div className="biodata-cards">
-                        {participations.filter(p => p.eventName).map((parti, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{parti.eventName}</div>
-                              <div className="biodata-card-detail">{parti.organizingInstitution || '—'} | {parti.eventType || '—'}</div>
-                              <div className="biodata-card-meta"><span>{parti.eventScope || '—'}</span><span>{formatDateOnly(parti.fromDate)} - {formatDateOnly(parti.toDate)}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Workshops/Conferences - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">WORKSHOPS / FDPs / CONFERENCES</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '25%' }}>Event Name</th>
+                          <th style={{ width: '25%' }}>Organizer & Type</th>
+                          <th style={{ width: '15%' }}>Scope</th>
+                          <th style={{ width: '15%' }}>Date(s)</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {participations.filter(p => p.eventName).length > 0 ? (
+                          participations.filter(p => p.eventName).map((parti, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{parti.eventName}</td>
+                              <td>{parti.organizingInstitution || '—'}<br/>{parti.eventType || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{parti.eventScope || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{formatDateOnly(parti.fromDate)} - {formatDateOnly(parti.toDate)}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {parti.certificate ? (
+                                  <a href={parti.certificate} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="6" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
                   {/* Bank Details */}
                   <div className="biodata-section">
@@ -2200,123 +2442,7 @@ const HRDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Uploaded Documents Section */}
-                  {(() => {
-                    const docs = p.documents || {};
-                    const certs = p.certificates || {};
-                    
-                    // Collect all documents with their labels
-                    const allDocuments = [];
-                    
-                    // Identity documents
-                    if (docs.aadhar?.url) allDocuments.push({ label: 'Aadhar Card', url: docs.aadhar.url, type: 'identity' });
-                    if (docs.pan?.url) allDocuments.push({ label: 'PAN Card', url: docs.pan.url, type: 'identity' });
-                    if (docs.voterId?.url) allDocuments.push({ label: 'Voter ID', url: docs.voterId.url, type: 'identity' });
-                    if (docs.passport?.url) allDocuments.push({ label: 'Passport', url: docs.passport.url, type: 'identity' });
-                    
-                    // Certificates
-                    if (certs.matriculation?.url) allDocuments.push({ label: 'SSC Certificate', url: certs.matriculation.url, type: 'certificate' });
-                    if (certs.intermediate?.url) allDocuments.push({ label: 'Intermediate Certificate', url: certs.intermediate.url, type: 'certificate' });
-                    if (certs.ug?.url) allDocuments.push({ label: 'UG Certificate', url: certs.ug.url, type: 'certificate' });
-                    if (certs.pg?.url) allDocuments.push({ label: 'PG Certificate', url: certs.pg.url, type: 'certificate' });
-                    if (certs.phd?.url) allDocuments.push({ label: 'PhD Certificate', url: certs.phd.url, type: 'certificate' });
-                    if (certs.experience?.url) allDocuments.push({ label: 'Experience Certificate', url: certs.experience.url, type: 'certificate' });
-                    if (certs.other?.url) allDocuments.push({ label: 'Other Certificate', url: certs.other.url, type: 'certificate' });
-                    
-                    // Education-specific certificates from arrays
-                    eduUG.forEach((edu, i) => {
-                      if (edu.degreeCertificate) allDocuments.push({ label: `UG Degree Certificate ${eduUG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.degreeCertificate, type: 'certificate' });
-                      if (edu.consolidatedMarks) allDocuments.push({ label: `UG Consolidated Marks ${eduUG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.consolidatedMarks, type: 'certificate' });
-                    });
-                    eduPG.forEach((edu, i) => {
-                      if (edu.degreeCertificate) allDocuments.push({ label: `PG Degree Certificate ${eduPG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.degreeCertificate, type: 'certificate' });
-                      if (edu.consolidatedMarks) allDocuments.push({ label: `PG Consolidated Marks ${eduPG.length > 1 ? (i + 1) : ''}`.trim(), url: edu.consolidatedMarks, type: 'certificate' });
-                    });
-                    eduPhD.forEach((edu, i) => {
-                      if (edu.phdCertificate) allDocuments.push({ label: `PhD Certificate ${eduPhD.length > 1 ? (i + 1) : ''}`.trim(), url: edu.phdCertificate, type: 'certificate' });
-                      if (edu.thesis) allDocuments.push({ label: `PhD Thesis ${eduPhD.length > 1 ? (i + 1) : ''}`.trim(), url: edu.thesis, type: 'certificate' });
-                    });
-                    
-                    // Experience certificates
-                    experience.forEach((exp, i) => {
-                      if (exp.experienceCertificate) allDocuments.push({ label: `Experience Certificate - ${exp.organizationName || (i + 1)}`, url: exp.experienceCertificate, type: 'certificate' });
-                    });
-                    
-                    if (allDocuments.length === 0) return null;
-                    
-                    return (
-                      <div className="biodata-section">
-                        <div className="biodata-section-header">UPLOADED DOCUMENTS</div>
-                        <div className="biodata-documents-grid" style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                          gap: '12px',
-                          padding: '10px 0'
-                        }}>
-                          {allDocuments.map((doc, idx) => (
-                            <a
-                              key={idx}
-                              href={doc.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="biodata-doc-card"
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '10px',
-                                padding: '10px 12px',
-                                background: doc.type === 'identity' ? '#e8f4fd' : '#f0fdf4',
-                                borderRadius: '8px',
-                                border: `1px solid ${doc.type === 'identity' ? '#bfdbfe' : '#bbf7d0'}`,
-                                textDecoration: 'none',
-                                color: '#333',
-                                transition: 'all 0.2s',
-                                cursor: 'pointer'
-                              }}
-                              onMouseOver={(e) => {
-                                e.currentTarget.style.transform = 'translateY(-2px)';
-                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
-                              }}
-                              onMouseOut={(e) => {
-                                e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.boxShadow = 'none';
-                              }}
-                            >
-                              <span style={{
-                                fontSize: '1.2rem',
-                                width: '28px',
-                                height: '28px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                background: doc.type === 'identity' ? '#3b82f6' : '#22c55e',
-                                color: 'white',
-                                borderRadius: '6px'
-                              }}>
-                                {doc.type === 'identity' ? '🪪' : '📄'}
-                              </span>
-                              <span style={{
-                                fontSize: '9pt',
-                                fontWeight: 500,
-                                color: '#374151',
-                                flex: 1,
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis'
-                              }}>
-                                {doc.label}
-                              </span>
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                                <polyline points="15 3 21 3 21 9" />
-                                <line x1="10" y1="14" x2="21" y2="3" />
-                              </svg>
-                            </a>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })()}
+
 
                   {/* Declaration and Signature - Must stay together */}
                   <div className="biodata-footer-block">
@@ -2967,6 +3093,156 @@ const HRDashboard = () => {
           </div>
         )}
       </div>
+
+      {/* Early Activation Modal */}
+      {earlyActivationModal.show && (
+        <div 
+          className="modal-overlay" 
+          onClick={() => setEarlyActivationModal({ show: false, userId: null, expectedDate: null, reason: "" })}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.6)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000
+          }}
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()} 
+            style={{ 
+              maxWidth: "480px",
+              width: "90%",
+              background: "white",
+              borderRadius: "20px",
+              overflow: "hidden",
+              boxShadow: "0 25px 50px rgba(0, 0, 0, 0.25)"
+            }}
+          >
+            {/* Header with gradient */}
+            <div style={{ 
+              background: "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)",
+              padding: "1.5rem 2rem",
+              color: "white"
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                <span style={{ fontSize: "2.5rem" }}>⚠️</span>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 600 }}>Early Activation Warning</h3>
+                  <p style={{ margin: 0, opacity: 0.9, fontSize: "0.9rem" }}>This requires approval justification</p>
+                </div>
+              </div>
+            </div>
+            
+            {/* Body */}
+            <div style={{ padding: "1.5rem 2rem" }}>
+              {/* Alert Box */}
+              <div style={{
+                background: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)",
+                border: "1px solid #f59e0b",
+                borderRadius: "12px",
+                padding: "1rem 1.25rem",
+                marginBottom: "1.5rem"
+              }}>
+                <p style={{ margin: 0, color: "#92400e", fontSize: "0.95rem", lineHeight: 1.6 }}>
+                  <strong>⏰ Expected Date:</strong>{" "}
+                  <span style={{ fontWeight: 700, color: "#b45309" }}>
+                    {new Date(earlyActivationModal.expectedDate).toLocaleDateString("en-IN", {
+                      weekday: "long",
+                      day: "2-digit",
+                      month: "long",
+                      year: "numeric"
+                    })}
+                  </span>
+                </p>
+              </div>
+              
+              <p style={{ color: "#374151", marginBottom: "1.25rem", fontSize: "0.95rem", lineHeight: 1.6 }}>
+                You are activating this appraisal <strong style={{ color: "#dc2626" }}>before</strong> the scheduled date. 
+                This action will be notified to <strong>Management, Director, and HOD</strong>.
+              </p>
+              
+              <div style={{ marginBottom: "0.5rem" }}>
+                <label style={{ 
+                  display: "block", 
+                  marginBottom: "0.5rem", 
+                  fontWeight: 600, 
+                  color: "#374151",
+                  fontSize: "0.9rem"
+                }}>
+                  📝 Reason for Early Activation <span style={{ color: "#ef4444" }}>*</span>
+                </label>
+                <textarea
+                  className="glass-input"
+                  rows={4}
+                  value={earlyActivationModal.reason}
+                  onChange={(e) => setEarlyActivationModal({ ...earlyActivationModal, reason: e.target.value })}
+                  placeholder="Please explain why you need to activate this appraisal early..."
+                  style={{ 
+                    width: "100%", 
+                    resize: "vertical",
+                    borderRadius: "10px",
+                    border: "2px solid #e5e7eb",
+                    padding: "0.75rem 1rem",
+                    fontSize: "0.95rem",
+                    transition: "border-color 0.2s",
+                    outline: "none"
+                  }}
+                />
+              </div>
+            </div>
+            
+            {/* Footer */}
+            <div style={{ 
+              display: "flex", 
+              gap: "1rem", 
+              justifyContent: "flex-end", 
+              padding: "1rem 2rem 1.5rem",
+              borderTop: "1px solid #e5e7eb",
+              background: "#f9fafb"
+            }}>
+              <button
+                onClick={() => setEarlyActivationModal({ show: false, userId: null, expectedDate: null, reason: "" })}
+                style={{ 
+                  padding: "0.75rem 1.5rem", 
+                  borderRadius: "10px", 
+                  border: "2px solid #d1d5db", 
+                  background: "white", 
+                  cursor: "pointer",
+                  fontWeight: 500,
+                  color: "#374151",
+                  transition: "all 0.2s"
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleEarlyActivationSubmit}
+                disabled={loading || !earlyActivationModal.reason.trim()}
+                style={{ 
+                  padding: "0.75rem 1.75rem", 
+                  borderRadius: "10px", 
+                  background: loading || !earlyActivationModal.reason.trim() 
+                    ? "#9ca3af" 
+                    : "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)", 
+                  color: "white", 
+                  border: "none", 
+                  cursor: loading || !earlyActivationModal.reason.trim() ? "not-allowed" : "pointer",
+                  fontWeight: 600,
+                  boxShadow: loading || !earlyActivationModal.reason.trim() 
+                    ? "none" 
+                    : "0 4px 14px rgba(239, 68, 68, 0.4)",
+                  transition: "all 0.2s"
+                }}
+              >
+                {loading ? "⏳ Activating..." : "🚀 Activate Anyway"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </HRLayout>
   );
 };

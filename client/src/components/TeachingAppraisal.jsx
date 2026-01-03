@@ -331,8 +331,23 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
           <div className="locked-content">
             <div className="lock-icon">🔒</div>
             <h2>Appraisal Form Locked</h2>
-            <p>The Teaching Appraisal form has not been activated for your profile yet.</p>
-            <p>Please contact your HR department to unlock access.</p>
+            {employeeInfo?.expectedAppraisalDate ? (
+              <>
+                <p>Your appraisal process is expected to start on:</p>
+                <p style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#4f46e5' }}>
+                  {new Date(employeeInfo.expectedAppraisalDate).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric'
+                  })}
+                </p>
+              </>
+            ) : (
+              <>
+                <p>The Teaching Appraisal form has not been activated for your profile yet.</p>
+                <p>Please contact your HR department to unlock access.</p>
+              </>
+            )}
             <button className="btn-back" onClick={onClose}>
               ← Back to Dashboard
             </button>
@@ -406,6 +421,76 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             <p>Complete your self-assessment for the academic year {academicYear}</p>
           </div>
         </div>
+        
+        {/* Enhanced Deadline Countdown Timer */}
+        {employeeInfo?.appraisalDeadline && (
+          (() => {
+            const deadline = new Date(employeeInfo.appraisalDeadline);
+            const now = new Date();
+            const diff = deadline - now;
+            const daysLeft = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hoursLeft = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutesLeft = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            
+            const isUrgent = daysLeft <= 2;
+            const isWarning = daysLeft <= 5 && daysLeft > 2;
+            const isPassed = diff <= 0;
+            
+            return (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '1rem',
+                background: isPassed 
+                  ? 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)'
+                  : isUrgent 
+                    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' 
+                    : isWarning 
+                      ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
+                      : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                padding: '1rem 1.5rem',
+                borderRadius: '16px',
+                color: 'white',
+                boxShadow: isUrgent && !isPassed
+                  ? '0 4px 20px rgba(239, 68, 68, 0.5)'
+                  : '0 4px 14px rgba(0,0,0,0.15)',
+                animation: isUrgent && !isPassed ? 'pulse 2s infinite' : 'none',
+                minWidth: '280px'
+              }}>
+                <span style={{ fontSize: '2rem' }}>
+                  {isPassed ? '❌' : isUrgent ? '🚨' : isWarning ? '⚠️' : '⏱️'}
+                </span>
+                <div style={{ flex: 1 }}>
+                  <p style={{ margin: 0, fontWeight: 700, fontSize: '1rem', marginBottom: '0.5rem' }}>
+                    {isPassed ? 'Deadline Passed!' : 'Time Remaining'}
+                  </p>
+                  {!isPassed && (
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                      <div style={{ textAlign: 'center', background: 'rgba(255,255,255,0.2)', padding: '0.5rem 0.75rem', borderRadius: '8px' }}>
+                        <p style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>{daysLeft}</p>
+                        <p style={{ margin: 0, fontSize: '0.6rem', textTransform: 'uppercase', opacity: 0.9 }}>Days</p>
+                      </div>
+                      <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>:</span>
+                      <div style={{ textAlign: 'center', background: 'rgba(255,255,255,0.2)', padding: '0.5rem 0.75rem', borderRadius: '8px' }}>
+                        <p style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>{String(hoursLeft).padStart(2, '0')}</p>
+                        <p style={{ margin: 0, fontSize: '0.6rem', textTransform: 'uppercase', opacity: 0.9 }}>Hrs</p>
+                      </div>
+                      <span style={{ fontSize: '1.25rem', fontWeight: 700 }}>:</span>
+                      <div style={{ textAlign: 'center', background: 'rgba(255,255,255,0.2)', padding: '0.5rem 0.75rem', borderRadius: '8px' }}>
+                        <p style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>{String(minutesLeft).padStart(2, '0')}</p>
+                        <p style={{ margin: 0, fontSize: '0.6rem', textTransform: 'uppercase', opacity: 0.9 }}>Min</p>
+                      </div>
+                    </div>
+                  )}
+                  <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.75rem', opacity: 0.9 }}>
+                    Due: {deadline.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
+                  </p>
+                </div>
+              </div>
+            );
+          })()
+        )}
+        
         <div className="banner-decoration"></div>
       </div>
 

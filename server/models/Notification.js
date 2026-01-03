@@ -12,7 +12,7 @@ const notificationSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['appraisal', 'profile', 'leave', 'system', 'general'],
+    enum: ['appraisal', 'profile', 'leave', 'system', 'general', 'warning'],
     required: true
   },
   title: {

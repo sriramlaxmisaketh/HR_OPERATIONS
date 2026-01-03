@@ -42,7 +42,10 @@ export const getMyAppraisal = async (req, res) => {
       doj: employeeProfile.professionalInfo?.doj || null,
       dob: employeeProfile.basicInfo?.dateOfBirth || null,
       workloadTheory: employeeProfile.professionalInfo?.workloadTheory || 0,
-      workloadLabs: employeeProfile.professionalInfo?.workloadLabs || 0
+      workloadLabs: employeeProfile.professionalInfo?.workloadLabs || 0,
+      expectedAppraisalDate: employeeProfile.professionalInfo?.expectedAppraisalDate || null,
+      appraisalDeadline: employeeProfile.appraisalStatus?.deadline || null,
+      appraisalStatusInfo: employeeProfile.appraisalStatus?.status || 'pending'
     };
 
     res.json({

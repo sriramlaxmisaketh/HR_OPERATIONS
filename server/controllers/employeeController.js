@@ -4,13 +4,14 @@ import EmployeeCreationLog from '../models/EmployeeCreationLog.js';
 import VerificationComment from '../models/VerificationComment.js';
 import Institute from '../models/Institute.js';
 import Branch from '../models/Branch.js';
+import { createNotification } from './notificationController.js';
 
 // @desc    Create new employee account
 // @route   POST /api/employees/create
 // @access  Private (HR only)
 const createEmployee = async (req, res) => {
   try {
-    const { username, password, role, branch, institute, employeeId, joiningDate } = req.body;
+    const { username, password, role, branch, institute, employeeId, joiningDate, expectedAppraisalDate } = req.body;
 
     // Validate required fields
     if (!username || !password || !role || !institute) {
@@ -58,7 +59,8 @@ const createEmployee = async (req, res) => {
       },
       professionalInfo: {
         doj: joiningDate ? new Date(joiningDate) : null,
-        physicalDoj: joiningDate ? new Date(joiningDate) : null
+        physicalDoj: joiningDate ? new Date(joiningDate) : null,
+        expectedAppraisalDate: expectedAppraisalDate ? new Date(expectedAppraisalDate) : null
       },
       verificationStatus: {
         status: 'pending_details'
@@ -402,19 +404,151 @@ const updateCredentials = async (req, res) => {
 const toggleAppraisal = async (req, res) => {
   try {
     const { id } = req.params;
+    const { reason } = req.body;
 
-    const profile = await EmployeeProfile.findOne({ userId: id });
+    const profile = await EmployeeProfile.findOne({ userId: id }).populate('userId');
     if (!profile) {
       return res.status(404).json({ message: 'Employee profile not found' });
     }
 
+    // Check if we're activating (not deactivating)
+    const isActivating = !profile.appraisalStatus?.isActive;
+    
+    if (isActivating) {
+      // Dynamically calculate the next expected appraisal date based on DOJ
+      const doj = profile.professionalInfo?.doj;
+      let expectedDate = profile.professionalInfo?.expectedAppraisalDate;
+      
+      // If DOJ exists, calculate the next anniversary - 10 days
+      if (doj && !expectedDate) {
+        const dojDate = new Date(doj);
+        const today = new Date();
+        
+        // Get DOJ anniversary this year
+        let nextAppraisal = new Date(today.getFullYear(), dojDate.getMonth(), dojDate.getDate());
+        nextAppraisal.setDate(nextAppraisal.getDate() - 10); // 10 days before anniversary
+        
+        // If this date is in the past, move to next year
+        if (nextAppraisal <= today) {
+          nextAppraisal.setFullYear(nextAppraisal.getFullYear() + 1);
+        }
+        
+        expectedDate = nextAppraisal;
+        
+        // Save it for future reference
+        profile.professionalInfo.expectedAppraisalDate = expectedDate;
+      }
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      console.log('[Toggle Appraisal] isActivating:', isActivating);
+      console.log('[Toggle Appraisal] DOJ:', doj);
+      console.log('[Toggle Appraisal] expectedDate (calculated):', expectedDate);
+      console.log('[Toggle Appraisal] today:', today);
+      console.log('[Toggle Appraisal] reason provided:', reason);
+      
+      // Check if activating before expected date
+      if (expectedDate) {
+        const expected = new Date(expectedDate);
+        expected.setHours(0, 0, 0, 0);
+        
+        console.log('[Toggle Appraisal] expected (normalized):', expected);
+        console.log('[Toggle Appraisal] today < expected:', today < expected);
+        
+        if (today < expected) {
+          // Early activation - require reason
+          if (!reason || !reason.trim()) {
+            return res.status(400).json({ 
+              message: 'Early activation requires a reason',
+              isEarlyActivation: true,
+              expectedDate: expectedDate,
+              employeeName: profile.basicInfo?.name || profile.userId?.username || 'Unknown',
+              empId: profile.basicInfo?.empId || ''
+            });
+          }
+          
+          // Notify Management, Director, and HOD users
+          const highAuthorities = await User.find({ 
+            role: { $in: ['Management', 'Director'] },
+            isActive: true 
+          });
+          
+          // Also find the HOD of the employee's branch
+          const employeeBranch = profile.userId?.branch;
+          if (employeeBranch) {
+            const hod = await User.findOne({
+              role: 'HOD',
+              branch: employeeBranch,
+              isActive: true
+            });
+            if (hod) {
+              highAuthorities.push(hod);
+            }
+          }
+          
+          const employeeName = profile.basicInfo?.name || profile.userId?.username || 'Unknown';
+          const empId = profile.basicInfo?.empId || '';
+          
+          for (const authority of highAuthorities) {
+            try {
+              await createNotification({
+                recipient: authority._id,
+                sender: req.user._id,
+                type: 'warning',
+                title: 'Early Appraisal Activation',
+                message: `HR activated appraisal early for ${employeeName} (${empId}). Expected: ${expected.toLocaleDateString('en-IN')}. Reason: ${reason}`,
+                link: '/employees'
+              });
+            } catch (notifyErr) {
+              console.error('Failed to notify authority:', notifyErr);
+            }
+          }
+        }
+      }
+    }
+
     // Toggle the appraisal status
-    const newStatus = !profile.appraisalStatus?.isActive;
-    profile.appraisalStatus = {
-      isActive: newStatus,
-      activatedAt: newStatus ? new Date() : profile.appraisalStatus?.activatedAt,
-      activatedBy: newStatus ? req.user._id : profile.appraisalStatus?.activatedBy
-    };
+    const newStatus = isActivating;
+    
+    if (newStatus) {
+      // Activating - set deadline to 15 days from now
+      const deadline = new Date();
+      deadline.setDate(deadline.getDate() + 15);
+      
+      profile.appraisalStatus = {
+        isActive: true,
+        activatedAt: new Date(),
+        activatedBy: req.user._id,
+        deadline: deadline,
+        status: 'active',
+        earlyActivationReason: reason || null,
+        autoActivated: false
+      };
+      
+      // Notify the employee that appraisal is activated
+      if (profile.userId?._id) {
+        try {
+          await createNotification({
+            recipient: profile.userId._id,
+            sender: req.user._id,
+            type: 'appraisal',
+            title: '🎯 Appraisal Activated!',
+            message: `Your appraisal form is now available. Please complete it by ${deadline.toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })} (15 days).`,
+            link: '/employee-profile'
+          });
+        } catch (notifyErr) {
+          console.error('Failed to notify employee:', notifyErr);
+        }
+      }
+    } else {
+      // Deactivating
+      profile.appraisalStatus = {
+        ...profile.appraisalStatus,
+        isActive: false,
+        status: 'pending'
+      };
+    }
 
     await profile.save();
 
@@ -699,8 +833,8 @@ const getCSVTemplate = async (req, res) => {
     // Clean CSV template with minimal instructions
     // Instructions are now shown in the UI, not in the file
     const csvContent = [
-      'Employee ID,Name,Role,Institute Code,Branch Code,Joining Date',
-      'EMP001,John Doe,Employee,GNITC,CSE,15-01-2024'
+      'Employee ID,Name,Role,Institute Code,Branch Code,Joining Date,Expected Appraisal Date',
+      'EMP001,John Doe,Employee,GNITC,CSE,15-01-2024,15-01-2024'
     ].join('\n');
 
     res.setHeader('Content-Type', 'text/csv');
@@ -839,6 +973,15 @@ const bulkCreateEmployees = async (req, res) => {
           }
         }
 
+        // Parse expected appraisal date
+        let expectedAppraisalDate = null;
+        if (emp.expectedAppraisalDate) {
+          const parsedDate = new Date(emp.expectedAppraisalDate);
+          if (!isNaN(parsedDate.getTime())) {
+            expectedAppraisalDate = parsedDate;
+          }
+        }
+
         // Create employee profile
         const profileData = {
           userId: user._id,
@@ -848,7 +991,8 @@ const bulkCreateEmployees = async (req, res) => {
           },
           professionalInfo: {
             doj: joiningDate,
-            physicalDoj: joiningDate
+            physicalDoj: joiningDate,
+            expectedAppraisalDate: expectedAppraisalDate
           },
           verificationStatus: {
             status: 'pending_details'

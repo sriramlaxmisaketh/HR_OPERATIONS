@@ -14,6 +14,7 @@ import appraisalRoutes from './routes/appraisalRoutes.js';
 import hodRoutes from './routes/hodRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import seedData from './utils/seedData.js';
+import { startScheduler } from './utils/scheduler.js';
 
 // Load environment variables
 dotenv.config();
@@ -61,4 +62,7 @@ const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  
+  // Start the appraisal scheduler
+  startScheduler();
 });

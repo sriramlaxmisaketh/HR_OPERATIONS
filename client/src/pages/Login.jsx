@@ -121,7 +121,7 @@ const Login = () => {
     try {
       // Use employeeId for authentication (case-insensitive)
       const response = await authAPI.login({
-        employeeId: formData.employeeId.trim().toUpperCase(),
+        employeeId: formData.employeeId.trim(),
         password: formData.password
       });
 

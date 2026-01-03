@@ -1,6 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import AutoLogout from './components/AutoLogout';
 import Login from './pages/Login';
+
 import HRDashboard from './pages/HRDashboard';
 import HrProfile from './pages/HrProfile';
 import EmployeeHome from './pages/EmployeeHome';
@@ -54,6 +56,7 @@ const DashboardRedirect = () => {
 function App() {
   return (
     <AuthProvider>
+      <AutoLogout />
       <Router>
         <Routes>
           <Route path="/login" element={<Login />} />

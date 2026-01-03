@@ -77,7 +77,8 @@ const employeeProfileSchema = new mongoose.Schema({
     serviceBreakYears: { type: Number, default: 0 },
     reportingToPosition: { type: String, trim: true, default: '' },
     reportingToName: { type: String, trim: true, default: '' },
-    employmentStatus: { type: String, enum: ['Active', 'Inactive', ''], default: 'Active' }
+    employmentStatus: { type: String, enum: ['Active', 'Inactive', ''], default: 'Active' },
+    expectedAppraisalDate: { type: Date }
   },
 
   // ===== SECTION 7: SALARY & BENEFITS =====
@@ -371,7 +372,18 @@ const employeeProfileSchema = new mongoose.Schema({
     activatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User'
-    }
+    },
+    deadline: { type: Date }, // 15 days from activation
+    status: { 
+      type: String, 
+      enum: ['pending', 'active', 'submitted', 'in_review', 'completed', 'closed_missed'], 
+      default: 'pending' 
+    },
+    submittedAt: { type: Date },
+    completedAt: { type: Date },
+    closedAt: { type: Date },
+    earlyActivationReason: { type: String },
+    autoActivated: { type: Boolean, default: false }
   },
 
   createdBy: {

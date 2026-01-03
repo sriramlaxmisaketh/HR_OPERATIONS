@@ -1,0 +1,43 @@
+/* Biodata Table Styles */
+.biodata-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  margin-top: 5px;
+}
+
+.biodata-table thead {
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+}
+
+.biodata-table th {
+  padding: 4px 6px;
+  text-align: left;
+  font-weight: bold;
+  font-size: 9pt;
+  color: #333;
+  border: 1px solid #ddd;
+}
+
+.biodata-table tbody tr {
+  border-bottom: 1px solid #ddd;
+}
+
+.biodata-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.biodata-table td {
+  padding: 3px 6px;
+  font-size: 8.5pt;
+  color: #000;
+  border: 1px solid #ddd;
+  vertical-align: top;
+  line-height: 1.3;
+}
+
+.biodata-table td:first-child {
+  text-align: center;
+  font-weight: bold;
+}

@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { format } from 'date-fns';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { profileAPI, uploadAPI, validators, appraisalAPI } from '../services/api';
 import TeachingAppraisal from '../components/TeachingAppraisal';
+import CustomDatePicker from '../components/CustomDatePicker';
 import EmployeeLayout from '../components/EmployeeLayout';
 import HODLayout from '../components/HODLayout';
 import { UserIcon, GraduationIcon, BriefcaseIcon, ResearchIcon, BankIcon, HomeIcon, LogoutIcon, ChevronDownIcon, SaveIcon, SendIcon, EyeIcon, UploadIcon, PlusIcon, TrashIcon, HelpIcon, CheckCircleIcon, DocumentIcon, ClipboardIcon, AlertIcon, CheckIcon } from '../components/icons/Icons';
@@ -1244,8 +1246,18 @@ const EmployeeDashboard = () => {
                   <input type="text" value={formData.basicInfo.surname || ''} onChange={(e) => handleInputChange('basicInfo', 'surname', e.target.value)} disabled={disabled} placeholder="Doe" />
                 </div>
                 <div className="form-group">
-                  <label>Date of Birth <span className="required">*</span></label>
-                  <input type="date" value={formData.basicInfo.dateOfBirth || ''} onChange={(e) => handleInputChange('basicInfo', 'dateOfBirth', e.target.value)} disabled={disabled} />
+                  <CustomDatePicker
+                    label="Date of Birth"
+                    required
+                    selected={formData.basicInfo.dateOfBirth ? new Date(formData.basicInfo.dateOfBirth) : null}
+                    onChange={(date) => handleInputChange('basicInfo', 'dateOfBirth', date ? date.toISOString().split('T')[0] : '')}
+                    disabled={disabled}
+                    dateFormat="dd-MM-yyyy"
+                    showYearDropdown
+                    scrollableYearDropdown
+                    yearDropdownItemNumber={100}
+                    placeholderText="dd-mm-yyyy"
+                  />
                 </div>
                 <div className="form-group">
                   <label>Gender <span className="required">*</span></label>
@@ -1314,8 +1326,16 @@ const EmployeeDashboard = () => {
                   <input type="text" value={formData.familyInfo.spouseName || ''} onChange={(e) => handleInputChange('familyInfo', 'spouseName', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
-                  <label>Wedding Date</label>
-                  <input type="date" value={formData.familyInfo.weddingDate || ''} onChange={(e) => handleInputChange('familyInfo', 'weddingDate', e.target.value)} disabled={disabled} />
+                  <CustomDatePicker
+                    label="Wedding Date"
+                    selected={formData.familyInfo.weddingDate ? new Date(formData.familyInfo.weddingDate) : null}
+                    onChange={(date) => handleInputChange('familyInfo', 'weddingDate', date ? date.toISOString().split('T')[0] : '')}
+                    disabled={disabled}
+                    dateFormat="dd-MM-yyyy"
+                    showYearDropdown
+                    scrollableYearDropdown
+                    placeholderText="dd-mm-yyyy"
+                  />
                 </div>
               </FormSection>
 
@@ -1346,8 +1366,15 @@ const EmployeeDashboard = () => {
                   <input type="text" value={formData.identityInfo.passport || ''} onChange={(e) => handleInputChange('identityInfo', 'passport', e.target.value)} disabled={disabled} />
                 </div>
                 <div className="form-group">
-                  <label>Passport Expiry</label>
-                  <input type="date" value={formData.identityInfo.passportExpiry || ''} onChange={(e) => handleInputChange('identityInfo', 'passportExpiry', e.target.value)} disabled={disabled} />
+                  <CustomDatePicker
+                    label="Passport Expiry"
+                    selected={formData.identityInfo.passportExpiry ? new Date(formData.identityInfo.passportExpiry) : null}
+                    onChange={(date) => handleInputChange('identityInfo', 'passportExpiry', date ? date.toISOString().split('T')[0] : '')}
+                    disabled={disabled}
+                    dateFormat="dd-MM-yyyy"
+                    showYearDropdown
+                    placeholderText="dd-mm-yyyy"
+                  />
                 </div>
 
                 {/* Document Uploads */}
@@ -1569,17 +1596,14 @@ const EmployeeDashboard = () => {
                       🔒 HR-Assigned
                     </span>
                   </label>
-                  <input
-                    type="date"
-                    value={formData.professionalInfo.doj || ''}
-                    readOnly
-                    style={{
-                      backgroundColor: '#eff6ff',
-                      border: '2px solid #bae6fd',
-                      cursor: 'default',
-                      color: '#1e40af',
-                      fontWeight: 600
-                    }}
+                  <CustomDatePicker
+                    label="Date of Joining"
+                    selected={formData.professionalInfo.doj ? new Date(formData.professionalInfo.doj) : null}
+                    onChange={(date) => handleInputChange('professionalInfo', 'doj', date ? date.toISOString().split('T')[0] : '')}
+                    disabled={true} 
+                    dateFormat="dd-MM-yyyy"
+                    placeholderText="dd-mm-yyyy"
+                    className="read-only-date"
                   />
                 </div>
                 <div className="form-group">
@@ -1589,17 +1613,14 @@ const EmployeeDashboard = () => {
                       🔒 HR-Assigned
                     </span>
                   </label>
-                  <input
-                    type="date"
-                    value={formData.professionalInfo.physicalDoj || ''}
-                    readOnly
-                    style={{
-                      backgroundColor: '#eff6ff',
-                      border: '2px solid #bae6fd',
-                      cursor: 'default',
-                      color: '#1e40af',
-                      fontWeight: 600
-                    }}
+                  <CustomDatePicker
+                    label="Physical DOJ"
+                    selected={formData.professionalInfo.physicalDoj ? new Date(formData.professionalInfo.physicalDoj) : null}
+                    onChange={(date) => handleInputChange('professionalInfo', 'physicalDoj', date ? date.toISOString().split('T')[0] : '')}
+                    disabled={true}
+                    dateFormat="dd-MM-yyyy"
+                    placeholderText="dd-mm-yyyy"
+                    className="read-only-date"
                   />
                 </div>
                 <div className="form-group">
@@ -1701,11 +1722,29 @@ const EmployeeDashboard = () => {
                       </div>
                       <div className="form-group">
                         <label>From Date</label>
-                        <input type="date" value={exp.fromDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'fromDate', e.target.value)} disabled={disabled} />
+                        <CustomDatePicker
+                          label="From Date"
+                          selected={exp.fromDate ? new Date(exp.fromDate) : null}
+                          onChange={(date) => handleDynamicInputChange('professionalExperience', index, 'fromDate', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={disabled}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>To Date</label>
-                        <input type="date" value={exp.toDate || ''} onChange={(e) => handleDynamicInputChange('professionalExperience', index, 'toDate', e.target.value)} disabled={disabled} />
+                        <CustomDatePicker
+                          label="To Date"
+                          selected={exp.toDate ? new Date(exp.toDate) : null}
+                          onChange={(date) => handleDynamicInputChange('professionalExperience', index, 'toDate', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={disabled}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>Total Years</label>
@@ -2484,11 +2523,29 @@ const EmployeeDashboard = () => {
                       </div>
                       <div className="form-group">
                         <label>Filing Date</label>
-                        <input type="date" value={item.filingDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'filingDate', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
+                        <CustomDatePicker
+                          label="Filing Date"
+                          selected={item.filingDate ? new Date(item.filingDate) : null}
+                          onChange={(date) => handleDynamicInputChange('patents', index, 'filingDate', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('patents', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>Publication Date</label>
-                        <input type="date" value={item.publicationDate || ''} onChange={(e) => handleDynamicInputChange('patents', index, 'publicationDate', e.target.value)} disabled={!canEditRndEntry('patents', index) || saving} />
+                        <CustomDatePicker
+                          label="Publication Date"
+                          selected={item.publicationDate ? new Date(item.publicationDate) : null}
+                          onChange={(date) => handleDynamicInputChange('patents', index, 'publicationDate', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('patents', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>Journal Number</label>
@@ -2622,11 +2679,29 @@ const EmployeeDashboard = () => {
                       </div>
                       <div className="form-group">
                         <label>Start Date</label>
-                        <input type="date" value={item.projectDurationFrom || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationFrom', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving} />
+                        <CustomDatePicker
+                          label="Start Date"
+                          selected={item.projectDurationFrom ? new Date(item.projectDurationFrom) : null}
+                          onChange={(date) => handleDynamicInputChange('grants', index, 'projectDurationFrom', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('grants', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>End Date</label>
-                        <input type="date" value={item.projectDurationTo || ''} onChange={(e) => handleDynamicInputChange('grants', index, 'projectDurationTo', e.target.value)} disabled={!canEditRndEntry('grants', index) || saving} />
+                        <CustomDatePicker
+                          label="End Date"
+                          selected={item.projectDurationTo ? new Date(item.projectDurationTo) : null}
+                          onChange={(date) => handleDynamicInputChange('grants', index, 'projectDurationTo', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('grants', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>Role</label>
@@ -2677,11 +2752,29 @@ const EmployeeDashboard = () => {
                       </div>
                       <div className="form-group">
                         <label>From Date</label>
-                        <input type="date" value={item.durationFrom || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationFrom', e.target.value)} disabled={!canEditRndEntry('consultancy', index) || saving} />
+                        <CustomDatePicker
+                          label="From Date"
+                          selected={item.durationFrom ? new Date(item.durationFrom) : null}
+                          onChange={(date) => handleDynamicInputChange('consultancy', index, 'durationFrom', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('consultancy', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>To Date</label>
-                        <input type="date" value={item.durationTo || ''} onChange={(e) => handleDynamicInputChange('consultancy', index, 'durationTo', e.target.value)} disabled={!canEditRndEntry('consultancy', index) || saving} />
+                        <CustomDatePicker
+                          label="To Date"
+                          selected={item.durationTo ? new Date(item.durationTo) : null}
+                          onChange={(date) => handleDynamicInputChange('consultancy', index, 'durationTo', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('consultancy', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                     </div>
                     <div className="upload-grid inline-uploads">
@@ -2711,7 +2804,16 @@ const EmployeeDashboard = () => {
                       </div>
                       <div className="form-group">
                         <label>Completion Date</label>
-                        <input type="date" value={item.completionDate || ''} onChange={(e) => handleDynamicInputChange('moocsCertifications', index, 'completionDate', e.target.value)} disabled={!canEditRndEntry('moocsCertifications', index) || saving} />
+                        <CustomDatePicker
+                          label="Completion Date"
+                          selected={item.completionDate ? new Date(item.completionDate) : null}
+                          onChange={(date) => handleDynamicInputChange('moocsCertifications', index, 'completionDate', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('moocsCertifications', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>Certificate Link</label>
@@ -2764,7 +2866,16 @@ const EmployeeDashboard = () => {
                       </div>
                       <div className="form-group">
                         <label>Date</label>
-                        <input type="date" value={item.eventDate || ''} onChange={(e) => handleDynamicInputChange('participations', index, 'eventDate', e.target.value)} disabled={!canEditRndEntry('participations', index) || saving} />
+                        <CustomDatePicker
+                          label="Date"
+                          selected={item.eventDate ? new Date(item.eventDate) : null}
+                          onChange={(date) => handleDynamicInputChange('participations', index, 'eventDate', date ? date.toISOString().split('T')[0] : '')}
+                          disabled={!canEditRndEntry('participations', index) || saving}
+                          dateFormat="dd-MM-yyyy"
+                          showYearDropdown
+                          scrollableYearDropdown
+                          placeholderText="dd-mm-yyyy"
+                        />
                       </div>
                       <div className="form-group">
                         <label>Type of Attend</label>
@@ -3091,7 +3202,7 @@ const EmployeeDashboard = () => {
                       <h3>👤 Personal Information</h3>
                       <div className="preview-grid">
                         <div><strong>Name:</strong> {formData.basicInfo.salutation} {formData.basicInfo.name} {formData.basicInfo.surname}</div>
-                        <div><strong>DOB:</strong> {formData.basicInfo.dateOfBirth}</div>
+                        <div><strong>DOB:</strong> {formData.basicInfo.dateOfBirth ? format(new Date(formData.basicInfo.dateOfBirth), 'dd-MM-yyyy') : '-'}</div>
                         <div><strong>Gender:</strong> {formData.basicInfo.gender}</div>
                         <div><strong>Blood Group:</strong> {formData.identityInfo.bloodGroup}</div>
                       </div>
@@ -3113,7 +3224,7 @@ const EmployeeDashboard = () => {
                       <div className="preview-grid">
                         <div><strong>Department:</strong> {formData.professionalInfo.departmentName}</div>
                         <div><strong>Designation:</strong> {formData.professionalInfo.designation}</div>
-                        <div><strong>DOJ:</strong> {formData.professionalInfo.doj}</div>
+                        <div><strong>DOJ:</strong> {formData.professionalInfo.doj ? format(new Date(formData.professionalInfo.doj), 'dd-MM-yyyy') : '-'}</div>
                       </div>
                     </div>
 
