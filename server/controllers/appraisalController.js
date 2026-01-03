@@ -134,7 +134,7 @@ export const submitAppraisal = async (req, res) => {
     try {
       // Find HOD of the same branch
       const hod = await User.findOne({ 
-        role: 'hod', 
+        role: 'HOD', 
         branch: req.user.branch,
         institute: req.user.institute // Ensure same institute
       });

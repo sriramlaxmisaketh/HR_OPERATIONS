@@ -6,14 +6,14 @@ const AutoLogout = () => {
   const timerRef = useRef(null);
   
   // 1 hour in milliseconds
-  const TAX_IDLE_TIMEOUT = 60 * 60 * 1000; 
+  const MAX_IDLE_TIMEOUT = 60 * 60 * 1000; 
 
   const resetTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       logout();
       window.location.href = '/login'; // Force redirect to login
-    }, TAX_IDLE_TIMEOUT);
+    }, MAX_IDLE_TIMEOUT);
   };
 
   useEffect(() => {
