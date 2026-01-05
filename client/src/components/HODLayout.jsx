@@ -9,6 +9,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
 import { notificationAPI } from '../services/api';
+import { formatDisplayName } from '../utils/formatDisplayName';
 import './HODLayout.css';
 
 // Navigation items for HOD Portal
@@ -232,7 +233,7 @@ const HODLayout = ({
 
           {/* User Info */}
           <div className="sidebar-user-info">
-            <span className="sidebar-user-name">{userProfile?.personalInfo?.fullName || userProfile?.basicInfo?.name || user?.username || 'HOD'}</span>
+            <span className="sidebar-user-name">{formatDisplayName(userProfile, user?.username || 'HOD')}</span>
             <span className="sidebar-user-role">Head of Department</span>
             {departmentName && <span className="sidebar-dept-name">{departmentName}</span>}
           </div>

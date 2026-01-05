@@ -11,6 +11,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './HRLayout.css';
 import { BASE_URL } from '../services/api';
+import { formatDisplayName } from '../utils/formatDisplayName';
 
 // Navigation items - these map to existing activeTab values
 const navItems = [
@@ -217,7 +218,7 @@ const HRLayout = ({
 
           {/* User Info */}
           <div className="sidebar-user-info">
-            <span className="sidebar-user-name">{userProfile?.personalInfo?.fullName || user?.username || 'HR Admin'}</span>
+            <span className="sidebar-user-name">{formatDisplayName(userProfile, user?.username || 'HR Admin')}</span>
             <span className="sidebar-user-role">{user?.role || 'Human Resources'}</span>
           </div>
         </div>

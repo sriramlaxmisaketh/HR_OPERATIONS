@@ -12,6 +12,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { hodAPI, profileAPI, dataAPI } from '../services/api';
 import HODLayout from '../components/HODLayout';
+import { formatDisplayName } from '../utils/formatDisplayName';
 import './HODHome.css';
 
 const HODHome = () => {
@@ -278,7 +279,7 @@ const HODHome = () => {
                 <div className="hero-text">
                   <span className="hero-date">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
                   <h1 className="hero-title">
-                    Welcome back, <span className="hero-highlight">{userProfile?.personalInfo?.fullName || userProfile?.basicInfo?.name || user?.username || 'HOD'}</span>! 👋
+                    Welcome back, <span className="hero-highlight">{formatDisplayName(userProfile, user?.username || 'HOD')}</span>! 👋
                   </h1>
                   <p className="hero-subtitle">Here's your department overview for today.</p>
                 </div>
@@ -941,7 +942,7 @@ const HODHome = () => {
                 )}
               </div>
               <div className="profile-header-info">
-                <h2>{userProfile?.personalInfo?.fullName || userProfile?.basicInfo?.name || user?.username || 'HOD'}</h2>
+                <h2>{formatDisplayName(userProfile, user?.username || 'HOD')}</h2>
                 <p className="profile-designation">{userProfile?.professionalInfo?.designation || 'Head of Department'}</p>
                 <p className="profile-dept">{departmentName || 'Department'}</p>
                 <div className="profile-status-badge">

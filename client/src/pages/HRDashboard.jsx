@@ -4,6 +4,7 @@ import { employeeAPI, dataAPI, hrProfileAPI, BASE_URL } from "../services/api";
 import html2pdf from "html2pdf.js";
 import * as XLSX from "xlsx";
 import HRLayout from "./HRLayout";
+import { formatDisplayName } from "../utils/formatDisplayName";
 import "./HRDashboard.css";
 import VerificationPanel from "../components/VerificationPanel";
 
@@ -945,7 +946,7 @@ const HRDashboard = () => {
                     <div className="hero-greeting">
                       <span className="hero-date">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
                       <h1 className="hero-title">
-                        Welcome back, <span className="hero-highlight">{userProfile?.personalInfo?.fullName || user?.username || 'Admin'}</span>! 👋
+                        Welcome back, <span className="hero-highlight">{formatDisplayName(userProfile, user?.username || 'Admin')}</span>! 👋
                       </h1>
                       <p className="hero-subtitle">Here's what's happening with your team today.</p>
                     </div>
