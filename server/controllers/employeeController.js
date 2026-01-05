@@ -5,6 +5,7 @@ import VerificationComment from '../models/VerificationComment.js';
 import Institute from '../models/Institute.js';
 import Branch from '../models/Branch.js';
 import { createNotification } from './notificationController.js';
+import { sendEarlyActivationEmail } from '../utils/emailService.js';
 
 // @desc    Create new employee account
 // @route   POST /api/employees/create
@@ -413,53 +414,53 @@ const toggleAppraisal = async (req, res) => {
 
     // Check if we're activating (not deactivating)
     const isActivating = !profile.appraisalStatus?.isActive;
-    
+
     if (isActivating) {
       // Dynamically calculate the next expected appraisal date based on DOJ
       const doj = profile.professionalInfo?.doj;
       let expectedDate = profile.professionalInfo?.expectedAppraisalDate;
-      
+
       // If DOJ exists, calculate the next anniversary - 10 days
       if (doj && !expectedDate) {
         const dojDate = new Date(doj);
         const today = new Date();
-        
+
         // Get DOJ anniversary this year
         let nextAppraisal = new Date(today.getFullYear(), dojDate.getMonth(), dojDate.getDate());
         nextAppraisal.setDate(nextAppraisal.getDate() - 10); // 10 days before anniversary
-        
+
         // If this date is in the past, move to next year
         if (nextAppraisal <= today) {
           nextAppraisal.setFullYear(nextAppraisal.getFullYear() + 1);
         }
-        
+
         expectedDate = nextAppraisal;
-        
+
         // Save it for future reference
         profile.professionalInfo.expectedAppraisalDate = expectedDate;
       }
-      
+
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      
+
       console.log('[Toggle Appraisal] isActivating:', isActivating);
       console.log('[Toggle Appraisal] DOJ:', doj);
       console.log('[Toggle Appraisal] expectedDate (calculated):', expectedDate);
       console.log('[Toggle Appraisal] today:', today);
       console.log('[Toggle Appraisal] reason provided:', reason);
-      
+
       // Check if activating before expected date
       if (expectedDate) {
         const expected = new Date(expectedDate);
         expected.setHours(0, 0, 0, 0);
-        
+
         console.log('[Toggle Appraisal] expected (normalized):', expected);
         console.log('[Toggle Appraisal] today < expected:', today < expected);
-        
+
         if (today < expected) {
           // Early activation - require reason
           if (!reason || !reason.trim()) {
-            return res.status(400).json({ 
+            return res.status(400).json({
               message: 'Early activation requires a reason',
               isEarlyActivation: true,
               expectedDate: expectedDate,
@@ -467,13 +468,13 @@ const toggleAppraisal = async (req, res) => {
               empId: profile.basicInfo?.empId || ''
             });
           }
-          
+
           // Notify Management, Director, and HOD users
-          const highAuthorities = await User.find({ 
+          const highAuthorities = await User.find({
             role: { $in: ['Management', 'Director'] },
-            isActive: true 
+            isActive: true
           });
-          
+
           // Also find the HOD of the employee's branch
           const employeeBranch = profile.userId?.branch;
           if (employeeBranch) {
@@ -486,10 +487,10 @@ const toggleAppraisal = async (req, res) => {
               highAuthorities.push(hod);
             }
           }
-          
+
           const employeeName = profile.basicInfo?.name || profile.userId?.username || 'Unknown';
           const empId = profile.basicInfo?.empId || '';
-          
+
           for (const authority of highAuthorities) {
             try {
               await createNotification({
@@ -510,12 +511,12 @@ const toggleAppraisal = async (req, res) => {
 
     // Toggle the appraisal status
     const newStatus = isActivating;
-    
+
     if (newStatus) {
       // Activating - set deadline to 15 days from now
       const deadline = new Date();
       deadline.setDate(deadline.getDate() + 15);
-      
+
       profile.appraisalStatus = {
         isActive: true,
         activatedAt: new Date(),
@@ -525,7 +526,7 @@ const toggleAppraisal = async (req, res) => {
         earlyActivationReason: reason || null,
         autoActivated: false
       };
-      
+
       // Notify the employee that appraisal is activated
       if (profile.userId?._id) {
         try {
@@ -537,6 +538,39 @@ const toggleAppraisal = async (req, res) => {
             message: `Your appraisal form is now available. Please complete it by ${deadline.toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })} (15 days).`,
             link: '/employee-profile'
           });
+
+
+          // NEW: Send Email if Early Activation
+          if (reason && reason.trim()) {
+            const employeeEmail = profile.contactInfo?.personalEmail || profile.userId?.email || `${profile.basicInfo?.empId?.toLowerCase()}@gni.edu.in`; // Fallback
+
+            // Get expected date from profile or fallback
+            const dateForEmail = profile.professionalInfo?.expectedAppraisalDate
+              ? new Date(profile.professionalInfo.expectedAppraisalDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })
+              : '28 February 2026';
+
+            // Construct Full Name: Salutation + Name + Surname
+            const fullNameParts = [
+              profile.basicInfo?.salutation,
+              profile.basicInfo?.name,
+              profile.basicInfo?.surname
+            ];
+
+            console.log('[Early Activation] Raw Name Parts:', fullNameParts);
+            console.log('[Early Activation] Basic Info:', profile.basicInfo);
+
+            const fullName = fullNameParts.filter(part => part && part.trim()).join(' ') || profile.userId?.username || 'Employee';
+
+            console.log('[Early Activation] Constructed Full Name:', fullName);
+
+            await sendEarlyActivationEmail({
+              fullName: fullName,
+              email: employeeEmail,
+              reason: reason,
+              expectedDate: dateForEmail
+            });
+          }
+
         } catch (notifyErr) {
           console.error('Failed to notify employee:', notifyErr);
         }
@@ -917,7 +951,7 @@ const bulkCreateEmployees = async (req, res) => {
         } else {
           branch = branches.find(
             b => b.code.toUpperCase() === emp.branchCode.toUpperCase() &&
-                 institute && b.institute._id.toString() === institute._id.toString()
+              institute && b.institute._id.toString() === institute._id.toString()
           );
           if (!branch) {
             errors.push(`Branch code '${emp.branchCode}' not found for institute '${emp.instituteCode}'`);
@@ -1106,7 +1140,7 @@ const validateBulkData = async (req, res) => {
         } else {
           const branch = branches.find(
             b => b.code.toUpperCase() === emp.branchCode.toUpperCase() &&
-                 institute && b.institute._id.toString() === institute._id.toString()
+              institute && b.institute._id.toString() === institute._id.toString()
           );
           if (!branch) {
             errors.push(`Branch code '${emp.branchCode}' not found for institute '${emp.instituteCode}'`);
@@ -1120,7 +1154,7 @@ const validateBulkData = async (req, res) => {
         if (existingProfile) {
           errors.push(`Employee ID '${emp.employeeId}' already exists in database`);
         }
-        
+
         // Check for duplicate Employee ID within the batch
         if (employeeIdsInBatch.has(emp.employeeId)) {
           errors.push(`Employee ID '${emp.employeeId}' appears multiple times in this upload`);

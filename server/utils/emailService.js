@@ -27,10 +27,10 @@ export const sendHRNotification = async (employeeData) => {
     } = employeeData;
 
     const mailOptions = {
-        from: 'gni.hrnotify@gmail.com',
-        to: 'gni.hrnotify@gmail.com',
-        subject: 'Pending HR Verification: Master Data Submitted',
-        html: `
+      from: 'gni.hrnotify@gmail.com',
+      to: 'gni.hrnotify@gmail.com',
+      subject: 'Pending HR Verification: Master Data Submitted',
+      html: `
           <h3>Pending HR Verification: Master Data Submitted</h3>
           <p>An employee has submitted their master data for verification.</p>
           <p><strong>Employee Details:</strong></p>
@@ -45,7 +45,7 @@ export const sendHRNotification = async (employeeData) => {
           </ul>
           <p>Please login to the HR Dashboard to review and verify.</p>
         `
-      };
+    };
 
     const info = await transporter.sendMail(mailOptions);
     console.log('HR Notification Email sent: %s', info.messageId);
@@ -55,5 +55,52 @@ export const sendHRNotification = async (employeeData) => {
     // We don't want to block the flow if email fails, but we should log it
     // Throwing error here is optional depending on whether we want to fail the request
     throw error;
+  }
+};
+
+/**
+ * Send Early Appraisal Activation Warning Email
+ * @param {Object} employeeData - Employee details and reason
+ * @returns {Promise<void>}
+ */
+export const sendEarlyActivationEmail = async (employeeData) => {
+  try {
+    const {
+      fullName,
+      email,
+      reason,
+      expectedDate
+    } = employeeData;
+
+    const mailOptions = {
+      from: 'gni.hrnotify@gmail.com',
+      to: email, // Employee's email
+      subject: 'Early Appraisal Activation Notification',
+      html: `
+          <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
+            <h2 style="color: #d32f2f;">⚠️ Early Appraisal Activation Notification</h2>
+            <p>Dear <strong>${fullName}</strong>,</p>
+            
+            <p>Your appraisal has been activated early before the scheduled date (<strong style="color: #d32f2f;">${expectedDate}</strong>).</p>
+            
+            <div style="background-color: #f9f9f9; padding: 15px; border-left: 4px solid #d32f2f; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Reason provided:</strong></p>
+              <p style="margin-top: 5px; font-style: italic;">"${reason}"</p>
+            </div>
+            
+            <p style="color: #666; font-size: 0.9em;">This action has been notified to Management, Director, and HOD.</p>
+            
+            <hr style="border: 1px solid #eee; margin: 20px 0;" />
+            <p style="font-size: 0.8em; color: #888;">This is an automated notification from HR System.</p>
+          </div>
+        `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Early Activation Email sent: %s', info.messageId);
+    return info;
+  } catch (error) {
+    console.error('Error sending Early Activation email:', error);
+    // Log error but don't stop execution
   }
 };
