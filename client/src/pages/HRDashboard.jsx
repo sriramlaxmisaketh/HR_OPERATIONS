@@ -5,6 +5,7 @@ import html2pdf from "html2pdf.js";
 import * as XLSX from "xlsx";
 import HRLayout from "./HRLayout";
 import "./HRDashboard.css";
+import VerificationPanel from "../components/VerificationPanel";
 
 const HRDashboard = () => {
   const navigate = useNavigate();
@@ -406,7 +407,7 @@ const HRDashboard = () => {
   };
 
   // ========== BULK UPLOAD HANDLERS ==========
-  
+
   const handleDownloadTemplate = async () => {
     try {
       setSuccess("");
@@ -432,10 +433,10 @@ const HRDashboard = () => {
   // Helper function to normalize header names from various formats to expected camelCase
   const normalizeHeader = (header) => {
     if (!header) return '';
-    
+
     // Remove asterisks and trim
     const cleaned = String(header).replace(/\*/g, '').trim().toLowerCase();
-    
+
     // Header mappings for common variations
     const headerMappings = {
       // Employee ID variations
@@ -446,7 +447,7 @@ const HRDashboard = () => {
       'emp_id': 'employeeId',
       'empid': 'employeeId',
       'id': 'employeeId',
-      
+
       // Username/Name variations
       'username': 'username',
       'user name': 'username',
@@ -457,12 +458,12 @@ const HRDashboard = () => {
       'full_name': 'username',
       'employee name': 'username',
       'employeename': 'username',
-      
+
       // Role variations
       'role': 'role',
       'designation': 'role',
       'position': 'role',
-      
+
       // Institute Code variations
       'institutecode': 'instituteCode',
       'institute code': 'instituteCode',
@@ -470,7 +471,7 @@ const HRDashboard = () => {
       'institute': 'instituteCode',
       'inst code': 'instituteCode',
       'inst_code': 'instituteCode',
-      
+
       // Branch Code variations
       'branchcode': 'branchCode',
       'branch code': 'branchCode',
@@ -478,7 +479,7 @@ const HRDashboard = () => {
       'branch': 'branchCode',
       'department': 'branchCode',
       'dept': 'branchCode',
-      
+
       // Joining Date variations
       'joiningdate': 'joiningDate',
       'joining date': 'joiningDate',
@@ -486,7 +487,7 @@ const HRDashboard = () => {
       'doj': 'joiningDate',
       'date of joining': 'joiningDate',
       'dateofjoining': 'joiningDate',
-      
+
       // Date of Birth variations
       'dateofbirth': 'dateOfBirth',
       'date of birth': 'dateOfBirth',
@@ -494,7 +495,7 @@ const HRDashboard = () => {
       'dob': 'dateOfBirth',
       'birthdate': 'dateOfBirth',
       'birth date': 'dateOfBirth',
-      
+
       // Expected Appraisal Date variations
       'expectedappraisaldate': 'expectedAppraisalDate',
       'expected appraisal date': 'expectedAppraisalDate',
@@ -503,7 +504,7 @@ const HRDashboard = () => {
       'appraisal date': 'expectedAppraisalDate',
       'appraisal_date': 'expectedAppraisalDate'
     };
-    
+
     return headerMappings[cleaned] || header.trim();
   };
 
@@ -517,13 +518,13 @@ const HRDashboard = () => {
   const parseCSV = (text) => {
     // Split by newline and trim
     const lines = text.split(/\r?\n/);
-    
+
     // Find header row (skip comments and empty lines until we find header)
     let headerIndex = -1;
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!line || line.startsWith('#')) continue;
-      
+
       // Check if this line looks like the header using flexible detection
       const cells = line.split(',').map(c => c.trim());
       if (isHeaderRow(cells)) {
@@ -533,26 +534,26 @@ const HRDashboard = () => {
     }
 
     if (headerIndex === -1) return [];
-    
+
     // Parse headers and normalize them
     const rawHeaders = lines[headerIndex].split(',').map(h => h.replace('*', '').trim());
     const headers = rawHeaders.map(h => normalizeHeader(h));
-    
+
     const data = [];
-    
+
     // Parse data rows
     for (let i = headerIndex + 1; i < lines.length; i++) {
       const line = lines[i].trim();
       // Skip comments and lines that are just commas
       if (!line || line.startsWith('#') || line.replace(/,/g, '').trim() === '') continue;
-      
+
       const values = line.split(',').map(v => v.trim());
       // Ensure row has at least some data
       if (values.some(v => v !== '')) {
         const row = {};
         headers.forEach((header, index) => {
           let value = values[index] || '';
-          
+
           // ID transformation (if needed)
           if (header === 'employeeId') {
             value = value.toUpperCase();
@@ -568,7 +569,7 @@ const HRDashboard = () => {
               value = `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
             }
           }
-          
+
           row[header] = value;
         });
         data.push(row);
@@ -583,9 +584,9 @@ const HRDashboard = () => {
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
       const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-      
+
       if (jsonData.length < 2) return [];
-      
+
       // Find header row (could be first row or could have instructions above)
       let headerRowIndex = 0;
       for (let i = 0; i < Math.min(jsonData.length, 5); i++) {
@@ -595,39 +596,39 @@ const HRDashboard = () => {
           break;
         }
       }
-      
+
       // Get raw headers and normalize them
       const rawHeaders = jsonData[headerRowIndex].map(h => String(h || '').replace('*', '').trim());
       const headers = rawHeaders.map(h => normalizeHeader(h));
       const data = [];
-      
+
       for (let i = headerRowIndex + 1; i < jsonData.length; i++) {
         const values = jsonData[i];
         if (!values || values.length < 2) continue;
-        
+
         // Check if row has any non-empty values
         const hasData = values.some(v => v !== undefined && v !== null && String(v).trim() !== '');
         if (!hasData) continue;
-        
+
         const row = {};
         headers.forEach((header, index) => {
           let value = values[index];
-          
+
           // Handle Excel dates (they come as numbers)
           // Check both normalized header and if it includes 'date'
           const isDateField = header === 'joiningDate' || header === 'dateOfBirth' || header === 'expectedAppraisalDate' ||
-                              (typeof rawHeaders[index] === 'string' && rawHeaders[index].toLowerCase().includes('date'));
-          
+            (typeof rawHeaders[index] === 'string' && rawHeaders[index].toLowerCase().includes('date'));
+
           if (isDateField && typeof value === 'number') {
             const date = XLSX.SSF.parse_date_code(value);
             value = `${date.y}-${String(date.m).padStart(2, '0')}-${String(date.d).padStart(2, '0')}`;
           }
-          
+
           // Uppercase employee ID
           if (header === 'employeeId' && value) {
             value = String(value).trim().toUpperCase();
           }
-          
+
           row[header] = value !== undefined ? String(value).trim() : '';
         });
         data.push(row);
@@ -641,11 +642,11 @@ const HRDashboard = () => {
 
   const handleFileUpload = async (file) => {
     if (!file) return;
-    
+
     const fileName = file.name.toLowerCase();
     const isCSV = fileName.endsWith('.csv');
     const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
-    
+
     if (!isCSV && !isExcel) {
       setError("Please upload a CSV or Excel file (.csv, .xlsx, .xls)");
       return;
@@ -657,13 +658,13 @@ const HRDashboard = () => {
     const reader = new FileReader();
     reader.onload = async (e) => {
       let parsedData = [];
-      
+
       if (isCSV) {
         parsedData = parseCSV(e.target.result);
       } else {
         parsedData = parseExcel(new Uint8Array(e.target.result));
       }
-      
+
       if (parsedData.length === 0) {
         setError("No valid data found in file. Make sure you have headers and at least one data row.");
         setBulkUploadProgress({ isValidating: false, isUploading: false, results: null });
@@ -671,7 +672,7 @@ const HRDashboard = () => {
       }
 
       setBulkUploadData(parsedData);
-      
+
       try {
         const response = await employeeAPI.bulkValidate(parsedData);
         setBulkValidationResults(response.data);
@@ -682,7 +683,7 @@ const HRDashboard = () => {
         console.error(err);
       }
     };
-    
+
     if (isCSV) {
       reader.readAsText(file);
     } else {
@@ -715,7 +716,7 @@ const HRDashboard = () => {
       return;
     }
 
-    const validEmployees = bulkUploadData.filter((emp, index) => 
+    const validEmployees = bulkUploadData.filter((emp, index) =>
       bulkValidationResults.results[index]?.isValid
     );
 
@@ -723,10 +724,10 @@ const HRDashboard = () => {
 
     try {
       const response = await employeeAPI.bulkCreate(validEmployees);
-      setBulkUploadProgress({ 
-        isValidating: false, 
-        isUploading: false, 
-        results: response.data.results 
+      setBulkUploadProgress({
+        isValidating: false,
+        isUploading: false,
+        results: response.data.results
       });
       setSuccess(response.data.message);
       fetchInitialData();
@@ -1607,7 +1608,7 @@ const HRDashboard = () => {
                   }}
                 >
                   <h2 style={{ margin: 0 }}>All Employees</h2>
-                  
+
                   {/* Search and Filters Container */}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
                     {/* Search Input */}
@@ -1619,7 +1620,7 @@ const HRDashboard = () => {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
-                    
+
                     {/* Role Filter */}
                     <select
                       className="glass-input"
@@ -1632,7 +1633,7 @@ const HRDashboard = () => {
                         <option key={role} value={role}>{role}</option>
                       ))}
                     </select>
-                    
+
                     {/* Branch/Department Filter */}
                     <select
                       className="glass-input"
@@ -1645,7 +1646,7 @@ const HRDashboard = () => {
                         <option key={branchName} value={branchName}>{branchName}</option>
                       ))}
                     </select>
-                    
+
                     {/* Status Filter */}
                     <select
                       className="glass-input"
@@ -1659,7 +1660,7 @@ const HRDashboard = () => {
                       <option value="verified">Verified</option>
                       <option value="needs_revision">Needs Revision</option>
                     </select>
-                    
+
                     {/* Clear Filters Button */}
                     {(searchQuery || filterRole !== "All" || filterBranch !== "All" || filterStatus !== "All") && (
                       <button
@@ -1715,17 +1716,17 @@ const HRDashboard = () => {
                           emp.institute?.name?.toLowerCase().includes(query) ||
                           emp.profile?.basicInfo?.empId?.toLowerCase().includes(query)
                         );
-                        
+
                         // Role filter
                         const matchesRole = filterRole === "All" || emp.role === filterRole;
-                        
+
                         // Branch filter
                         const matchesBranch = filterBranch === "All" || emp.branch?.name === filterBranch;
-                        
+
                         // Status filter
                         const empStatus = emp.profile?.verificationStatus?.status || "pending_details";
                         const matchesStatus = filterStatus === "All" || empStatus === filterStatus;
-                        
+
                         return matchesSearch && matchesRole && matchesBranch && matchesStatus;
                       })
                       .map((emp) => (
@@ -1898,7 +1899,7 @@ const HRDashboard = () => {
 
             // Additional sections for comprehensive Bio-Data
             const certifications = p.certifications || {};
-            const journalArticles = p.journalArticles || []; 
+            const journalArticles = p.journalArticles || [];
             const patents = p.patents || [];
             const books = p.books || [];
             const grants = p.grants || [];
@@ -1991,7 +1992,7 @@ const HRDashboard = () => {
                         <div className="biodata-field"><span className="biodata-label">Blood Group</span><span className="biodata-value">{p.identityInfo?.bloodGroup || '—'}</span></div>
                         <div className="biodata-field"><span className="biodata-label">Religion</span><span className="biodata-value">{p.identityInfo?.religion || '—'}</span></div>
                         <div className="biodata-field"><span className="biodata-label">Nationality</span><span className="biodata-value">{p.identityInfo?.nationality || '—'}</span></div>
-                        
+
                         <div className="biodata-field">
                           <span className="biodata-label">Aadhar Number</span>
                           <span className="biodata-value">
@@ -2015,10 +2016,10 @@ const HRDashboard = () => {
                             </span>
                           </div>
                         )}
-                        
+
                         <div className="biodata-field"><span className="biodata-label">Total Experience</span><span className="biodata-value">{professional.yearsOfExperience ? `${professional.yearsOfExperience} Years` : '—'}</span></div>
                       </div>
-                      
+
                       {/* Photo - Right Side */}
                       <div className="biodata-photo-box" style={{ flexShrink: 0 }}>{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br />Photo</span>}</div>
                     </div>
@@ -2028,9 +2029,9 @@ const HRDashboard = () => {
                   <div className="biodata-section">
                     <div className="biodata-section-header">CONTACT DETAILS</div>
                     <div className="biodata-fields">
-                       <div className="biodata-field"><span className="biodata-label">Mobile</span><span className="biodata-value">{p.contactInfo?.mobile || '—'}</span></div>
-                       <div className="biodata-field"><span className="biodata-label">Email</span><span className="biodata-value">{p.contactInfo?.personalEmail || '—'}</span></div>
-                       <div className="biodata-field"><span className="biodata-label">Address</span><span className="biodata-value" style={{ gridColumn: 'span 3' }}>{p.addressInfo?.presentAddress || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">Mobile</span><span className="biodata-value">{p.contactInfo?.mobile || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">Email</span><span className="biodata-value">{p.contactInfo?.personalEmail || '—'}</span></div>
+                      <div className="biodata-field"><span className="biodata-label">Address</span><span className="biodata-value" style={{ gridColumn: 'span 3' }}>{p.addressInfo?.presentAddress || '—'}</span></div>
                     </div>
                   </div>
 
@@ -2076,7 +2077,7 @@ const HRDashboard = () => {
                           <tr key={`ug-${i}`}>
                             <td>{3 + i}</td>
                             <td>{edu.degree} - {edu.specialization}</td>
-                            <td>{edu.collegeName}<br/>{edu.university}</td>
+                            <td>{edu.collegeName}<br />{edu.university}</td>
                             <td style={{ textAlign: 'center' }}>{edu.yearOfPassing}</td>
                             <td style={{ textAlign: 'center' }}>{edu.obtainedPercentage ? `${edu.obtainedPercentage}%` : (edu.obtainedCgpa || '—')}</td>
                             <td style={{ textAlign: 'center' }}>
@@ -2091,7 +2092,7 @@ const HRDashboard = () => {
                           <tr key={`pg-${i}`}>
                             <td>{3 + eduUG.length + i}</td>
                             <td>{edu.degree} - {edu.specialization}</td>
-                            <td>{edu.collegeName}<br/>{edu.university}</td>
+                            <td>{edu.collegeName}<br />{edu.university}</td>
                             <td style={{ textAlign: 'center' }}>{edu.yearOfPassing}</td>
                             <td style={{ textAlign: 'center' }}>{edu.obtainedPercentage ? `${edu.obtainedPercentage}%` : (edu.obtainedCgpa || '—')}</td>
                             <td style={{ textAlign: 'center' }}>
@@ -2130,7 +2131,7 @@ const HRDashboard = () => {
                             <div className="biodata-card-num">{i + 1}</div>
                             <div className="biodata-card-content">
                               <div className="biodata-card-title">
-                                {exp.designation} 
+                                {exp.designation}
                                 {exp.experienceCertificate && (
                                   <a href={exp.experienceCertificate} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12pt', marginLeft: '8px', textDecoration: 'none' }}>👁️</a>
                                 )}
@@ -2284,7 +2285,7 @@ const HRDashboard = () => {
                             <tr key={i}>
                               <td>{i + 1}</td>
                               <td>{book.bookTitle}</td>
-                              <td>{book.publisher || '—'}<br/>ISBN: {book.isbn || '—'}</td>
+                              <td>{book.publisher || '—'}<br />ISBN: {book.isbn || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{book.publicationYear || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{book.authorRole || '—'}</td>
                               <td style={{ textAlign: 'center' }}>
@@ -2321,7 +2322,7 @@ const HRDashboard = () => {
                             <tr key={i}>
                               <td>{i + 1}</td>
                               <td>{grant.projectTitle}</td>
-                              <td>{grant.fundingAgency || '—'}<br/>₹{grant.sanctionedAmount || '—'}</td>
+                              <td>{grant.fundingAgency || '—'}<br />₹{grant.sanctionedAmount || '—'}</td>
                               <td>{grant.grantType || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{grant.projectStatus || '—'}</td>
                               <td style={{ textAlign: 'center' }}>
@@ -2357,7 +2358,7 @@ const HRDashboard = () => {
                             <tr key={i}>
                               <td>{i + 1}</td>
                               <td>{cons.projectTitle || '—'}</td>
-                              <td>{cons.clientName}<br/>₹{cons.amount || '—'}</td>
+                              <td>{cons.clientName}<br />₹{cons.amount || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{formatDateOnly(cons.startDate)} - {formatDateOnly(cons.endDate)}</td>
                               <td style={{ textAlign: 'center' }}>
                                 {cons.proofDocument ? (
@@ -2412,7 +2413,7 @@ const HRDashboard = () => {
                             <tr key={i}>
                               <td>{i + 1}</td>
                               <td>{parti.eventName}</td>
-                              <td>{parti.organizingInstitution || '—'}<br/>{parti.eventType || '—'}</td>
+                              <td>{parti.organizingInstitution || '—'}<br />{parti.eventType || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{parti.eventScope || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{formatDateOnly(parti.fromDate)} - {formatDateOnly(parti.toDate)}</td>
                               <td style={{ textAlign: 'center' }}>
@@ -2452,25 +2453,14 @@ const HRDashboard = () => {
                 </div>
 
                 {p.verificationStatus?.status === "submitted" && (
-                  <div className="resume-verify-bar" style={{ background: "linear-gradient(135deg, #fef3c7, #fde68a)", border: "2px solid #f59e0b", borderRadius: "16px", padding: "1.5rem", marginTop: "2rem" }}>
-                    <h4 style={{ color: "#92400e", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>⚠️ Pending Verification</h4>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                      <div style={{ display: "flex", gap: "1rem" }}>
-                        <button onClick={() => handleVerifyEmployee(selectedEmployee)} className="submit-btn-glass" style={{ background: "linear-gradient(135deg, #16a34a, #22c55e)", padding: "12px 32px", fontSize: "1rem", fontWeight: 600 }}>✓ Approve & Verify</button>
-                        <button onClick={() => handleUnlockProfile(selectedEmployee)} className="action-btn" style={{ background: "linear-gradient(135deg, #6366f1, #818cf8)", color: "white", padding: "12px 24px" }}>🔓 Unlock Profile</button>
-                      </div>
-                      <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-                        <textarea
-                          className="glass-input"
-                          placeholder="Enter revision comments or feedback for the employee..."
-                          value={commentText}
-                          onChange={(e) => setCommentText(e.target.value)}
-                          style={{ flex: 1, minHeight: "80px", resize: "vertical", padding: "12px", fontSize: "0.95rem" }}
-                        />
-                        <button onClick={() => handleSendComment(selectedEmployee)} className="action-btn delete-btn" style={{ padding: "16px 24px", whiteSpace: "nowrap" }}>📝 Request Changes</button>
-                      </div>
-                    </div>
-                  </div>
+                  <VerificationPanel
+                    onApprove={() => handleVerifyEmployee(selectedEmployee)}
+                    onUnlock={() => handleUnlockProfile(selectedEmployee)}
+                    onRequestChanges={() => handleSendComment(selectedEmployee)}
+                    commentText={commentText}
+                    onCommentChange={(e) => setCommentText(e.target.value)}
+                    loading={loading}
+                  />
                 )}
               </div>
             );
@@ -2754,7 +2744,7 @@ const HRDashboard = () => {
                   <p className="options-subtitle">Choose how you'd like to add employees</p>
                   <div className="options-grid">
                     {/* Single Employee Card */}
-                    <div 
+                    <div
                       className="option-card single-card"
                       onClick={() => {
                         setShowAddEmployeeModal(false);
@@ -2778,7 +2768,7 @@ const HRDashboard = () => {
                     </div>
 
                     {/* Bulk Upload Card */}
-                    <div 
+                    <div
                       className="option-card bulk-card"
                       onClick={() => setBulkUploadMode(true)}
                     >
@@ -2812,11 +2802,11 @@ const HRDashboard = () => {
                     <div className="bulk-step-content">
                       <h4>Get Template</h4>
                       <p>Choose your preferred format to get started</p>
-                      
+
                       <div style={{ display: 'flex', gap: '12px', marginTop: '12px', flexWrap: 'wrap' }}>
                         {/* Excel/CSV Template Button */}
-                        <button 
-                          className="download-template-btn" 
+                        <button
+                          className="download-template-btn"
                           onClick={handleDownloadTemplate}
                           style={{ flex: 1, minWidth: '180px' }}
                         >
@@ -2827,25 +2817,25 @@ const HRDashboard = () => {
                           </svg>
                           📊 Download Excel Template
                         </button>
-                        
+
                         {/* Google Sheet Button */}
-                        <button 
+                        <button
                           className="download-template-btn"
                           onClick={() => window.open('https://docs.google.com/spreadsheets/d/1e1JRTXezRTsz-BWe_N1sOmb6xZH1lW5TTOwVqbE9cFY/edit?usp=sharing', '_blank')}
-                          style={{ 
-                            flex: 1, 
-                            minWidth: '180px', 
+                          style={{
+                            flex: 1,
+                            minWidth: '180px',
                             background: 'linear-gradient(135deg, #34a853 0%, #4285f4 100%)',
                             border: 'none'
                           }}
                         >
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1.99 6H13V7h4.01v2zm0 4H13v-2h4.01v2zm-6 4H7v-2h4.01v2zm0-4H7v-2h4.01v2zm0-4H7V7h4.01v2zm6 8h-4.01v-2H17v2z"/>
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1.99 6H13V7h4.01v2zm0 4H13v-2h4.01v2zm-6 4H7v-2h4.01v2zm0-4H7v-2h4.01v2zm0-4H7V7h4.01v2zm6 8h-4.01v-2H17v2z" />
                           </svg>
                           📝 Open Google Sheet Template
                         </button>
                       </div>
-                      
+
                       <div className="template-hint" style={{ marginTop: '12px' }}>
                         <span className="hint-icon">💡</span>
                         <span>Google Sheet: Make a copy, fill data, then download as Excel/CSV</span>
@@ -2859,12 +2849,12 @@ const HRDashboard = () => {
                     <div className="bulk-step-content">
                       <h4>Fill in Employee Data</h4>
                       <p>Complete the template with employee details</p>
-                      
+
                       {/* Clean instructions table */}
-                      <div style={{ 
-                        background: 'var(--neutral-50)', 
-                        borderRadius: '8px', 
-                        padding: '12px', 
+                      <div style={{
+                        background: 'var(--neutral-50)',
+                        borderRadius: '8px',
+                        padding: '12px',
                         marginTop: '12px',
                         fontSize: '0.85rem'
                       }}>
@@ -2898,8 +2888,8 @@ const HRDashboard = () => {
                     <div className="bulk-step-content">
                       <h4>Upload Your File</h4>
                       <p>Drag and drop your CSV file or click to browse</p>
-                      
-                      <div 
+
+                      <div
                         className={`bulk-dropzone ${dragActive ? 'drag-active' : ''} ${bulkUploadProgress.isValidating ? 'validating' : ''}`}
                         onDragEnter={handleDrag}
                         onDragLeave={handleDrag}
@@ -3025,7 +3015,7 @@ const HRDashboard = () => {
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
                       Upload Different File
                     </button>
-                    <button 
+                    <button
                       className="bulk-create-btn"
                       onClick={handleBulkCreate}
                       disabled={bulkValidationResults.validCount === 0 || bulkUploadProgress.isUploading}
@@ -3096,8 +3086,8 @@ const HRDashboard = () => {
 
       {/* Early Activation Modal */}
       {earlyActivationModal.show && (
-        <div 
-          className="modal-overlay" 
+        <div
+          className="modal-overlay"
           onClick={() => setEarlyActivationModal({ show: false, userId: null, expectedDate: null, reason: "" })}
           style={{
             position: "fixed",
@@ -3110,9 +3100,9 @@ const HRDashboard = () => {
             zIndex: 1000
           }}
         >
-          <div 
-            onClick={(e) => e.stopPropagation()} 
-            style={{ 
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
               maxWidth: "480px",
               width: "90%",
               background: "white",
@@ -3122,7 +3112,7 @@ const HRDashboard = () => {
             }}
           >
             {/* Header with gradient */}
-            <div style={{ 
+            <div style={{
               background: "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)",
               padding: "1.5rem 2rem",
               color: "white"
@@ -3135,7 +3125,7 @@ const HRDashboard = () => {
                 </div>
               </div>
             </div>
-            
+
             {/* Body */}
             <div style={{ padding: "1.5rem 2rem" }}>
               {/* Alert Box */}
@@ -3158,17 +3148,17 @@ const HRDashboard = () => {
                   </span>
                 </p>
               </div>
-              
+
               <p style={{ color: "#374151", marginBottom: "1.25rem", fontSize: "0.95rem", lineHeight: 1.6 }}>
-                You are activating this appraisal <strong style={{ color: "#dc2626" }}>before</strong> the scheduled date. 
+                You are activating this appraisal <strong style={{ color: "#dc2626" }}>before</strong> the scheduled date.
                 This action will be notified to <strong>Management, Director, and HOD</strong>.
               </p>
-              
+
               <div style={{ marginBottom: "0.5rem" }}>
-                <label style={{ 
-                  display: "block", 
-                  marginBottom: "0.5rem", 
-                  fontWeight: 600, 
+                <label style={{
+                  display: "block",
+                  marginBottom: "0.5rem",
+                  fontWeight: 600,
                   color: "#374151",
                   fontSize: "0.9rem"
                 }}>
@@ -3180,8 +3170,8 @@ const HRDashboard = () => {
                   value={earlyActivationModal.reason}
                   onChange={(e) => setEarlyActivationModal({ ...earlyActivationModal, reason: e.target.value })}
                   placeholder="Please explain why you need to activate this appraisal early..."
-                  style={{ 
-                    width: "100%", 
+                  style={{
+                    width: "100%",
                     resize: "vertical",
                     borderRadius: "10px",
                     border: "2px solid #e5e7eb",
@@ -3193,23 +3183,23 @@ const HRDashboard = () => {
                 />
               </div>
             </div>
-            
+
             {/* Footer */}
-            <div style={{ 
-              display: "flex", 
-              gap: "1rem", 
-              justifyContent: "flex-end", 
+            <div style={{
+              display: "flex",
+              gap: "1rem",
+              justifyContent: "flex-end",
               padding: "1rem 2rem 1.5rem",
               borderTop: "1px solid #e5e7eb",
               background: "#f9fafb"
             }}>
               <button
                 onClick={() => setEarlyActivationModal({ show: false, userId: null, expectedDate: null, reason: "" })}
-                style={{ 
-                  padding: "0.75rem 1.5rem", 
-                  borderRadius: "10px", 
-                  border: "2px solid #d1d5db", 
-                  background: "white", 
+                style={{
+                  padding: "0.75rem 1.5rem",
+                  borderRadius: "10px",
+                  border: "2px solid #d1d5db",
+                  background: "white",
                   cursor: "pointer",
                   fontWeight: 500,
                   color: "#374151",
@@ -3221,18 +3211,18 @@ const HRDashboard = () => {
               <button
                 onClick={handleEarlyActivationSubmit}
                 disabled={loading || !earlyActivationModal.reason.trim()}
-                style={{ 
-                  padding: "0.75rem 1.75rem", 
-                  borderRadius: "10px", 
-                  background: loading || !earlyActivationModal.reason.trim() 
-                    ? "#9ca3af" 
-                    : "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)", 
-                  color: "white", 
-                  border: "none", 
+                style={{
+                  padding: "0.75rem 1.75rem",
+                  borderRadius: "10px",
+                  background: loading || !earlyActivationModal.reason.trim()
+                    ? "#9ca3af"
+                    : "linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)",
+                  color: "white",
+                  border: "none",
                   cursor: loading || !earlyActivationModal.reason.trim() ? "not-allowed" : "pointer",
                   fontWeight: 600,
-                  boxShadow: loading || !earlyActivationModal.reason.trim() 
-                    ? "none" 
+                  boxShadow: loading || !earlyActivationModal.reason.trim()
+                    ? "none"
                     : "0 4px 14px rgba(239, 68, 68, 0.4)",
                   transition: "all 0.2s"
                 }}

@@ -1,0 +1,164 @@
+/* =====================================================
+   Verification Panel - Modern, Clean, Professional
+   ===================================================== */
+
+.verification-panel {
+  background: linear-gradient(135deg, #fefdfb 0%, #faf8f5 100%);
+  border: 1px solid #e5e0d8;
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 24px;
+  box-shadow: 
+    0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+}
+
+/* Header with Status */
+.verification-panel-header {
+  margin-bottom: 20px;
+}
+
+.verification-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 1px solid #f59e0b;
+  border-radius: 24px;
+}
+
+.status-icon {
+  font-size: 16px;
+}
+
+.status-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #92400e;
+  letter-spacing: 0.01em;
+}
+
+/* Action Buttons Row */
+.verification-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+/* Common Button Styles */
+.verification-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.verification-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.verification-btn .btn-icon {
+  font-size: 14px;
+}
+
+/* Approve Button - Green */
+.verification-btn-approve {
+  background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+}
+
+.verification-btn-approve:hover:not(:disabled) {
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4);
+}
+
+/* Unlock Button - Blue/Purple */
+.verification-btn-unlock {
+  background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+}
+
+.verification-btn-unlock:hover:not(:disabled) {
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+}
+
+/* Feedback Section */
+.verification-feedback {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+/* Textarea */
+.verification-textarea {
+  flex: 1;
+  padding: 14px 16px;
+  border: 1px solid #d1ccc4;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #374151;
+  background: #ffffff;
+  resize: vertical;
+  min-height: 80px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.verification-textarea::placeholder {
+  color: #9ca3af;
+}
+
+.verification-textarea:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+/* Request Changes Button - Red */
+.verification-btn-changes {
+  background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+  align-self: flex-start;
+  margin-top: 0;
+}
+
+.verification-btn-changes:hover:not(:disabled) {
+  background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+}
+
+/* Responsive Design */
+@media (max-width: 640px) {
+  .verification-panel {
+    padding: 16px;
+  }
+
+  .verification-actions {
+    flex-direction: column;
+  }
+
+  .verification-feedback {
+    flex-direction: column;
+  }
+
+  .verification-btn-changes {
+    width: 100%;
+  }
+}
