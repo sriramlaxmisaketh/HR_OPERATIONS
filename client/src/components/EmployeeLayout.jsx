@@ -44,6 +44,10 @@ const EmployeeLayout = ({ children, user, profilePicture }) => {
             }
         };
         checkNotifications();
+        
+        // Poll for notifications every 15 seconds for real-time updates
+        const interval = setInterval(checkNotifications, 15000);
+        return () => clearInterval(interval);
     }, []);
 
     const handleLogout = () => {

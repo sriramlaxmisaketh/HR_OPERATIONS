@@ -36,7 +36,7 @@ const NotificationBell = ({ notifications = [], onMarkAllRead, onNotificationCli
     const [isShaking, setIsShaking] = useState(false);
     const [toast, setToast] = useState(null);
     const dropdownRef = useRef(null);
-    const prevUnreadCountRef = useRef(0);
+    const prevUnreadCountRef = useRef(-1);
 
     // Only use provided notifications - no dummy data
     const displayNotifications = notifications;
@@ -54,7 +54,14 @@ const NotificationBell = ({ notifications = [], onMarkAllRead, onNotificationCli
 
     // Play sound and show toast when new notification arrives
     useEffect(() => {
-        if (unreadCount > prevUnreadCountRef.current && prevUnreadCountRef.current !== 0) {
+        // Skip the very first render (initial mount with no data)
+        if (prevUnreadCountRef.current === -1) {
+            prevUnreadCountRef.current = unreadCount;
+            return;
+        }
+        
+        // Check if there are new unread notifications
+        if (unreadCount > prevUnreadCountRef.current) {
             // New notification arrived!
             playNotificationSound();
             

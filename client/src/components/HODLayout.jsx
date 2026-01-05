@@ -128,8 +128,8 @@ const HODLayout = ({
   useEffect(() => {
     fetchNotifications();
     
-    // Poll for notifications every minute
-    const interval = setInterval(fetchNotifications, 60000);
+    // Poll for notifications every 15 seconds for more responsive updates
+    const interval = setInterval(fetchNotifications, 15000);
     return () => clearInterval(interval);
   }, []);
 
