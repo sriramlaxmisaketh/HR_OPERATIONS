@@ -1096,7 +1096,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
           <section className="appraisal-section section-3">
             <div className="section-header-bar">
               <div className="section-title">
-                <span className="section-letter">3</span>
+                <span className="section-letter">C</span>
                 <div>
                   <h3>TEACHING PROCESS</h3>
                   <p className="section-subtitle">Track your teaching activities and class performance</p>
