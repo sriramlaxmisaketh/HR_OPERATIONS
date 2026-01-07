@@ -135,17 +135,17 @@ export const appraisalAPI = {
 export const hodAPI = {
   // Dashboard
   getDashboardStats: () => api.get('/hod/dashboard'),
-  
+
   // Faculty management
   getFaculty: (params) => api.get('/hod/faculty', { params }),
   getFacultyById: (id) => api.get(`/hod/faculty/${id}`),
   updateFacultyProfile: (id, data) => api.put(`/hod/faculty/${id}/profile`, data),
-  
+
   // Appraisal review
   getAppraisals: (params) => api.get('/hod/appraisals', { params }),
   getAppraisalById: (id) => api.get(`/hod/appraisals/${id}`),
   reviewAppraisal: (id, data) => api.put(`/hod/appraisals/${id}/review`, data),
-  
+
   // Analytics
   getAnalytics: () => api.get('/hod/analytics')
 };
@@ -253,6 +253,19 @@ export const validators = {
     }
     return { valid: isValid, message };
   }
+};
+
+// Testing API (Testing role - Excel upload for appraisals)
+export const testingAPI = {
+  upload: (file, section = 'A') => {
+    const formData = new FormData();
+    formData.append('section', section);
+    formData.append('file', file);
+    return api.post('/testing/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
+  confirm: (data, academicYear, section = 'A') => api.post('/testing/confirm', { data, academicYear, section })
 };
 
 export default api;

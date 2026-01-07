@@ -9,17 +9,17 @@ const protect = async (req, res, next) => {
       token = req.headers.authorization.split(' ')[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       req.user = await User.findById(decoded.id).select('-password');
-      
+
       // Check if user exists (may have been deleted)
       if (!req.user) {
         return res.status(401).json({ message: 'User not found' });
       }
-      
+
       // Check if user is active
       if (!req.user.isActive) {
         return res.status(401).json({ message: 'Account has been deactivated' });
       }
-      
+
       return next();
     } catch (error) {
       console.error(error);
@@ -48,4 +48,14 @@ const requireEmployee = (req, res, next) => {
   next();
 };
 
-export { protect, requireHR, requireEmployee };
+// Generic role authorization - allows any of the specified roles
+const authorize = (...roles) => {
+  return (req, res, next) => {
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ message: `Access denied. Required roles: ${roles.join(', ')}` });
+    }
+    next();
+  };
+};
+
+export { protect, requireHR, requireEmployee, authorize };

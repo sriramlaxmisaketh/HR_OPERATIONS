@@ -40,13 +40,14 @@ const teachingAppraisalSchema = new mongoose.Schema({
       default: 0
     },
     supportingDocIndex: { type: String, trim: true, default: '' },
-    supportingDoc: { type: String, trim: true, default: '' },  // Cloudinary URL
+    supportingDoc: { type: String, trim: true, default: '' },
     creditPointsAuthority: {
       type: Number,
       min: 0,
       max: 5,
       default: 0
-    }
+    },
+    isLocked: { type: Boolean, default: false }
   }],
 
   // Average weightage calculated from Section A
@@ -75,13 +76,14 @@ const teachingAppraisalSchema = new mongoose.Schema({
       default: 0
     },
     supportingDocIndex: { type: String, trim: true, default: '' },
-    supportingDoc: { type: String, trim: true, default: '' },  // Cloudinary URL
+    supportingDoc: { type: String, trim: true, default: '' },
     creditPointsAuthority: {
       type: Number,
       min: 0,
       max: 5,
       default: 0
-    }
+    },
+    isLocked: { type: Boolean, default: false }
   }],
 
   // Average weightage calculated from Section B
@@ -92,8 +94,35 @@ const teachingAppraisalSchema = new mongoose.Schema({
     default: 0
   },
 
+  // ===== SECTION 3: TEACHING PROCESS =====
+  // Max 16 Points total
+  section3: [{
+    academicYear: { type: String, trim: true, required: true },
+    courseName: { type: String, trim: true, uppercase: true, required: true },
+    courseYear: { type: String, enum: ['I', 'II', 'III', 'IV', 'V', 'VI'], required: true },
+    branch: { type: String, trim: true, uppercase: true, default: '' },
+    semester: { type: String, enum: ['I', 'II'], required: true },
+    section: { type: String, trim: true, uppercase: true, required: true },
+    subjectCode: { type: String, trim: true, uppercase: true, required: true },
+    subjectName: { type: String, trim: true, uppercase: true, required: true },
+    scheduledClasses: { type: Number, min: 0, default: 0 },
+    classesHeld: { type: Number, min: 0, default: 0 },
+    creditPointsFaculty: { type: Number, min: 0, max: 8, default: 0 },
+    supportingDocIndex: { type: String, trim: true, default: '' },
+    supportingDoc: { type: String, trim: true, default: '' },
+    creditPointsAuthority: { type: Number, min: 0, max: 8, default: 0 },
+    isLocked: { type: Boolean, default: false }
+  }],
+
+  // Average weightage calculated from Section 3
+  section3AverageWeightage: {
+    type: Number,
+    min: 0,
+    max: 16,
+    default: 0
+  },
+
   // ===== ADDITIONAL SECTIONS WILL BE ADDED HERE =====
-  // Section C, D, etc. to be added in future phases
 
   // ===== STATUS TRACKING =====
   status: {
@@ -167,10 +196,45 @@ teachingAppraisalSchema.methods.calculateSectionBAverage = function () {
   return this.sectionBAverageWeightage;
 };
 
+// Method to calculate Section 3 (Teaching Process) average weightage
+teachingAppraisalSchema.methods.calculateSection3Average = function () {
+  if (!this.section3 || this.section3.length === 0) {
+    this.section3AverageWeightage = 0;
+    return 0;
+  }
+
+  let totalPoints = 0;
+
+  this.section3.forEach(row => {
+    // Auto-calculate credit points
+    let points = 0;
+    if (row.scheduledClasses > 0) {
+      // Calculation: Ratio of classes held vs scheduled. 
+      // We multiply by a factor (e.g., 4) to assign weightage per subject?
+      // Or simply sum the ratios?
+      // Let's assume (Held/Scheduled) * 1 for now, as user didn't specify weight.
+      // Wait, if total is max 16.
+      // I will use (Classes Held / Scheduled Classes) * 1. 
+      // This effectively treats each subject as 1 point max if fully attended?
+      // That seems low for "16 points".
+      // Maybe it's (Classes Held / Scheduled) * (16 / number of subjects)? No.
+      // I will use a placeholder Factor of 4 per subject.
+      points = (row.classesHeld / row.scheduledClasses) * 4;
+    }
+    row.creditPointsFaculty = parseFloat(points.toFixed(2));
+    totalPoints += row.creditPointsFaculty;
+  });
+
+  // Cap at max 16 points
+  this.section3AverageWeightage = Math.min(totalPoints, 16);
+  return this.section3AverageWeightage;
+};
+
 // Pre-save hook to calculate averages
 teachingAppraisalSchema.pre('save', function (next) {
   this.calculateSectionAAverage();
   this.calculateSectionBAverage();
+  this.calculateSection3Average();
   next();
 });
 

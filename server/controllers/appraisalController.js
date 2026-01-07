@@ -64,7 +64,7 @@ export const getMyAppraisal = async (req, res) => {
 export const saveAppraisal = async (req, res) => {
   try {
     const userId = req.user._id;
-    const { academicYear, sectionA, sectionB } = req.body;
+    const { academicYear, sectionA, sectionB, section3 } = req.body;
 
     // Get employee profile
     const employeeProfile = await EmployeeProfile.findOne({ userId });
@@ -90,6 +90,9 @@ export const saveAppraisal = async (req, res) => {
       if (sectionB !== undefined) {
         appraisal.sectionB = sectionB || [];
       }
+      if (section3 !== undefined) {
+        appraisal.section3 = section3 || [];
+      }
       await appraisal.save();
     } else {
       // Create new
@@ -99,6 +102,7 @@ export const saveAppraisal = async (req, res) => {
         academicYear,
         sectionA: sectionA || [],
         sectionB: sectionB || [],
+        section3: section3 || [],
         isUnlocked: true
       });
       await appraisal.save();
@@ -133,8 +137,8 @@ export const submitAppraisal = async (req, res) => {
     // Notify HOD
     try {
       // Find HOD of the same branch
-      const hod = await User.findOne({ 
-        role: 'HOD', 
+      const hod = await User.findOne({
+        role: 'HOD',
         branch: req.user.branch,
         institute: req.user.institute // Ensure same institute
       });

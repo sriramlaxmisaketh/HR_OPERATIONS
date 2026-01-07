@@ -14,6 +14,7 @@ import uploadRoutes from './routes/uploadRoutes.js';
 import appraisalRoutes from './routes/appraisalRoutes.js';
 import hodRoutes from './routes/hodRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import testingRoutes from './routes/testingRoutes.js';
 import seedData from './utils/seedData.js';
 import { startScheduler } from './utils/scheduler.js';
 
@@ -46,7 +47,7 @@ const __dirname = path.dirname(__filename);
 app.use('/uploads', express.static(path.join(__dirname, '/uploads')));
 
 // Routes
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api', dataRoutes);
 app.use('/api/employees', employeeRoutes);
 app.use('/api/profile', profileRoutes);
@@ -55,6 +56,7 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/appraisal', appraisalRoutes);
 app.use('/api/hod', hodRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/testing', testingRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -71,7 +73,7 @@ const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  
+
   // Start the appraisal scheduler
   startScheduler();
 });

@@ -107,7 +107,7 @@ const createEmployee = async (req, res) => {
 const getAllEmployees = async (req, res) => {
   try {
     // Get all users that HR manages (all roles except HR)
-    const employees = await User.find({ role: { $in: ['Employee', 'HOD', 'Director', 'R&D'] } })
+    const employees = await User.find({ role: { $in: ['Employee', 'HOD', 'Director', 'R&D', 'Exam Cell', 'IQAC', 'Management', 'General Administration', 'Testing'] } })
       .select('-password')
       .populate('branch', 'name code')
       .populate('institute', 'name code')

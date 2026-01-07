@@ -25,7 +25,11 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   const [sectionB, setSectionB] = useState([]);
   const [sectionBAverageWeightage, setSectionBAverageWeightage] = useState(0);
 
-  // Current section being viewed (1 = Section A, 2 = Section B)
+  // Section 3 (Teaching Process) state
+  const [section3, setSection3] = useState([]);
+  const [section3AverageWeightage, setSection3AverageWeightage] = useState(0);
+
+  // Current section being viewed (1 = Section A, 2 = Section B, 3 = Section 3)
   const [currentSection, setCurrentSection] = useState(1);
 
   // Create empty row template - defined before use in fetchAppraisal
@@ -40,6 +44,25 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     creditPointsAuthority: 0
   });
 
+  // Create empty row template for Section 3 (Teaching Process)
+  const createEmptyRowSection3 = () => ({
+    academicYear: academicYear || new Date().getFullYear().toString() + '-' + (new Date().getFullYear() + 1).toString(),
+    courseName: '',
+    courseYear: 'I',
+    branch: '',
+    semester: 'I',
+    section: '',
+    subjectCode: '',
+    subjectName: '',
+    scheduledClasses: 0,
+    classesHeld: 0,
+    creditPointsFaculty: 0,
+    supportingDocIndex: '',
+    supportingDoc: '',
+    creditPointsAuthority: 0,
+    isLocked: false
+  });
+
   // Fetch appraisal data
   const fetchAppraisal = useCallback(async () => {
     try {
@@ -50,25 +73,45 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
 
       if (response.data.appraisal && response.data.appraisal.sectionA && response.data.appraisal.sectionA.length > 0) {
         setAppraisalData(response.data.appraisal);
-        setSectionA(response.data.appraisal.sectionA);
+        // Filter out completely empty rows
+        const filledSectionA = response.data.appraisal.sectionA.filter(row =>
+          row.activity?.trim() || row.criteria?.trim() || (row.creditPointsFaculty && row.creditPointsFaculty > 0)
+        );
+        setSectionA(filledSectionA.length > 0 ? filledSectionA : [createEmptyRow()]);
         setSectionAAverageWeightage(response.data.appraisal.sectionAAverageWeightage || 0);
         // Load Section B if exists
         if (response.data.appraisal.sectionB && response.data.appraisal.sectionB.length > 0) {
-          setSectionB(response.data.appraisal.sectionB);
+          // Filter out completely empty rows
+          const filledSectionB = response.data.appraisal.sectionB.filter(row =>
+            row.activity?.trim() || row.criteria?.trim() || (row.creditPointsFaculty && row.creditPointsFaculty > 0)
+          );
+          setSectionB(filledSectionB.length > 0 ? filledSectionB : [createEmptyRow()]);
           setSectionBAverageWeightage(response.data.appraisal.sectionBAverageWeightage || 0);
         } else {
           setSectionB([createEmptyRow()]);
+        }
+        // Load Section 3 (Teaching Process) if exists
+        if (response.data.appraisal.section3 && response.data.appraisal.section3.length > 0) {
+          const filledSection3 = response.data.appraisal.section3.filter(row =>
+            row.subjectName?.trim() || row.subjectCode?.trim() || (row.creditPointsFaculty && row.creditPointsFaculty > 0)
+          );
+          setSection3(filledSection3.length > 0 ? filledSection3 : [createEmptyRowSection3()]);
+          setSection3AverageWeightage(response.data.appraisal.section3AverageWeightage || 0);
+        } else {
+          setSection3([createEmptyRowSection3()]);
         }
       } else {
         // Initialize with one empty row
         setSectionA([createEmptyRow()]);
         setSectionB([createEmptyRow()]);
+        setSection3([createEmptyRowSection3()]);
       }
     } catch (err) {
       console.error('Error fetching appraisal:', err);
       setError('Failed to load appraisal data');
       setSectionA([createEmptyRow()]);
       setSectionB([createEmptyRow()]);
+      setSection3([createEmptyRowSection3()]);
     } finally {
       setLoading(false);
     }
@@ -94,6 +137,12 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     setSectionBAverageWeightage(Math.min(total, 10));
   }, [sectionB]);
 
+  // Calculate average weightage whenever section3 changes
+  useEffect(() => {
+    const total = section3.reduce((sum, row) => sum + (parseFloat(row.creditPointsFaculty) || 0), 0);
+    setSection3AverageWeightage(Math.min(total, 16)); // Max 16 points for Teaching Process
+  }, [section3]);
+
   // Check if a row has all fields filled (for adding new row validation)
   const isRowFilled = (row) => {
     return row.year && row.semester && row.activity;
@@ -118,16 +167,60 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
 
   // Handle row input change for Section A
   const handleRowChange = (index, field, value) => {
-    setSectionA(prev => prev.map((row, i) =>
-      i === index ? { ...row, [field]: value } : row
-    ));
+    setSectionA(prev => prev.map((row, i) => {
+      if (i !== index) return row;
+      if (row.isLocked) return row; // Prevent editing locked rows
+
+      let newValue = value;
+      // Cap creditPointsFaculty at 5 for Section A
+      if (field === 'creditPointsFaculty') {
+        newValue = Math.min(parseFloat(value) || 0, 5);
+      }
+      return { ...row, [field]: newValue };
+    }));
   };
 
   // Handle row input change for Section B
   const handleRowChangeB = (index, field, value) => {
-    setSectionB(prev => prev.map((row, i) =>
-      i === index ? { ...row, [field]: value } : row
-    ));
+    setSectionB(prev => prev.map((row, i) => {
+      if (i !== index) return row;
+      if (row.isLocked) return row; // Prevent editing locked rows
+
+      let newValue = value;
+      // Cap creditPointsFaculty at 5 for Section B
+      if (field === 'creditPointsFaculty') {
+        newValue = Math.min(parseFloat(value) || 0, 5);
+      }
+      return { ...row, [field]: newValue };
+    }));
+  };
+
+  // Handle row input change for Section 3 (Teaching Process)
+  const handleRowChangeSection3 = (index, field, value) => {
+    const updatedSection3 = [...section3];
+
+    // Prevent editing locked rows
+    if (updatedSection3[index].isLocked) return;
+
+    updatedSection3[index][field] = value;
+
+    // Auto-calculate credit points live for display, capped at 8
+    if (field === 'scheduledClasses' || field === 'classesHeld') {
+      const scheduled = parseFloat(updatedSection3[index].scheduledClasses) || 0;
+      const held = parseFloat(updatedSection3[index].classesHeld) || 0;
+      let points = 0;
+      if (scheduled > 0) {
+        points = (held / scheduled) * 4;
+      }
+      updatedSection3[index].creditPointsFaculty = Math.min(parseFloat(points.toFixed(2)), 8);
+    }
+
+    // Also cap if user manually enters credit points
+    if (field === 'creditPointsFaculty') {
+      updatedSection3[index].creditPointsFaculty = Math.min(parseFloat(value) || 0, 8);
+    }
+
+    setSection3(updatedSection3);
   };
 
   // Add new row with animation (only if last row is filled) - Section A
@@ -156,6 +249,24 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
       }
     }
     setSectionB(prev => [...prev, createEmptyRow()]);
+  };
+
+  // Check if Section 3 row is filled
+  const isRowFilledSection3 = (row) => {
+    return row.year && row.semester && row.subjectName;
+  };
+
+  // Add new row for Section 3 (Teaching Process)
+  const addRowSection3 = () => {
+    if (section3.length > 0) {
+      const lastRow = section3[section3.length - 1];
+      if (!isRowFilledSection3(lastRow)) {
+        setError('Please fill the Year, Semester, and Subject Name fields before adding a new row.');
+        setTimeout(() => setError(''), 3000);
+        return;
+      }
+    }
+    setSection3(prev => [...prev, createEmptyRowSection3()]);
   };
 
   // Handle file upload for a row - uploads to Cloudinary (Section A)
@@ -208,6 +319,29 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     }
   };
 
+  // Handle file upload for Section 3 (Teaching Process)
+  const handleFileUploadSection3 = async (index, file) => {
+    if (!file) return;
+
+    try {
+      setError('');
+      handleRowChangeSection3(index, 'supportingDoc', 'Uploading...');
+
+      const response = await uploadAPI.appraisalDocument(file);
+
+      if (response.data.success) {
+        handleRowChangeSection3(index, 'supportingDoc', response.data.url);
+        setSuccess('Document uploaded successfully!');
+        setTimeout(() => setSuccess(''), 2000);
+      }
+    } catch (err) {
+      console.error('Upload error:', err);
+      handleRowChangeSection3(index, 'supportingDoc', null);
+      setError(err.response?.data?.message || 'Failed to upload document');
+      setTimeout(() => setError(''), 3000);
+    }
+  };
+
   // Remove row - Section A
   const removeRow = (index) => {
     if (sectionA.length <= 1) return;
@@ -220,6 +354,12 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     setSectionB(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Remove row - Section 3 (Teaching Process)
+  const removeRowSection3 = (index) => {
+    if (section3.length <= 1) return;
+    setSection3(prev => prev.filter((_, i) => i !== index));
+  };
+
   // Save appraisal (used by both manual save and auto-save)
   const handleSave = async (silent = false) => {
     try {
@@ -229,7 +369,8 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
       await appraisalAPI.save({
         academicYear,
         sectionA,
-        sectionB
+        sectionB,
+        section3
       });
 
       if (!silent) {
@@ -253,7 +394,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   // Auto-save with debounce (saves 2 seconds after user stops changing data)
   useEffect(() => {
     // Skip auto-save on initial load or if data is empty
-    if (loading || (sectionA.length === 0 && sectionB.length === 0)) return;
+    if (loading || (sectionA.length === 0 && sectionB.length === 0 && section3.length === 0)) return;
 
     // Check if there's any data worth saving
     const hasDataA = sectionA.some(row =>
@@ -262,14 +403,17 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     const hasDataB = sectionB.some(row =>
       row.year || row.semester || row.activity || row.criteria || row.supportingDocIndex
     );
-    if (!hasDataA && !hasDataB) return;
+    const hasData3 = section3.some(row =>
+      row.year || row.semester || row.subjectName || row.subjectCode || row.supportingDocIndex
+    );
+    if (!hasDataA && !hasDataB && !hasData3) return;
 
     const autoSaveTimer = setTimeout(() => {
       handleSave(true); // Silent save
     }, 2000); // 2 second debounce
 
     return () => clearTimeout(autoSaveTimer);
-  }, [sectionA, sectionB, academicYear]);
+  }, [sectionA, sectionB, section3, academicYear]);
 
   // Calculate age from DOB
   const calculateAge = (dob) => {
@@ -421,7 +565,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             <p>Complete your self-assessment for the academic year {academicYear}</p>
           </div>
         </div>
-        
+
         {/* Enhanced Deadline Countdown Timer */}
         {employeeInfo?.appraisalDeadline && (
           (() => {
@@ -431,21 +575,21 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             const daysLeft = Math.floor(diff / (1000 * 60 * 60 * 24));
             const hoursLeft = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
             const minutesLeft = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-            
+
             const isUrgent = daysLeft <= 2;
             const isWarning = daysLeft <= 5 && daysLeft > 2;
             const isPassed = diff <= 0;
-            
+
             return (
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '1rem',
-                background: isPassed 
+                background: isPassed
                   ? 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)'
-                  : isUrgent 
-                    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' 
-                    : isWarning 
+                  : isUrgent
+                    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                    : isWarning
                       ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)'
                       : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
                 padding: '1rem 1.5rem',
@@ -490,7 +634,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             );
           })()
         )}
-        
+
         <div className="banner-decoration"></div>
       </div>
 
@@ -575,19 +719,19 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                     <th className="col-activity">Activity</th>
                     <th className="col-criteria">Criteria</th>
                     <th className="col-credit">Credit Pts<br />(Self)</th>
-                    <th className="col-doc">Doc Index</th>
                     <th className="col-upload">Upload</th>
                     <th className="col-actions"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {sectionA.map((row, index) => (
-                    <tr key={index} className="table-row">
+                    <tr key={index} className={`table-row ${row.isLocked ? 'row-locked' : ''}`}>
                       <td>
                         <select
                           value={row.year}
                           onChange={(e) => handleRowChange(index, 'year', e.target.value)}
                           className="input-select"
+                          disabled={row.isLocked}
                         >
                           <option value="">--</option>
                           {generateYearOptions().map(year => (
@@ -600,6 +744,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           value={row.semester}
                           onChange={(e) => handleRowChange(index, 'semester', e.target.value)}
                           className="input-select input-small"
+                          disabled={row.isLocked}
                         >
                           <option value="">--</option>
                           <option value="1">1</option>
@@ -613,6 +758,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           onChange={(e) => handleRowChange(index, 'activity', e.target.value)}
                           placeholder="e.g., Exam Coordinator"
                           className="input-text"
+                          disabled={row.isLocked}
                         />
                       </td>
                       <td>
@@ -622,6 +768,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           onChange={(e) => handleRowChange(index, 'criteria', e.target.value)}
                           placeholder="e.g., Managed 500+ students"
                           className="input-text"
+                          disabled={row.isLocked}
                         />
                       </td>
                       <td>
@@ -633,15 +780,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           value={row.creditPointsFaculty}
                           onChange={(e) => handleRowChange(index, 'creditPointsFaculty', parseFloat(e.target.value) || 0)}
                           className="input-number"
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          value={row.supportingDocIndex}
-                          onChange={(e) => handleRowChange(index, 'supportingDocIndex', e.target.value)}
-                          placeholder="A1"
-                          className="input-text input-small"
+                          disabled={row.isLocked}
                         />
                       </td>
                       <td>
@@ -652,8 +791,9 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                             onChange={(e) => handleFileUpload(index, e.target.files[0])}
                             className="file-input-hidden"
                             accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                            disabled={row.isLocked}
                           />
-                          <label htmlFor={`file-upload-${index}`} className="file-upload-btn" title="Upload Document">
+                          <label htmlFor={`file-upload-${index}`} className={`file-upload-btn ${row.isLocked ? 'disabled' : ''}`} title="Upload Document">
                             {row.supportingDoc && row.supportingDoc !== 'Uploading...' ? (
                               <span className="file-uploaded">✓</span>
                             ) : row.supportingDoc === 'Uploading...' ? (
@@ -679,8 +819,8 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           type="button"
                           onClick={() => removeRow(index)}
                           className="btn-remove-row"
-                          disabled={sectionA.length <= 1}
-                          title="Remove row"
+                          disabled={sectionA.length <= 1 || row.isLocked}
+                          title={row.isLocked ? 'Cannot remove locked row' : 'Remove row'}
                         >
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2" />
@@ -774,19 +914,19 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                     <th className="col-activity">Activity</th>
                     <th className="col-criteria">Criteria</th>
                     <th className="col-credit">Credit Pts<br />(Self)</th>
-                    <th className="col-doc">Doc Index</th>
                     <th className="col-upload">Upload</th>
                     <th className="col-actions"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {sectionB.map((row, index) => (
-                    <tr key={index} className="table-row">
+                    <tr key={index} className={`table-row ${row.isLocked ? 'row-locked' : ''}`}>
                       <td>
                         <select
                           value={row.year}
                           onChange={(e) => handleRowChangeB(index, 'year', e.target.value)}
                           className="input-select"
+                          disabled={row.isLocked}
                         >
                           <option value="">--</option>
                           {generateYearOptions().map(year => (
@@ -799,6 +939,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           value={row.semester}
                           onChange={(e) => handleRowChangeB(index, 'semester', e.target.value)}
                           className="input-select input-small"
+                          disabled={row.isLocked}
                         >
                           <option value="">--</option>
                           <option value="1">1</option>
@@ -812,6 +953,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           onChange={(e) => handleRowChangeB(index, 'activity', e.target.value)}
                           placeholder="e.g., Department Coordinator"
                           className="input-text"
+                          disabled={row.isLocked}
                         />
                       </td>
                       <td>
@@ -821,6 +963,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           onChange={(e) => handleRowChangeB(index, 'criteria', e.target.value)}
                           placeholder="e.g., Organized events"
                           className="input-text"
+                          disabled={row.isLocked}
                         />
                       </td>
                       <td>
@@ -832,15 +975,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           value={row.creditPointsFaculty}
                           onChange={(e) => handleRowChangeB(index, 'creditPointsFaculty', parseFloat(e.target.value) || 0)}
                           className="input-number"
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          value={row.supportingDocIndex}
-                          onChange={(e) => handleRowChangeB(index, 'supportingDocIndex', e.target.value)}
-                          placeholder="B1"
-                          className="input-text input-small"
+                          disabled={row.isLocked}
                         />
                       </td>
                       <td>
@@ -851,8 +986,9 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                             onChange={(e) => handleFileUploadB(index, e.target.files[0])}
                             className="file-input-hidden"
                             accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                            disabled={row.isLocked}
                           />
-                          <label htmlFor={`file-upload-b-${index}`} className="file-upload-btn" title="Upload Document">
+                          <label htmlFor={`file-upload-b-${index}`} className={`file-upload-btn ${row.isLocked ? 'disabled' : ''}`} title="Upload Document">
                             {row.supportingDoc && row.supportingDoc !== 'Uploading...' ? (
                               <span className="file-uploaded">✓</span>
                             ) : row.supportingDoc === 'Uploading...' ? (
@@ -878,8 +1014,8 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                           type="button"
                           onClick={() => removeRowB(index)}
                           className="btn-remove-row"
-                          disabled={sectionB.length <= 1}
-                          title="Remove row"
+                          disabled={sectionB.length <= 1 || row.isLocked}
+                          title={row.isLocked ? 'Cannot remove locked row' : 'Remove row'}
                         >
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2" />
@@ -922,6 +1058,276 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
               type="button"
               className="btn-prev"
               onClick={() => setCurrentSection(1)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span>Previous Section</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSave(false)}
+              className="btn-save"
+              disabled={saving}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
+              </svg>
+              {saving ? 'Saving...' : 'Save Draft'}
+            </button>
+            <button
+              type="button"
+              className="btn-next"
+              onClick={() => setCurrentSection(3)}
+            >
+              <span>Next Section</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* Section 3 View - Teaching Process */}
+      {currentSection === 3 && (
+        <>
+          <section className="appraisal-section section-3">
+            <div className="section-header-bar">
+              <div className="section-title">
+                <span className="section-letter">3</span>
+                <div>
+                  <h3>TEACHING PROCESS</h3>
+                  <p className="section-subtitle">Track your teaching activities and class performance</p>
+                </div>
+              </div>
+              <div className="section-meta">
+                <span className="points-badge">Max 16 Points</span>
+              </div>
+            </div>
+
+            <div className="section-table-wrapper">
+              <table className="appraisal-table teaching-process-table">
+                <thead>
+                  <tr>
+                    <th className="col-year">Academic Year</th>
+                    <th className="col-course">Course Name</th>
+                    <th className="col-year">Course Year</th>
+                    <th className="col-branch">Branch</th>
+                    <th className="col-semester">Sem.</th>
+                    <th className="col-section">Section</th>
+                    <th className="col-subject-code">Subject Code</th>
+                    <th className="col-subject-name">Subject Name</th>
+                    <th className="col-scheduled">Scheduled Classes</th>
+                    <th className="col-held">Classes Held</th>
+                    <th className="col-credit">Credit Pts<br />(Auto, Max 8)</th>
+                    <th className="col-upload">Upload</th>
+                    <th className="col-actions"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {section3.map((row, index) => (
+                    <tr key={index} className={`table-row ${row.isLocked ? 'row-locked' : ''}`}>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.academicYear}
+                          onChange={(e) => handleRowChangeSection3(index, 'academicYear', e.target.value)}
+                          placeholder="2022-2023"
+                          className="input-text input-small"
+                          style={{ width: '100px' }}
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.courseName}
+                          onChange={(e) => handleRowChangeSection3(index, 'courseName', e.target.value.toUpperCase())}
+                          placeholder="B.TECH"
+                          className="input-text input-small"
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          value={row.courseYear}
+                          onChange={(e) => handleRowChangeSection3(index, 'courseYear', e.target.value)}
+                          className="input-select input-small"
+                          disabled={row.isLocked}
+                        >
+                          <option value="I">I</option>
+                          <option value="II">II</option>
+                          <option value="III">III</option>
+                          <option value="IV">IV</option>
+                          <option value="V">V</option>
+                          <option value="VI">VI</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.branch || ''}
+                          onChange={(e) => handleRowChangeSection3(index, 'branch', e.target.value.toUpperCase())}
+                          placeholder="CSE"
+                          className="input-text input-small"
+                          style={{ width: '60px' }}
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          value={row.semester}
+                          onChange={(e) => handleRowChangeSection3(index, 'semester', e.target.value)}
+                          className="input-select input-small"
+                          disabled={row.isLocked}
+                        >
+                          <option value="I">I</option>
+                          <option value="II">II</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.section}
+                          onChange={(e) => handleRowChangeSection3(index, 'section', e.target.value.toUpperCase())}
+                          placeholder="A"
+                          className="input-text input-small"
+                          style={{ width: '50px' }}
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.subjectCode}
+                          onChange={(e) => handleRowChangeSection3(index, 'subjectCode', e.target.value.toUpperCase())}
+                          placeholder="CS301"
+                          className="input-text input-small"
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={row.subjectName}
+                          onChange={(e) => handleRowChangeSection3(index, 'subjectName', e.target.value.toUpperCase())}
+                          placeholder="DATA STRUCTURES"
+                          className="input-text"
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          value={row.scheduledClasses}
+                          onChange={(e) => handleRowChangeSection3(index, 'scheduledClasses', parseInt(e.target.value) || 0)}
+                          className="input-number"
+                          placeholder="0"
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          value={row.classesHeld}
+                          onChange={(e) => handleRowChangeSection3(index, 'classesHeld', parseInt(e.target.value) || 0)}
+                          className="input-number"
+                          placeholder="0"
+                          disabled={row.isLocked}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          value={row.creditPointsFaculty}
+                          readOnly
+                          className="input-number readonly-field"
+                        />
+                      </td>
+                      <td>
+                        <div className="file-upload-cell">
+                          <input
+                            type="file"
+                            id={`file-upload-3-${index}`}
+                            onChange={(e) => handleFileUploadSection3(index, e.target.files[0])}
+                            className="file-input-hidden"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                            disabled={row.isLocked}
+                          />
+                          <label htmlFor={`file-upload-3-${index}`} className={`file-upload-btn ${row.isLocked ? 'disabled' : ''}`} title="Upload Document">
+                            {row.supportingDoc && row.supportingDoc !== 'Uploading...' ? (
+                              <span className="file-uploaded">✓</span>
+                            ) : row.supportingDoc === 'Uploading...' ? (
+                              <span className="file-uploading">⏳</span>
+                            ) : (
+                              <span className="file-icon">📤</span>
+                            )}
+                          </label>
+                          {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
+                            <button
+                              type="button"
+                              className="file-view-btn"
+                              onClick={() => window.open(row.supportingDoc, '_blank')}
+                              title="View Document"
+                            >
+                              👁️
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => removeRowSection3(index)}
+                          className="btn-remove-row"
+                          disabled={section3.length <= 1 || row.isLocked}
+                          title={row.isLocked ? 'Cannot remove locked row' : 'Remove row'}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2" />
+                          </svg>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="table-actions">
+              <button type="button" onClick={addRowSection3} className="btn-add-row">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
+                </svg>
+                Add Entry
+              </button>
+              <div className="row-count">{section3.length} {section3.length === 1 ? 'entry' : 'entries'}</div>
+            </div>
+
+            <div className="section-footer">
+              <div className="average-weightage">
+                <div className="weightage-label">
+                  <span>Total Weightage</span>
+                  <small>Auto-calculated based on your entries</small>
+                </div>
+                <div className="weightage-value">
+                  <span className="weightage-number">{section3AverageWeightage.toFixed(1)}</span>
+                  <span className="weightage-max">/ 16</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Action Buttons for Section 3 */}
+          <div className="appraisal-actions">
+            <button
+              type="button"
+              className="btn-prev"
+              onClick={() => setCurrentSection(2)}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
