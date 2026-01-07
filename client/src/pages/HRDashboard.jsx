@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { employeeAPI, dataAPI, hrProfileAPI } from "../services/api";
+import { employeeAPI, dataAPI, hrProfileAPI, BASE_URL } from "../services/api";
 import html2pdf from "html2pdf.js";
+import * as XLSX from "xlsx";
 import HRLayout from "./HRLayout";
 import { formatDisplayName } from "../utils/formatDisplayName";
 import "./HRDashboard.css";
@@ -32,10 +33,11 @@ const HRDashboard = () => {
     institute: "",
     branch: "",
     joiningDate: "",
+    expectedAppraisalDate: "",
   });
 
   // Available roles
-  const roles = ["Management", "HR", "Director", "HOD", "R&D", "Exam Cell", "IQAC", "Employee", "General Administration", "Testing"];
+  const roles = ["Management", "HR", "Director", "HOD", "R&D", "Exam Cell", "IQAC", "Employee", "General Administration"];
 
   // Sub-roles for specific roles
   const managementSubRoles = ["VC", "MD", "JD", "GM", "AGM", "Associate Director", "Assistant Director", "Placement"];
@@ -68,11 +70,36 @@ const HRDashboard = () => {
   });
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
+  // Early Appraisal Activation Modal state
+  const [earlyActivationModal, setEarlyActivationModal] = useState({
+    show: false,
+    userId: null,
+    expectedDate: null,
+    reason: ""
+  });
+
   // PDF Preview state
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState(null);
 
+  // Bulk Upload state
+  const [showAddEmployeeModal, setShowAddEmployeeModal] = useState(false);
+  const [bulkUploadMode, setBulkUploadMode] = useState(false); // false = single, true = bulk
+  const [bulkUploadData, setBulkUploadData] = useState([]);
+  const [bulkValidationResults, setBulkValidationResults] = useState(null);
+  const [bulkUploadProgress, setBulkUploadProgress] = useState({
+    isUploading: false,
+    isValidating: false,
+    results: null
+  });
+  const [dragActive, setDragActive] = useState(false);
+
   // Search state (for global search in header)
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Filter state for All Employees table
+  const [filterRole, setFilterRole] = useState("All");
+  const [filterBranch, setFilterBranch] = useState("All");
+  const [filterStatus, setFilterStatus] = useState("All");
 
   // Get current user
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -142,6 +169,7 @@ const HRDashboard = () => {
         role: createForm.role,
         institute: createForm.institute,
         joiningDate: createForm.joiningDate || new Date().toISOString(),
+        expectedAppraisalDate: createForm.expectedAppraisalDate || null,
       };
 
       // Only include branch if role requires it
@@ -160,6 +188,7 @@ const HRDashboard = () => {
         institute: "",
         branch: "",
         joiningDate: "",
+        expectedAppraisalDate: "",
       });
       fetchInitialData();
     } catch (err) {
@@ -267,17 +296,40 @@ const HRDashboard = () => {
     }
   };
 
-  const handleToggleAppraisal = async (userId) => {
+  const handleToggleAppraisal = async (userId, reason = null) => {
     try {
       setLoading(true);
-      const res = await employeeAPI.toggleAppraisal(userId);
+      console.log('[Frontend] Calling toggleAppraisal for:', userId, 'with reason:', reason);
+      const res = await employeeAPI.toggleAppraisal(userId, reason ? { reason } : {});
+      console.log('[Frontend] Success response:', res.data);
       setSuccess(res.data.message);
+      setEarlyActivationModal({ show: false, userId: null, expectedDate: null, reason: "" });
       fetchInitialData();
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to toggle appraisal");
+      console.log('[Frontend] Error response:', err.response?.data);
+      // Check if it's an early activation error
+      if (err.response?.data?.isEarlyActivation) {
+        console.log('[Frontend] Early activation detected, showing modal');
+        setEarlyActivationModal({
+          show: true,
+          userId: userId,
+          expectedDate: err.response.data.expectedDate,
+          reason: ""
+        });
+      } else {
+        setError(err.response?.data?.message || "Failed to toggle appraisal");
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleEarlyActivationSubmit = () => {
+    if (!earlyActivationModal.reason.trim()) {
+      setError("Please provide a reason for early activation");
+      return;
+    }
+    handleToggleAppraisal(earlyActivationModal.userId, earlyActivationModal.reason);
   };
 
   const openCredentialsModal = (emp) => {
@@ -355,7 +407,6 @@ const HRDashboard = () => {
     });
   };
 
-<<<<<<< Updated upstream
   // ========== BULK UPLOAD HANDLERS ==========
 
   const handleDownloadTemplate = async () => {
@@ -697,8 +748,6 @@ const HRDashboard = () => {
 
   // ========== END BULK UPLOAD HANDLERS ==========
 
-=======
->>>>>>> Stashed changes
   const formatDateOnly = (dateString) => {
     if (!dateString) return "-";
     return new Date(dateString).toLocaleDateString("en-IN", {
@@ -745,6 +794,7 @@ const HRDashboard = () => {
       searchQuery={searchQuery}
       setSearchQuery={setSearchQuery}
       pendingList={pendingVerifications}
+      onAddEmployee={() => setShowAddEmployeeModal(true)}
     >
       <div className="dashboard-container hr-layout-mode">
         {/* Glass Top Navigation - HIDDEN when using HRLayout */}
@@ -799,7 +849,7 @@ const HRDashboard = () => {
               <div className="profile-avatar-ring">
                 {userProfile?.personalInfo?.profilePicture ? (
                   <img
-                    src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                    src={`${BASE_URL}${userProfile.personalInfo.profilePicture}`}
                     alt="Profile"
                     className="profile-avatar-img"
                     onError={(e) => {
@@ -883,7 +933,7 @@ const HRDashboard = () => {
                     <div className="hero-avatar">
                       {userProfile?.personalInfo?.profilePicture ? (
                         <img
-                          src={`http://localhost:5000${userProfile.personalInfo.profilePicture}`}
+                          src={`${BASE_URL}${userProfile.personalInfo.profilePicture}`}
                           alt="Profile"
                           onError={(e) => { e.target.style.display = 'none'; }}
                         />
@@ -973,7 +1023,7 @@ const HRDashboard = () => {
               <div className="quick-actions-section">
                 <h3 className="section-title">Quick Actions</h3>
                 <div className="quick-actions-grid">
-                  <button className="quick-action-card" onClick={() => setActiveTab('create')}>
+                  <button className="quick-action-card" onClick={() => setShowAddEmployeeModal(true)}>
                     <div className="qa-icon blue"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" y1="8" x2="19" y2="14" /><line x1="22" y1="11" x2="16" y2="11" /></svg></div>
                     <span>Add Employee</span>
                   </button>
@@ -1399,6 +1449,31 @@ const HRDashboard = () => {
                         max={new Date().toISOString().split('T')[0]}
                       />
                     </div>
+
+                    {/* Expected Appraisal Date Field */}
+                    <div className="form-group full-width">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Expected Appraisal Date *
+                      </label>
+                      <input
+                        className="glass-input"
+                        type="date"
+                        value={createForm.expectedAppraisalDate}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            expectedAppraisalDate: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
                   </div>
 
                   <button
@@ -1521,16 +1596,18 @@ const HRDashboard = () => {
           {activeTab === "list" && (
             <div className="list-section fade-enter-active">
               <div className="glass-table-container">
+                {/* Header with Search and Filters */}
                 <div
                   style={{
                     display: "flex",
+                    flexWrap: "wrap",
                     justifyContent: "space-between",
                     alignItems: "center",
+                    gap: "1rem",
                     marginBottom: "1.5rem",
                     padding: "0 0.5rem",
                   }}
                 >
-<<<<<<< Updated upstream
                   <h2 style={{ margin: 0 }}>All Employees</h2>
 
                   {/* Search and Filters Container */}
@@ -1616,21 +1693,11 @@ const HRDashboard = () => {
                       </button>
                     )}
                   </div>
-=======
-                  <h2>All Employees</h2>
-                  <input
-                    type="text"
-                    placeholder="Search employees..."
-                    className="glass-input"
-                    style={{ width: "300px" }}
-                  />
->>>>>>> Stashed changes
                 </div>
                 <table className="glass-table">
                   <thead>
                     <tr>
                       <th>Employee ID</th>
-                      <th>Username</th>
                       <th>Role</th>
                       <th>Branch</th>
                       <th>Institute</th>
@@ -1641,16 +1708,15 @@ const HRDashboard = () => {
                   <tbody>
                     {employees
                       .filter((emp) => {
-                        if (!searchQuery) return true;
+                        // Search filter
                         const query = searchQuery.toLowerCase();
-                        return (
+                        const matchesSearch = !searchQuery || (
                           emp.username?.toLowerCase().includes(query) ||
                           emp.role?.toLowerCase().includes(query) ||
                           emp.branch?.name?.toLowerCase().includes(query) ||
                           emp.institute?.name?.toLowerCase().includes(query) ||
                           emp.profile?.basicInfo?.empId?.toLowerCase().includes(query)
                         );
-<<<<<<< Updated upstream
 
                         // Role filter
                         const matchesRole = filterRole === "All" || emp.role === filterRole;
@@ -1663,16 +1729,9 @@ const HRDashboard = () => {
                         const matchesStatus = filterStatus === "All" || empStatus === filterStatus;
 
                         return matchesSearch && matchesRole && matchesBranch && matchesStatus;
-=======
->>>>>>> Stashed changes
                       })
                       .map((emp) => (
                         <tr key={emp._id}>
-                          <td>
-                            <span style={{ fontWeight: 600, color: '#4f46e5' }}>
-                              {emp.profile?.basicInfo?.empId || '-'}
-                            </span>
-                          </td>
                           <td>
                             <div
                               style={{
@@ -1695,9 +1754,12 @@ const HRDashboard = () => {
                                   fontWeight: "bold",
                                 }}
                               >
-                                {emp.username.charAt(0).toUpperCase()}
+                                {(emp.profile?.basicInfo?.empId || emp.username || '?').charAt(0).toUpperCase()}
                               </div>
-                              {emp.username}
+                              <div>
+                                <div style={{ fontWeight: 500 }}>{emp.profile?.basicInfo?.empId || '-'}</div>
+                                <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{emp.username}</div>
+                              </div>
                             </div>
                           </td>
                           <td>
@@ -1800,7 +1862,7 @@ const HRDashboard = () => {
                     {employees.length === 0 && (
                       <tr>
                         <td
-                          colSpan="7"
+                          colSpan="6"
                           style={{
                             textAlign: "center",
                             padding: "2rem",
@@ -1838,10 +1900,7 @@ const HRDashboard = () => {
 
             // Additional sections for comprehensive Bio-Data
             const certifications = p.certifications || {};
-<<<<<<< Updated upstream
             const journalArticles = p.journalArticles || [];
-=======
->>>>>>> Stashed changes
             const patents = p.patents || [];
             const books = p.books || [];
             const grants = p.grants || [];
@@ -1870,7 +1929,7 @@ const HRDashboard = () => {
                       element.classList.add('generating-pdf');
 
                       const options = {
-                        margin: [5, 5, 5, 5],
+                        margin: [12, 10, 10, 10],
                         image: { type: 'jpeg', quality: 0.98 },
                         html2canvas: { scale: 2, useCORS: true, logging: false, letterRendering: true },
                         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
@@ -1884,8 +1943,8 @@ const HRDashboard = () => {
                         for (let i = 1; i <= totalPages; i++) {
                           pdf.setPage(i);
                           pdf.setDrawColor(0, 0, 0);
-                          pdf.setLineWidth(0.5);
-                          pdf.rect(3, 3, pageWidth - 6, pageHeight - 6);
+                          pdf.setLineWidth(0.8);
+                          pdf.rect(12, 12, pageWidth - 24, pageHeight - 24);
                         }
                         // Show PDF in same window modal
                         const pdfBlob = pdf.output('blob');
@@ -1902,26 +1961,23 @@ const HRDashboard = () => {
                 <div className="biodata-document" id="resume-printable">
                   {/* Header with Logo and Institution */}
                   <div className="biodata-header">
-                    <img src="/gni-logo.png" alt="GNI Logo" className="biodata-logo" />
+                    <img src="/logo.png" alt="GNI Logo" className="biodata-logo" />
                     <div className="biodata-inst-box">
                       <div className="biodata-inst-name">GURU NANAK INSTITUTIONS</div>
                       <div className="biodata-inst-affiliation">(Approved by AICTE & Affiliated to JNTUH)</div>
                     </div>
                   </div>
 
-                  {/* Title and Photo Row */}
-                  <div className="biodata-title-row">
-                    <div className="biodata-title-center">
-                      <h2 className="biodata-title">BIO-DATA</h2>
-                      <div className="biodata-dept">Department: {professional.departmentName || '_______________'}</div>
-                    </div>
-                    <div className="biodata-photo-box">{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br />Photo</span>}</div>
+                  {/* Title Row */}
+                  <div style={{ textAlign: 'center', marginBottom: '8px', padding: '0 12px' }}>
+                    <h2 className="biodata-title" style={{ margin: '0 0 4px 0' }}>BIO-DATA</h2>
+                    <div className="biodata-dept">Department: {professional.departmentName || '_______________'}</div>
                   </div>
 
-                  {/* Personal Details */}
+                  {/* Personal Details with Photo - Side by Side */}
+                  {/* Personal Details with Photo - Side by Side */}
                   <div className="biodata-section">
                     <div className="biodata-section-header">PERSONAL DETAILS</div>
-<<<<<<< Updated upstream
                     <div style={{ display: 'flex', gap: '15px', alignItems: 'flex-start' }}>
                       {/* Personal Details Fields - Left Side */}
                       <div className="biodata-fields" style={{ flex: 1 }}>
@@ -1967,20 +2023,6 @@ const HRDashboard = () => {
 
                       {/* Photo - Right Side */}
                       <div className="biodata-photo-box" style={{ flexShrink: 0 }}>{photo ? <img src={photo} alt="Photo" /> : <span>Passport<br />Photo</span>}</div>
-=======
-                    <div className="biodata-fields">
-                      <div className="biodata-field"><span className="biodata-label">1. Name (in Full)</span><span className="biodata-value">{fullName()}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">2. Father's / Husband's Name</span><span className="biodata-value">{family.fatherName || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">3. Date of Birth</span><span className="biodata-value">{formatDateOnly(basic.dateOfBirth)}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">4. Nationality</span><span className="biodata-value">{basic.nationality || 'Indian'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">5. Religion</span><span className="biodata-value">{basic.religion || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">6. Caste</span><span className="biodata-value">{basic.caste || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">7. Gender</span><span className="biodata-value">{basic.gender || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">8. Marital Status</span><span className="biodata-value">{family.maritalStatus || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">9. Blood Group</span><span className="biodata-value">{identity.bloodGroup || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">10. Aadhar Number</span><span className="biodata-value">{identity.aadharNo || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">11. PAN Number</span><span className="biodata-value">{identity.panNo || '—'}</span></div>
->>>>>>> Stashed changes
                     </div>
                   </div>
 
@@ -1988,24 +2030,15 @@ const HRDashboard = () => {
                   <div className="biodata-section">
                     <div className="biodata-section-header">CONTACT DETAILS</div>
                     <div className="biodata-fields">
-<<<<<<< Updated upstream
                       <div className="biodata-field"><span className="biodata-label">Mobile</span><span className="biodata-value">{p.contactInfo?.mobile || '—'}</span></div>
                       <div className="biodata-field"><span className="biodata-label">Email</span><span className="biodata-value">{p.contactInfo?.personalEmail || '—'}</span></div>
                       <div className="biodata-field"><span className="biodata-label">Address</span><span className="biodata-value" style={{ gridColumn: 'span 3' }}>{p.addressInfo?.presentAddress || '—'}</span></div>
-=======
-                      <div className="biodata-field"><span className="biodata-label">12. Permanent Address</span><span className="biodata-value">{address.permanentAddress || '—'}, {address.permanentCity || ''} - {address.permanentPincode || ''}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">13. Present Address</span><span className="biodata-value">{address.presentAddress || '—'}, {address.presentCity || ''} - {address.presentPincode || ''}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">14. Mobile Number</span><span className="biodata-value">{contact.mobile || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">15. Email ID</span><span className="biodata-value">{contact.personalEmail || '—'}</span></div>
-                      <div className="biodata-field"><span className="biodata-label">16. Emergency Contact</span><span className="biodata-value">{contact.emergencyContact || '—'}</span></div>
->>>>>>> Stashed changes
                     </div>
                   </div>
 
-                  {/* Educational Qualifications - Card Layout */}
+                  {/* Educational Qualifications - Table Layout */}
                   <div className="biodata-section">
                     <div className="biodata-section-header">EDUCATIONAL QUALIFICATIONS</div>
-<<<<<<< Updated upstream
                     <table className="biodata-table">
                       <thead>
                         <tr>
@@ -2087,50 +2120,6 @@ const HRDashboard = () => {
                         ))}
                       </tbody>
                     </table>
-=======
-                    <div className="biodata-cards">
-                      {eduSSC.schoolName && <div className="biodata-card">
-                        <div className="biodata-card-num">1</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">SSC / 10th</div>
-                          <div className="biodata-card-detail">{eduSSC.schoolName}</div>
-                          <div className="biodata-card-meta"><span>{eduSSC.yearOfPassing}</span><span>{eduSSC.percentage || eduSSC.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>}
-                      {eduInter.collegeName && <div className="biodata-card">
-                        <div className="biodata-card-num">2</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">Intermediate / 12th</div>
-                          <div className="biodata-card-detail">{eduInter.collegeName}</div>
-                          <div className="biodata-card-meta"><span>{eduInter.yearOfPassing}</span><span>{eduInter.percentage || eduInter.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>}
-                      {eduUG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`ug-${i}`}>
-                        <div className="biodata-card-num">{3 + i}</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">{edu.degree || 'UG Degree'}</div>
-                          <div className="biodata-card-detail">{edu.collegeName}</div>
-                          <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>)}
-                      {eduPG.map((edu, i) => edu.collegeName && <div className="biodata-card" key={`pg-${i}`}>
-                        <div className="biodata-card-num">{3 + eduUG.length + i}</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">{edu.degree || 'PG Degree'}</div>
-                          <div className="biodata-card-detail">{edu.collegeName}</div>
-                          <div className="biodata-card-meta"><span>{edu.yearOfPassing}</span><span>{edu.percentage || edu.cgpa || '—'}%</span></div>
-                        </div>
-                      </div>)}
-                      {eduPhD.map((edu, i) => edu.university && <div className="biodata-card" key={`phd-${i}`}>
-                        <div className="biodata-card-num">{3 + eduUG.length + eduPG.length + i}</div>
-                        <div className="biodata-card-content">
-                          <div className="biodata-card-title">Ph.D</div>
-                          <div className="biodata-card-detail">{edu.university}</div>
-                          <div className="biodata-card-meta"><span>{edu.yearOfCompletion}</span><span>{edu.specialization || '—'}</span></div>
-                        </div>
-                      </div>)}
-                    </div>
->>>>>>> Stashed changes
                   </div>
 
                   {/* Professional Experience - Card Layout */}
@@ -2142,16 +2131,12 @@ const HRDashboard = () => {
                           <div className="biodata-card" key={i}>
                             <div className="biodata-card-num">{i + 1}</div>
                             <div className="biodata-card-content">
-<<<<<<< Updated upstream
                               <div className="biodata-card-title">
                                 {exp.designation}
                                 {exp.experienceCertificate && (
                                   <a href={exp.experienceCertificate} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12pt', marginLeft: '8px', textDecoration: 'none' }}>👁️</a>
                                 )}
                               </div>
-=======
-                              <div className="biodata-card-title">{exp.designation}</div>
->>>>>>> Stashed changes
                               <div className="biodata-card-detail">{exp.organizationName}</div>
                               <div className="biodata-card-meta"><span>{formatDateOnly(exp.fromDate)} - {formatDateOnly(exp.toDate)}</span><span>{exp.experienceType || '—'}</span></div>
                             </div>
@@ -2161,23 +2146,42 @@ const HRDashboard = () => {
                     </div>
                   )}
 
-                  {/* Publications - Card Layout */}
-                  {journals.filter(j => j.journalName).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">RESEARCH PUBLICATIONS</div>
-                      <div className="biodata-cards">
-                        {journals.filter(j => j.journalName).map((pub, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{pub.journalName}</div>
-                              <div className="biodata-card-meta"><span>{pub.publicationYear}</span><span>{pub.indexing || '—'}</span><span>{pub.authorPosition || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Publications - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">RESEARCH PUBLICATIONS</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '35%' }}>Journal Name</th>
+                          <th style={{ width: '15%' }}>Year</th>
+                          <th style={{ width: '25%' }}>Indexing</th>
+                          <th style={{ width: '15%' }}>Author Position</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {journals.filter(j => j.journalName).length > 0 ? (
+                          journals.filter(j => j.journalName).map((pub, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{pub.journalName}</td>
+                              <td style={{ textAlign: 'center' }}>{pub.publicationYear}</td>
+                              <td>{pub.indexing || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{pub.authorPosition || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {pub.proofOfPublication ? (
+                                  <a href={pub.proofOfPublication} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="6" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
                   {/* Professional Info - Show if any professional data exists */}
                   {(professional.doj || professional.designation || userBranch || userRole) && (
@@ -2225,26 +2229,43 @@ const HRDashboard = () => {
                     </div>
                   )}
 
-                  {/* Patents - Only if data exists */}
-                  {patents.filter(p => p.patentTitle).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">PATENTS</div>
-                      <div className="biodata-cards">
-                        {patents.filter(p => p.patentTitle).map((patent, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{patent.patentTitle}</div>
-                              <div className="biodata-card-detail">{patent.patentType || ''} - {patent.patentStatus || '—'}</div>
-                              <div className="biodata-card-meta"><span>{patent.filingDate ? formatDateOnly(patent.filingDate) : '—'}</span><span>{patent.applicationNo || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {/* Patents - Table Layout */}
+                  <div className="biodata-section">
+                    <div className="biodata-section-header">PATENTS</div>
+                    <table className="biodata-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '40px' }}>S.No</th>
+                          <th style={{ width: '30%' }}>Patent Title</th>
+                          <th style={{ width: '25%' }}>Type / Status</th>
+                          <th style={{ width: '15%' }}>Filing Date</th>
+                          <th style={{ width: '15%' }}>Application No</th>
+                          <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {patents.filter(p => p.patentTitle).length > 0 ? (
+                          patents.filter(p => p.patentTitle).map((patent, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{patent.patentTitle}</td>
+                              <td>{patent.patentType || ''} - {patent.patentStatus || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{patent.filingDate ? formatDateOnly(patent.filingDate) : '—'}</td>
+                              <td style={{ textAlign: 'center' }}>{patent.applicationNo || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {patent.proofDocument ? (
+                                  <a href={patent.proofDocument} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr><td colSpan="6" style={{ textAlign: 'center' }}>NIL</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-<<<<<<< Updated upstream
                   {/* Books Published - Table Layout */}
                   <div className="biodata-section">
                     <div className="biodata-section-header">BOOKS PUBLISHED</div>
@@ -2353,64 +2374,6 @@ const HRDashboard = () => {
                       </tbody>
                     </table>
                   </div>
-=======
-                  {/* Books - Only if data exists */}
-                  {books.filter(b => b.bookTitle).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">BOOKS PUBLISHED</div>
-                      <div className="biodata-cards">
-                        {books.filter(b => b.bookTitle).map((book, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{book.bookTitle}</div>
-                              <div className="biodata-card-detail">{book.publisher || '—'} | ISBN: {book.isbn || '—'}</div>
-                              <div className="biodata-card-meta"><span>{book.publicationYear || '—'}</span><span>{book.authorRole || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Grants - Only if data exists */}
-                  {grants.filter(g => g.projectTitle).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">GRANTS & FUNDED PROJECTS</div>
-                      <div className="biodata-cards">
-                        {grants.filter(g => g.projectTitle).map((grant, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{grant.projectTitle}</div>
-                              <div className="biodata-card-detail">{grant.fundingAgency || '—'} | ₹{grant.sanctionedAmount || '—'}</div>
-                              <div className="biodata-card-meta"><span>{grant.grantType || '—'}</span><span>{grant.projectStatus || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Consultancy - Only if data exists */}
-                  {consultancy.filter(c => c.clientName).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">CONSULTANCY PROJECTS</div>
-                      <div className="biodata-cards">
-                        {consultancy.filter(c => c.clientName).map((cons, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{cons.projectTitle || '—'}</div>
-                              <div className="biodata-card-detail">{cons.clientName} | ₹{cons.amount || '—'}</div>
-                              <div className="biodata-card-meta"><span>{formatDateOnly(cons.startDate)} - {formatDateOnly(cons.endDate)}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
->>>>>>> Stashed changes
 
                   {/* MOOCs - Only if data exists */}
                   {moocs.filter(m => m.courseName).length > 0 && (
@@ -2431,7 +2394,6 @@ const HRDashboard = () => {
                     </div>
                   )}
 
-<<<<<<< Updated upstream
                   {/* Workshops/Conferences - Table Layout */}
                   <div className="biodata-section">
                     <div className="biodata-section-header">WORKSHOPS / FDPs / CONFERENCES</div>
@@ -2468,26 +2430,6 @@ const HRDashboard = () => {
                       </tbody>
                     </table>
                   </div>
-=======
-                  {/* Participations (Workshops/FDPs) - Only if data exists */}
-                  {participations.filter(p => p.eventName).length > 0 && (
-                    <div className="biodata-section">
-                      <div className="biodata-section-header">WORKSHOPS / FDPs / CONFERENCES</div>
-                      <div className="biodata-cards">
-                        {participations.filter(p => p.eventName).map((parti, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">{parti.eventName}</div>
-                              <div className="biodata-card-detail">{parti.organizingInstitution || '—'} | {parti.eventType || '—'}</div>
-                              <div className="biodata-card-meta"><span>{parti.eventScope || '—'}</span><span>{formatDateOnly(parti.fromDate)} - {formatDateOnly(parti.toDate)}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
->>>>>>> Stashed changes
 
                   {/* Bank Details */}
                   <div className="biodata-section">
@@ -2501,6 +2443,8 @@ const HRDashboard = () => {
                       <div className="biodata-field"><span className="biodata-label">UAN</span><span className="biodata-value">{statutory.pfUanNo || '—'}</span></div>
                     </div>
                   </div>
+
+
 
                   {/* Declaration and Signature - Must stay together */}
                   <div className="biodata-footer-block">
@@ -2768,7 +2712,6 @@ const HRDashboard = () => {
             />
           </div>
         )}
-<<<<<<< Updated upstream
 
         {/* Add Employee Selection Modal */}
         {showAddEmployeeModal && (
@@ -3291,9 +3234,6 @@ const HRDashboard = () => {
           </div>
         </div>
       )}
-=======
-      </div>
->>>>>>> Stashed changes
     </HRLayout>
   );
 };
