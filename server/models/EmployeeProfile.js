@@ -31,6 +31,9 @@ const employeeProfileSchema = new mongoose.Schema({
   // ===== SECTION 3: HEALTH & IDENTITY =====
   identityInfo: {
     bloodGroup: { type: String, enum: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', ''], default: '' },
+    caste: { type: String, trim: true, default: '' },
+    religion: { type: String, trim: true, default: '' },
+    nationality: { type: String, trim: true, default: 'Indian' },
     aadhar: { type: String, trim: true, default: '' },
     pan: { type: String, trim: true, default: '' },
     voterId: { type: String, trim: true, default: '' },

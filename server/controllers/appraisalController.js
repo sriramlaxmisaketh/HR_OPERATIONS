@@ -130,6 +130,53 @@ export const submitAppraisal = async (req, res) => {
       return res.status(404).json({ message: 'Appraisal not found' });
     }
 
+    // Manual Validation: Ensure Section A, Section B, and Section 3 are complete
+    // Validation helper
+    const isSectionComplete = (section, requiredFields) => {
+      if (!section || section.length === 0) return false;
+      return section.every(row => {
+        return requiredFields.every(field => {
+          const val = row[field];
+          if (typeof val === 'string') return val.trim().length > 0;
+          if (typeof val === 'number') return true; // 0 is valid
+          return !!val;
+        }) && (row.supportingDoc || row.supportingDocIndex); // Require document proof if needed? Let's stick to basics first
+      });
+    };
+
+    // Specific validation for Section 3
+    const isSection3Complete = (section) => {
+      if (!section || section.length === 0) return false;
+      return section.every(row => 
+        row.academicYear && 
+        row.courseName && 
+        row.courseYear && 
+        row.semester && 
+        row.section && 
+        row.subjectCode && 
+        row.subjectName
+      );
+    };
+
+    // Check Section A (Basic fields + activity)
+    const isSecAValid = isSectionComplete(appraisal.sectionA, ['year', 'semester', 'activity', 'criteria']);
+    if (!isSecAValid) {
+        return res.status(400).json({ message: 'Section A is incomplete. Please fill all required fields.' });
+    }
+    
+    // Check Section B (Basic fields + activity)
+    // Note: If no Section B is required it might be empty? Assuming required based on frontend logic.
+    const isSecBValid = isSectionComplete(appraisal.sectionB, ['year', 'semester', 'activity', 'criteria']);
+    if (!isSecBValid) {
+        return res.status(400).json({ message: 'Section B is incomplete. Please fill all required fields.' });
+    }
+
+    // Check Section 3
+    const isSec3Valid = isSection3Complete(appraisal.section3);
+    if (!isSec3Valid) {
+        return res.status(400).json({ message: 'Section 3 (Teaching Process) is incomplete. Please fill all required fields.' });
+    }
+
     appraisal.status = 'submitted';
     appraisal.submittedAt = new Date();
     await appraisal.save();

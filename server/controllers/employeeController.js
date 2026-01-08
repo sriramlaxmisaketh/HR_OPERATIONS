@@ -7,12 +7,36 @@ import Branch from '../models/Branch.js';
 import { createNotification } from './notificationController.js';
 import { sendEarlyActivationEmail } from '../utils/emailService.js';
 
+/**
+ * Calculate next appraisal date based on DOJ (10 days before anniversary)
+ * @param {Date} doj - Date of Joining
+ * @returns {Date|null} - Next appraisal activation date
+ */
+const calculateNextAppraisalDate = (doj) => {
+  if (!doj) return null;
+  
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dojDate = new Date(doj);
+  
+  // Get DOJ anniversary this year
+  let nextAppraisal = new Date(today.getFullYear(), dojDate.getMonth(), dojDate.getDate());
+  nextAppraisal.setDate(nextAppraisal.getDate() - 10); // 10 days before anniversary
+  
+  // If this date is in the past or today, move to next year
+  if (nextAppraisal <= today) {
+    nextAppraisal.setFullYear(nextAppraisal.getFullYear() + 1);
+  }
+  
+  return nextAppraisal;
+};
+
 // @desc    Create new employee account
 // @route   POST /api/employees/create
 // @access  Private (HR only)
 const createEmployee = async (req, res) => {
   try {
-    const { username, password, role, branch, institute, employeeId, joiningDate, expectedAppraisalDate } = req.body;
+    const { username, password, role, branch, institute, employeeId, joiningDate } = req.body;
 
     // Validate required fields
     if (!username || !password || !role || !institute) {
@@ -51,6 +75,10 @@ const createEmployee = async (req, res) => {
     // Create user account
     const user = await User.create(userData);
 
+    // Auto-calculate expected appraisal date from joining date (10 days before DOJ anniversary)
+    const dojDate = joiningDate ? new Date(joiningDate) : null;
+    const calculatedAppraisalDate = calculateNextAppraisalDate(dojDate);
+
     // Create employee profile (for all roles) with HR-provided data
     const profileData = {
       userId: user._id,
@@ -59,9 +87,9 @@ const createEmployee = async (req, res) => {
         empId: employeeId || ''
       },
       professionalInfo: {
-        doj: joiningDate ? new Date(joiningDate) : null,
-        physicalDoj: joiningDate ? new Date(joiningDate) : null,
-        expectedAppraisalDate: expectedAppraisalDate ? new Date(expectedAppraisalDate) : null
+        doj: dojDate,
+        physicalDoj: dojDate,
+        expectedAppraisalDate: calculatedAppraisalDate
       },
       verificationStatus: {
         status: 'pending_details'
@@ -1007,14 +1035,8 @@ const bulkCreateEmployees = async (req, res) => {
           }
         }
 
-        // Parse expected appraisal date
-        let expectedAppraisalDate = null;
-        if (emp.expectedAppraisalDate) {
-          const parsedDate = new Date(emp.expectedAppraisalDate);
-          if (!isNaN(parsedDate.getTime())) {
-            expectedAppraisalDate = parsedDate;
-          }
-        }
+        // Auto-calculate expected appraisal date from joining date (10 days before DOJ anniversary)
+        const calculatedAppraisalDate = calculateNextAppraisalDate(joiningDate);
 
         // Create employee profile
         const profileData = {
@@ -1026,7 +1048,7 @@ const bulkCreateEmployees = async (req, res) => {
           professionalInfo: {
             doj: joiningDate,
             physicalDoj: joiningDate,
-            expectedAppraisalDate: expectedAppraisalDate
+            expectedAppraisalDate: calculatedAppraisalDate
           },
           verificationStatus: {
             status: 'pending_details'

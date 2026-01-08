@@ -54,6 +54,9 @@ const HODHome = () => {
   const [selectedAppraisal, setSelectedAppraisal] = useState(null);
   const [appraisalDetail, setAppraisalDetail] = useState(null);
   const [reviewComments, setReviewComments] = useState('');
+  // HOD authority points for appraisal review
+  const [sectionAAuthorityPoints, setSectionAAuthorityPoints] = useState([]);
+  const [sectionBAuthorityPoints, setSectionBAuthorityPoints] = useState([]);
 
   // Analytics
   const [analytics, setAnalytics] = useState(null);
@@ -165,13 +168,17 @@ const HODHome = () => {
       setLoading(true);
       await hodAPI.reviewAppraisal(selectedAppraisal, {
         action,
-        comments: reviewComments
+        comments: reviewComments,
+        sectionAAuthorityPoints,
+        sectionBAuthorityPoints
       });
       setSuccess(`Appraisal ${action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : 'sent for revision'} successfully!`);
       setActiveTab('appraisals');
       setSelectedAppraisal(null);
       setAppraisalDetail(null);
       setReviewComments('');
+      setSectionAAuthorityPoints([]);
+      setSectionBAuthorityPoints([]);
       fetchAppraisals();
     } catch (err) {
       console.error('Error reviewing appraisal:', err);
@@ -203,6 +210,39 @@ const HODHome = () => {
       fetchAnalytics();
     }
   }, [activeTab, facultySearch, facultyFilter, appraisalFilter, employeeTypeFilter, designationFilter]);
+
+  // Initialize authority points when appraisal detail is loaded
+  useEffect(() => {
+    if (appraisalDetail) {
+      // Initialize with existing authority points or faculty points as default
+      const initA = appraisalDetail.sectionA?.map(row => row.creditPointsAuthority || row.creditPointsFaculty || 0) || [];
+      const initB = appraisalDetail.sectionB?.map(row => row.creditPointsAuthority || row.creditPointsFaculty || 0) || [];
+      setSectionAAuthorityPoints(initA);
+      setSectionBAuthorityPoints(initB);
+    }
+  }, [appraisalDetail]);
+
+  // Helper function to update authority points
+  const handleAuthorityPointChange = (section, index, value) => {
+    const points = Math.max(0, Math.min(5, parseFloat(value) || 0));
+    if (section === 'A') {
+      setSectionAAuthorityPoints(prev => {
+        const updated = [...prev];
+        updated[index] = points;
+        return updated;
+      });
+    } else {
+      setSectionBAuthorityPoints(prev => {
+        const updated = [...prev];
+        updated[index] = points;
+        return updated;
+      });
+    }
+  };
+
+  // Calculate authority totals
+  const sectionAAuthorityTotal = Math.min(sectionAAuthorityPoints.reduce((sum, p) => sum + p, 0), 10);
+  const sectionBAuthorityTotal = Math.min(sectionBAuthorityPoints.reduce((sum, p) => sum + p, 0), 10);
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';
@@ -719,12 +759,13 @@ const HODHome = () => {
                       <th>Activity</th>
                       <th>Criteria</th>
                       <th>Faculty Points</th>
+                      <th>HOD Points</th>
                       <th>Document</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(!appraisalDetail.sectionA || appraisalDetail.sectionA.length === 0) ? (
-                      <tr><td colSpan="6" className="empty-cell">No entries</td></tr>
+                      <tr><td colSpan="7" className="empty-cell">No entries</td></tr>
                     ) : (
                       appraisalDetail.sectionA.map((entry, idx) => (
                         <tr key={idx}>
@@ -732,7 +773,22 @@ const HODHome = () => {
                           <td>{entry.semester || '-'}</td>
                           <td>{entry.activity || '-'}</td>
                           <td>{entry.criteria || '-'}</td>
-                          <td>{entry.creditPointsFaculty || 0}</td>
+                          <td className="points-cell">{entry.creditPointsFaculty || 0}</td>
+                          <td>
+                            {appraisalDetail.status === 'submitted' ? (
+                              <input
+                                type="number"
+                                min="0"
+                                max="5"
+                                step="0.5"
+                                value={sectionAAuthorityPoints[idx] ?? 0}
+                                onChange={(e) => handleAuthorityPointChange('A', idx, e.target.value)}
+                                className="authority-points-input"
+                              />
+                            ) : (
+                              <span className="authority-points-display">{entry.creditPointsAuthority || 0}</span>
+                            )}
+                          </td>
                           <td>
                             {entry.supportingDoc ? (
                               <a href={entry.supportingDoc} target="_blank" rel="noopener noreferrer" className="doc-link">View</a>
@@ -744,7 +800,10 @@ const HODHome = () => {
                   </tbody>
                 </table>
               </div>
-              <p className="section-total">Section A Total: {appraisalDetail.sectionAAverageWeightage || 0} / 10</p>
+              <div className="section-totals">
+                <p className="section-total">Faculty Total: {appraisalDetail.sectionAAverageWeightage || 0} / 10</p>
+                <p className="section-total hod">HOD Total: {sectionAAuthorityTotal.toFixed(1)} / 10</p>
+              </div>
             </div>
 
             {/* Section B */}
@@ -759,12 +818,13 @@ const HODHome = () => {
                       <th>Activity</th>
                       <th>Criteria</th>
                       <th>Faculty Points</th>
+                      <th>HOD Points</th>
                       <th>Document</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(!appraisalDetail.sectionB || appraisalDetail.sectionB.length === 0) ? (
-                      <tr><td colSpan="6" className="empty-cell">No entries</td></tr>
+                      <tr><td colSpan="7" className="empty-cell">No entries</td></tr>
                     ) : (
                       appraisalDetail.sectionB.map((entry, idx) => (
                         <tr key={idx}>
@@ -772,7 +832,22 @@ const HODHome = () => {
                           <td>{entry.semester || '-'}</td>
                           <td>{entry.activity || '-'}</td>
                           <td>{entry.criteria || '-'}</td>
-                          <td>{entry.creditPointsFaculty || 0}</td>
+                          <td className="points-cell">{entry.creditPointsFaculty || 0}</td>
+                          <td>
+                            {appraisalDetail.status === 'submitted' ? (
+                              <input
+                                type="number"
+                                min="0"
+                                max="5"
+                                step="0.5"
+                                value={sectionBAuthorityPoints[idx] ?? 0}
+                                onChange={(e) => handleAuthorityPointChange('B', idx, e.target.value)}
+                                className="authority-points-input"
+                              />
+                            ) : (
+                              <span className="authority-points-display">{entry.creditPointsAuthority || 0}</span>
+                            )}
+                          </td>
                           <td>
                             {entry.supportingDoc ? (
                               <a href={entry.supportingDoc} target="_blank" rel="noopener noreferrer" className="doc-link">View</a>
@@ -784,7 +859,10 @@ const HODHome = () => {
                   </tbody>
                 </table>
               </div>
-              <p className="section-total">Section B Total: {appraisalDetail.sectionBAverageWeightage || 0} / 10</p>
+              <div className="section-totals">
+                <p className="section-total">Faculty Total: {appraisalDetail.sectionBAverageWeightage || 0} / 10</p>
+                <p className="section-total hod">HOD Total: {sectionBAuthorityTotal.toFixed(1)} / 10</p>
+              </div>
             </div>
 
             {/* Review Form */}

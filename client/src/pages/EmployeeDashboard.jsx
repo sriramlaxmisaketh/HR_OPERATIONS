@@ -191,7 +191,7 @@ const EmployeeDashboard = () => {
       fatherName: '', motherName: '', maritalStatus: '', spouseName: '', weddingDate: ''
     },
     identityInfo: {
-      bloodGroup: '', aadhar: '', pan: '', voterId: '', passport: '', passportExpiry: ''
+      bloodGroup: '', caste: '', religion: '', nationality: 'Indian', aadhar: '', pan: '', voterId: '', passport: '', passportExpiry: ''
     },
     contactInfo: {
       mobile: '', alternateMobile: '', personalEmail: '', officialEmail: '',
@@ -1347,6 +1347,33 @@ const EmployeeDashboard = () => {
                   <div className="info-notice">
                     ⚠️ <strong>At least one identity proof required</strong> (Aadhar OR PAN OR Voter ID OR Passport)
                   </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Blood Group</label>
+                  <select value={formData.identityInfo.bloodGroup || ''} onChange={(e) => handleInputChange('identityInfo', 'bloodGroup', e.target.value)} disabled={disabled}>
+                    <option value="">Select</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Caste</label>
+                  <input type="text" value={formData.identityInfo.caste || ''} onChange={(e) => handleInputChange('identityInfo', 'caste', e.target.value)} disabled={disabled} placeholder="e.g. OC, BC, SC, ST" />
+                </div>
+                <div className="form-group">
+                  <label>Religion</label>
+                  <input type="text" value={formData.identityInfo.religion || ''} onChange={(e) => handleInputChange('identityInfo', 'religion', e.target.value)} disabled={disabled} placeholder="e.g. Hindu, Muslim, Christian" />
+                </div>
+                <div className="form-group">
+                  <label>Nationality</label>
+                  <input type="text" value={formData.identityInfo.nationality || ''} onChange={(e) => handleInputChange('identityInfo', 'nationality', e.target.value)} disabled={disabled} placeholder="Indian" />
                 </div>
 
                 <div className="form-group">

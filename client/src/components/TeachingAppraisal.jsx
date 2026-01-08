@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { appraisalAPI, uploadAPI } from '../services/api';
+import AppraisalStatusTracker from './AppraisalStatusTracker';
 import './TeachingAppraisal.css';
 
 const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -155,7 +157,6 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
       row.activity &&
       row.criteria &&
       row.creditPointsFaculty > 0 &&
-      row.supportingDocIndex &&
       row.supportingDoc && row.supportingDoc !== 'Uploading...';
   };
 
@@ -163,6 +164,30 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
   const isSectionAComplete = () => {
     if (sectionA.length === 0) return false;
     return sectionA.every(row => isRowComplete(row));
+  };
+
+  // Check if Section B is complete (all rows have ALL fields filled)
+  const isSectionBComplete = () => {
+    if (sectionB.length === 0) return false;
+    return sectionB.every(row => isRowComplete(row));
+  };
+
+  // Check if Section 3 is complete
+  const isSection3Complete = () => {
+    if (section3.length === 0) return false;
+    return section3.every(row => 
+      row.courseName && 
+      row.courseYear && 
+      row.semester && 
+      row.section && 
+      row.subjectCode && 
+      row.subjectName
+    );
+  };
+
+  // Check if form is ready for submission (all sections complete)
+  const isFormReadyForSubmission = () => {
+    return isSectionAComplete() && isSectionBComplete() && isSection3Complete();
   };
 
   // Handle row input change for Section A
@@ -253,7 +278,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
 
   // Check if Section 3 row is filled
   const isRowFilledSection3 = (row) => {
-    return row.year && row.semester && row.subjectName;
+    return row.courseName && row.semester && row.subjectName;
   };
 
   // Add new row for Section 3 (Teaching Process)
@@ -391,6 +416,45 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     }
   };
 
+  // Submit appraisal to HOD for review
+  const handleSubmit = async () => {
+    if (!isFormReadyForSubmission()) {
+      setError('Please complete all fields in both sections before submitting.');
+      setTimeout(() => setError(''), 4000);
+      return;
+    }
+
+    // Confirm submission
+    if (!window.confirm('Are you sure you want to submit this appraisal to HOD? You will not be able to edit it after submission.')) {
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setError('');
+
+      // First save the latest data
+      await appraisalAPI.save({
+        academicYear,
+        sectionA,
+        sectionB
+      });
+
+      // Then submit for review
+      await appraisalAPI.submit({ academicYear });
+
+      setSuccess('Appraisal submitted successfully! HOD will be notified.');
+      
+      // Refresh the appraisal data to show updated status
+      await fetchAppraisal();
+    } catch (err) {
+      console.error('Error submitting appraisal:', err);
+      setError(err.response?.data?.message || 'Failed to submit appraisal');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   // Auto-save with debounce (saves 2 seconds after user stops changing data)
   useEffect(() => {
     // Skip auto-save on initial load or if data is empty
@@ -404,8 +468,9 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
       row.year || row.semester || row.activity || row.criteria || row.supportingDocIndex
     );
     const hasData3 = section3.some(row =>
-      row.year || row.semester || row.subjectName || row.subjectCode || row.supportingDocIndex
+      row.courseName || row.subjectName || row.subjectCode || row.supportingDocIndex
     );
+    // Note: academicYear, semester, courseYear have defaults, so we check user-entered text fields to avoid empty saves
     if (!hasDataA && !hasDataB && !hasData3) return;
 
     const autoSaveTimer = setTimeout(() => {
@@ -512,6 +577,41 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     );
   }
 
+  // Show status tracker if appraisal has been submitted (not in draft mode)
+  const isSubmitted = appraisalData?.status && appraisalData.status !== 'draft';
+  
+  if (isSubmitted) {
+    return (
+      <div className="teaching-appraisal-container">
+        {/* Top Navigation Bar */}
+        <nav className="appraisal-nav-top">
+          <div className="nav-brand">
+            <img src="/logo.png" alt="Logo" className="nav-logo" />
+            <div className="brand-text">
+              <h1>Teaching Appraisal</h1>
+              <p>360° Feedback Form</p>
+            </div>
+          </div>
+          <div className="nav-actions">
+            <button className="btn-back-nav" onClick={onClose}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span>Back to Dashboard</span>
+            </button>
+          </div>
+        </nav>
+        
+        <AppraisalStatusTracker
+          appraisalData={appraisalData}
+          employeeInfo={employeeInfo}
+          academicYear={academicYear}
+          onClose={onClose}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="teaching-appraisal-container">
       {/* Top Navigation Bar - Consistent with Dashboard */}
@@ -539,6 +639,48 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             </select>
           </div>
         </div>
+
+        {/* Compact Deadline Timer - moved here from banner */}
+        {employeeInfo?.appraisalDeadline && (
+          (() => {
+            const deadline = new Date(employeeInfo.appraisalDeadline);
+            const now = new Date();
+            const diff = deadline - now;
+            const daysLeft = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hoursLeft = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutesLeft = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60 * 60));
+            
+            const isUrgent = daysLeft <= 2;
+            const isWarning = daysLeft <= 5 && daysLeft > 2;
+            const isPassed = diff <= 0;
+            
+            return (
+              <div className={`deadline-timer ${isPassed ? 'passed' : isUrgent ? 'urgent' : isWarning ? 'warning' : 'normal'}`}>
+                <span className="timer-icon">{isPassed ? '❌' : isUrgent ? '🚨' : '⏱️'}</span>
+                {!isPassed ? (
+                  <div className="timer-counts">
+                    <div className="timer-unit">
+                      <span className="timer-value">{daysLeft}</span>
+                      <span className="timer-label">d</span>
+                    </div>
+                    <span className="timer-sep">:</span>
+                    <div className="timer-unit">
+                      <span className="timer-value">{String(hoursLeft).padStart(2, '0')}</span>
+                      <span className="timer-label">h</span>
+                    </div>
+                    <span className="timer-sep">:</span>
+                    <div className="timer-unit">
+                      <span className="timer-value">{String(minutesLeft).padStart(2, '0')}</span>
+                      <span className="timer-label">m</span>
+                    </div>
+                  </div>
+                ) : (
+                  <span className="timer-text">Passed</span>
+                )}
+              </div>
+            );
+          })()
+        )}
 
         <div className="nav-actions">
           {/* Auto-save indicator in nav */}
@@ -634,6 +776,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             );
           })()
         )}
+
 
         <div className="banner-decoration"></div>
       </div>
@@ -834,12 +977,18 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             </div>
 
             <div className="table-actions">
-              <button type="button" onClick={addRow} className="btn-add-row">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
-                </svg>
-                Add Entry
-              </button>
+              {sectionA.length === 0 || isRowFilled(sectionA[sectionA.length - 1]) ? (
+                <button type="button" onClick={addRow} className="btn-add-row">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
+                  </svg>
+                  Add Entry
+                </button>
+              ) : (
+                <div className="add-row-hint">
+                  Fill Year, Semester & Activity to add more entries
+                </div>
+              )}
               <div className="row-count">{sectionA.length} {sectionA.length === 1 ? 'entry' : 'entries'}</div>
             </div>
 
@@ -1029,12 +1178,18 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
             </div>
 
             <div className="table-actions">
-              <button type="button" onClick={addRowB} className="btn-add-row">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
-                </svg>
-                Add Entry
-              </button>
+              {sectionB.length === 0 || isRowFilled(sectionB[sectionB.length - 1]) ? (
+                <button type="button" onClick={addRowB} className="btn-add-row">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
+                  </svg>
+                  Add Entry
+                </button>
+              ) : (
+                <div className="add-row-hint">
+                  Fill Year, Semester & Activity to add more entries
+                </div>
+              )}
               <div className="row-count">{sectionB.length} {sectionB.length === 1 ? 'entry' : 'entries'}</div>
             </div>
 
@@ -1068,7 +1223,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
               type="button"
               onClick={() => handleSave(false)}
               className="btn-save"
-              disabled={saving}
+              disabled={saving || submitting}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z" />
@@ -1345,6 +1500,19 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                 <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
               </svg>
               {saving ? 'Saving...' : 'Save Draft'}
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="btn-submit"
+              disabled={!isFormReadyForSubmission() || submitting || saving}
+              title={!isFormReadyForSubmission() ? 'Complete all fields in both sections to submit' : 'Submit to HOD for review'}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M22 2L11 13" />
+                <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+              </svg>
+              {submitting ? 'Submitting...' : 'Submit to Authority'}
             </button>
           </div>
         </>

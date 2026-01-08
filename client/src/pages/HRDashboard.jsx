@@ -33,7 +33,6 @@ const HRDashboard = () => {
     institute: "",
     branch: "",
     joiningDate: "",
-    expectedAppraisalDate: "",
   });
 
   // Available roles
@@ -169,7 +168,6 @@ const HRDashboard = () => {
         role: createForm.role,
         institute: createForm.institute,
         joiningDate: createForm.joiningDate || new Date().toISOString(),
-        expectedAppraisalDate: createForm.expectedAppraisalDate || null,
       };
 
       // Only include branch if role requires it
@@ -188,7 +186,6 @@ const HRDashboard = () => {
         institute: "",
         branch: "",
         joiningDate: "",
-        expectedAppraisalDate: "",
       });
       fetchInitialData();
     } catch (err) {
@@ -497,13 +494,6 @@ const HRDashboard = () => {
       'birthdate': 'dateOfBirth',
       'birth date': 'dateOfBirth',
 
-      // Expected Appraisal Date variations
-      'expectedappraisaldate': 'expectedAppraisalDate',
-      'expected appraisal date': 'expectedAppraisalDate',
-      'expected_appraisal_date': 'expectedAppraisalDate',
-      'appraisaldate': 'expectedAppraisalDate',
-      'appraisal date': 'expectedAppraisalDate',
-      'appraisal_date': 'expectedAppraisalDate'
     };
 
     return headerMappings[cleaned] || header.trim();
@@ -561,7 +551,7 @@ const HRDashboard = () => {
           }
 
           // Date format correction: DD-MM-YYYY -> YYYY-MM-DD
-          if ((header === 'joiningDate' || header === 'dateOfBirth' || header === 'expectedAppraisalDate') && value) {
+          if ((header === 'joiningDate' || header === 'dateOfBirth') && value) {
             // Check if matches DD-MM-YYYY format
             const ddmmyyyy = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/;
             const match = value.match(ddmmyyyy);
@@ -617,7 +607,7 @@ const HRDashboard = () => {
 
           // Handle Excel dates (they come as numbers)
           // Check both normalized header and if it includes 'date'
-          const isDateField = header === 'joiningDate' || header === 'dateOfBirth' || header === 'expectedAppraisalDate' ||
+          const isDateField = header === 'joiningDate' || header === 'dateOfBirth' ||
             (typeof rawHeaders[index] === 'string' && rawHeaders[index].toLowerCase().includes('date'));
 
           if (isDateField && typeof value === 'number') {
@@ -1449,31 +1439,6 @@ const HRDashboard = () => {
                         max={new Date().toISOString().split('T')[0]}
                       />
                     </div>
-
-                    {/* Expected Appraisal Date Field */}
-                    <div className="form-group full-width">
-                      <label
-                        style={{
-                          display: "block",
-                          marginBottom: "8px",
-                          fontSize: "0.9rem",
-                          fontWeight: 500,
-                        }}
-                      >
-                        Expected Appraisal Date *
-                      </label>
-                      <input
-                        className="glass-input"
-                        type="date"
-                        value={createForm.expectedAppraisalDate}
-                        onChange={(e) =>
-                          setCreateForm({
-                            ...createForm,
-                            expectedAppraisalDate: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
                   </div>
 
                   <button
@@ -1970,7 +1935,7 @@ const HRDashboard = () => {
 
                   {/* Title Row */}
                   <div style={{ textAlign: 'center', marginBottom: '8px', padding: '0 12px' }}>
-                    <h2 className="biodata-title" style={{ margin: '0 0 4px 0' }}>BIO-DATA</h2>
+                    <h2 className="biodata-title" style={{ margin: '0 0 4px 0' }}>EMPLOYEE PROFILE</h2>
                     <div className="biodata-dept">Department: {professional.departmentName || '_______________'}</div>
                   </div>
 
@@ -2122,27 +2087,40 @@ const HRDashboard = () => {
                     </table>
                   </div>
 
-                  {/* Professional Experience - Card Layout */}
+                  {/* Professional Experience - Table Layout */}
                   {experience.filter(e => e.organizationName).length > 0 && (
                     <div className="biodata-section">
                       <div className="biodata-section-header">PROFESSIONAL EXPERIENCE</div>
-                      <div className="biodata-cards">
-                        {experience.filter(e => e.organizationName).map((exp, i) => (
-                          <div className="biodata-card" key={i}>
-                            <div className="biodata-card-num">{i + 1}</div>
-                            <div className="biodata-card-content">
-                              <div className="biodata-card-title">
-                                {exp.designation}
-                                {exp.experienceCertificate && (
-                                  <a href={exp.experienceCertificate} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12pt', marginLeft: '8px', textDecoration: 'none' }}>👁️</a>
-                                )}
-                              </div>
-                              <div className="biodata-card-detail">{exp.organizationName}</div>
-                              <div className="biodata-card-meta"><span>{formatDateOnly(exp.fromDate)} - {formatDateOnly(exp.toDate)}</span><span>{exp.experienceType || '—'}</span></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      <table className="biodata-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: '40px' }}>S.No</th>
+                            <th style={{ width: '25%' }}>Organization</th>
+                            <th style={{ width: '20%' }}>Designation</th>
+                            <th style={{ width: '15%' }}>From</th>
+                            <th style={{ width: '15%' }}>To</th>
+                            <th style={{ width: '10%' }}>Type</th>
+                            <th style={{ width: '10%', textAlign: 'center' }}>Doc</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {experience.filter(e => e.organizationName).map((exp, i) => (
+                            <tr key={i}>
+                              <td>{i + 1}</td>
+                              <td>{exp.organizationName}</td>
+                              <td>{exp.designation}</td>
+                              <td style={{ textAlign: 'center' }}>{formatDateOnly(exp.fromDate)}</td>
+                              <td style={{ textAlign: 'center' }}>{formatDateOnly(exp.toDate)}</td>
+                              <td style={{ textAlign: 'center' }}>{exp.experienceType || '—'}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                {exp.experienceCertificate ? (
+                                  <a href={exp.experienceCertificate} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', fontSize: '12pt' }}>👁️</a>
+                                ) : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   )}
 
