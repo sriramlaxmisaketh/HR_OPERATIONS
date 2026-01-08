@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema({
     // Note: No lowercase transformation - preserve original case
     // No unique constraint - we now use Employee ID for login
     validate: {
-      validator: function(v) {
+      validator: function (v) {
         // Allow only letters (including accented), spaces, and common name characters 
         // like hyphens, apostrophes, and periods (for titles like Mr., Mrs., Ms., Dr.)
         // Reject numbers and special symbols
@@ -26,7 +26,9 @@ const userSchema = new mongoose.Schema({
   role: {
     type: String,
     required: [true, 'Role is required'],
-    enum: ['Management', 'HR', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'Employee', 'General Administration', 'Testing']
+    trim: true
+    // Note: Enum removed to allow dynamic custom roles created by HR
+    // Validation happens at application level against RolePriority collection
   },
   subRole: {
     type: String,

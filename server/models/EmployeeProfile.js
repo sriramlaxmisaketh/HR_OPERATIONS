@@ -227,7 +227,8 @@ const employeeProfileSchema = new mongoose.Schema({
     pagesTo: { type: Number },
     articleLink: { type: String, trim: true, default: '' },
     proofOfPublication: { type: String, default: '' },
-    additionalInfo: { type: String, trim: true, default: '' }
+    additionalInfo: { type: String, trim: true, default: '' },
+    verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   }],
 
   // 2. Patents
@@ -241,7 +242,8 @@ const employeeProfileSchema = new mongoose.Schema({
     publishedJournalNumber: { type: String, trim: true, default: '' },
     patentWebLink: { type: String, trim: true, default: '' },
     additionalInfo: { type: String, trim: true, default: '' },
-    proofDocument: { type: String, default: '' }
+    proofDocument: { type: String, default: '' },
+    verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   }],
 
   // 3. Books
@@ -255,7 +257,8 @@ const employeeProfileSchema = new mongoose.Schema({
     isbnNumber: { type: String, trim: true, default: '' },
     publicationYear: { type: String, trim: true, default: '' },
     bookLink: { type: String, trim: true, default: '' },
-    proofDocument: { type: String, default: '' }
+    proofDocument: { type: String, default: '' },
+    verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   }],
 
   // 4. Grants & Funded Projects
@@ -268,7 +271,8 @@ const employeeProfileSchema = new mongoose.Schema({
     projectDurationTo: { type: Date },
     role: { type: String, enum: ['Principal Investigator', 'Co-Investigator', 'Other', ''], default: '' },
     projectStatus: { type: String, enum: ['Ongoing', 'Completed', ''], default: '' },
-    proofDocument: { type: String, default: '' }
+    proofDocument: { type: String, default: '' },
+    verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   }],
 
   // 5. Consultancy
@@ -278,7 +282,8 @@ const employeeProfileSchema = new mongoose.Schema({
     consultancyAmount: { type: Number, default: 0 },
     durationFrom: { type: Date },
     durationTo: { type: Date },
-    proofDocument: { type: String, default: '' }
+    proofDocument: { type: String, default: '' },
+    verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   }],
 
   // 6. MOOCs/Certifications
@@ -287,7 +292,8 @@ const employeeProfileSchema = new mongoose.Schema({
     platform: { type: String, trim: true, default: '' },
     completionDate: { type: Date },
     certificateLink: { type: String, trim: true, default: '' },
-    certificate: { type: String, default: '' }
+    certificate: { type: String, default: '' },
+    verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   }],
 
   // 7. Participations (Conferences, Workshops, FDPs)
@@ -300,7 +306,8 @@ const employeeProfileSchema = new mongoose.Schema({
     attendanceType: { type: String, enum: ['Online', 'Offline', ''], default: '' },
     location: { type: String, trim: true, default: '' },
     roleInEvent: { type: String, enum: ['Presenter', 'Participant', 'Organizer', ''], default: '' },
-    certificate: { type: String, default: '' }
+    certificate: { type: String, default: '' },
+    verificationStatus: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' }
   }],
 
 
@@ -374,10 +381,10 @@ const employeeProfileSchema = new mongoose.Schema({
       ref: 'User'
     },
     deadline: { type: Date }, // 15 days from activation
-    status: { 
-      type: String, 
-      enum: ['pending', 'active', 'submitted', 'in_review', 'completed', 'closed_missed'], 
-      default: 'pending' 
+    status: {
+      type: String,
+      enum: ['pending', 'active', 'submitted', 'in_review', 'completed', 'closed_missed'],
+      default: 'pending'
     },
     submittedAt: { type: Date },
     completedAt: { type: Date },

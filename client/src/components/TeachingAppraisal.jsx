@@ -125,23 +125,121 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     }
   }, [isAppraisalActive, fetchAppraisal]);
 
+  // Calculate semester-capped weightage for a section
+  // maxPerSem = max points per semester (half of total max)
+  // maxTotal = total max points for the section
+  const calculateSemesterCappedTotal = (rows, maxPerSem, maxTotal, yearField = 'year') => {
+    // Group rows by semester (year + semester combination)
+    const semesterTotals = {};
+
+    rows.forEach(row => {
+      const year = row[yearField];
+      const semester = row.semester;
+      if (!year || !semester) return;
+
+      // Normalize semester value (handle 'I', 'II' or '1', '2')
+      const semValue = semester === 'I' ? '1' : semester === 'II' ? '2' : semester;
+      const key = `${year}-Sem${semValue}`;
+
+      if (!semesterTotals[key]) {
+        semesterTotals[key] = 0;
+      }
+      semesterTotals[key] += parseFloat(row.creditPointsFaculty) || 0;
+    });
+
+    // Cap each semester at maxPerSem, then sum
+    let total = 0;
+    Object.values(semesterTotals).forEach(semTotal => {
+      total += Math.min(semTotal, maxPerSem);
+    });
+
+    // Also cap at maxTotal
+    return Math.min(total, maxTotal);
+  };
+
   // Calculate average weightage whenever sectionA changes
+  // Section A: Max 10 total, max 5 per semester
   useEffect(() => {
-    const total = sectionA.reduce((sum, row) => sum + (parseFloat(row.creditPointsFaculty) || 0), 0);
-    setSectionAAverageWeightage(Math.min(total, 10));
+    const cappedTotal = calculateSemesterCappedTotal(sectionA, 5, 10, 'year');
+    setSectionAAverageWeightage(cappedTotal);
   }, [sectionA]);
 
   // Calculate average weightage whenever sectionB changes
+  // Section B: Max 10 total, max 5 per semester
   useEffect(() => {
-    const total = sectionB.reduce((sum, row) => sum + (parseFloat(row.creditPointsFaculty) || 0), 0);
-    setSectionBAverageWeightage(Math.min(total, 10));
+    const cappedTotal = calculateSemesterCappedTotal(sectionB, 5, 10, 'year');
+    setSectionBAverageWeightage(cappedTotal);
   }, [sectionB]);
 
   // Calculate average weightage whenever section3 changes
+  // Section 3: Max 16 total, max 8 per semester
   useEffect(() => {
-    const total = section3.reduce((sum, row) => sum + (parseFloat(row.creditPointsFaculty) || 0), 0);
-    setSection3AverageWeightage(Math.min(total, 16)); // Max 16 points for Teaching Process
+    const cappedTotal = calculateSemesterCappedTotal(section3, 8, 16, 'academicYear');
+    setSection3AverageWeightage(cappedTotal);
   }, [section3]);
+
+  // Validate semester sequence - max 2 consecutive semesters allowed, no gaps
+  // Returns { valid: boolean, error: string }
+  const validateSemesterSequence = (rows) => {
+    // Filter rows that have both year and semester set
+    const validRows = rows.filter(row => row.year && row.semester);
+    if (validRows.length === 0) return { valid: true, error: '' };
+
+    // Convert year-semester to a sortable number (e.g., 2025-26 Sem 1 = 202501, 2025-26 Sem 2 = 202502)
+    const getSemesterValue = (year, semester) => {
+      const startYear = parseInt(year.split('-')[0]);
+      return startYear * 100 + parseInt(semester);
+    };
+
+    // Get unique semesters
+    const uniqueSemesters = new Set();
+    validRows.forEach(row => {
+      uniqueSemesters.add(`${row.year}-${row.semester}`);
+    });
+
+    const semesterArray = Array.from(uniqueSemesters).map(s => {
+      const [year, sem] = s.split(/-(?=[12]$)/); // Split on last hyphen before 1 or 2
+      const parts = s.match(/^(.+)-(\d)$/);
+      if (parts) {
+        return { year: parts[1], semester: parts[2], value: getSemesterValue(parts[1], parts[2]) };
+      }
+      return null;
+    }).filter(Boolean).sort((a, b) => a.value - b.value);
+
+    // Check if more than 2 unique semesters
+    if (semesterArray.length > 2) {
+      return {
+        valid: false,
+        error: `Cannot add more than 2 different consecutive semesters. You have ${semesterArray.length}: ${semesterArray.map(s => `${s.year} Sem-${s.semester}`).join(', ')}`
+      };
+    }
+
+    // If 2 semesters, check if they are consecutive
+    if (semesterArray.length === 2) {
+      const [first, second] = semesterArray;
+
+      // Check if consecutive: 
+      // Case 1: Same year, Sem 1 -> Sem 2 (e.g., 2025-26 Sem-1 to 2025-26 Sem-2)
+      // Case 2: Different year, Sem 2 -> Sem 1 (e.g., 2025-26 Sem-2 to 2026-27 Sem-1)
+      const firstYear = parseInt(first.year.split('-')[0]);
+      const secondYear = parseInt(second.year.split('-')[0]);
+
+      const isConsecutive =
+        // Same year: Sem 1 to Sem 2
+        (first.year === second.year && first.semester === '1' && second.semester === '2') ||
+        // Next year: Sem 2 to Sem 1
+        (secondYear === firstYear + 1 && first.semester === '2' && second.semester === '1');
+
+      if (!isConsecutive) {
+        return {
+          valid: false,
+          error: `Semesters must be consecutive without gaps. ${first.year} Sem-${first.semester} and ${second.year} Sem-${second.semester} are not consecutive.`
+        };
+      }
+    }
+
+    return { valid: true, error: '' };
+  };
 
   // Check if a row has all fields filled (for adding new row validation)
   const isRowFilled = (row) => {
@@ -167,32 +265,56 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
 
   // Handle row input change for Section A
   const handleRowChange = (index, field, value) => {
-    setSectionA(prev => prev.map((row, i) => {
+    // Create the updated row first to validate
+    const updatedRows = sectionA.map((row, i) => {
       if (i !== index) return row;
-      if (row.isLocked) return row; // Prevent editing locked rows
+      if (row.isLocked) return row;
 
       let newValue = value;
-      // Cap creditPointsFaculty at 5 for Section A
       if (field === 'creditPointsFaculty') {
         newValue = Math.min(parseFloat(value) || 0, 5);
       }
       return { ...row, [field]: newValue };
-    }));
+    });
+
+    // Validate semester sequence if year or semester changed
+    if (field === 'year' || field === 'semester') {
+      const validation = validateSemesterSequence(updatedRows);
+      if (!validation.valid) {
+        setError(validation.error);
+        setTimeout(() => setError(''), 5000);
+        return; // Don't apply the change
+      }
+    }
+
+    setSectionA(updatedRows);
   };
 
   // Handle row input change for Section B
   const handleRowChangeB = (index, field, value) => {
-    setSectionB(prev => prev.map((row, i) => {
+    // Create the updated row first to validate
+    const updatedRows = sectionB.map((row, i) => {
       if (i !== index) return row;
-      if (row.isLocked) return row; // Prevent editing locked rows
+      if (row.isLocked) return row;
 
       let newValue = value;
-      // Cap creditPointsFaculty at 5 for Section B
       if (field === 'creditPointsFaculty') {
         newValue = Math.min(parseFloat(value) || 0, 5);
       }
       return { ...row, [field]: newValue };
-    }));
+    });
+
+    // Validate semester sequence if year or semester changed
+    if (field === 'year' || field === 'semester') {
+      const validation = validateSemesterSequence(updatedRows);
+      if (!validation.valid) {
+        setError(validation.error);
+        setTimeout(() => setError(''), 5000);
+        return; // Don't apply the change
+      }
+    }
+
+    setSectionB(updatedRows);
   };
 
   // Handle row input change for Section 3 (Teaching Process)
@@ -218,6 +340,21 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
     // Also cap if user manually enters credit points
     if (field === 'creditPointsFaculty') {
       updatedSection3[index].creditPointsFaculty = Math.min(parseFloat(value) || 0, 8);
+    }
+
+    // Validate semester sequence if academicYear or semester changed
+    // Section 3 uses 'academicYear' instead of 'year', so we need to map it
+    if (field === 'academicYear' || field === 'semester') {
+      const mappedRows = updatedSection3.map(row => ({
+        year: row.academicYear,
+        semester: row.semester === 'I' ? '1' : row.semester === 'II' ? '2' : row.semester
+      }));
+      const validation = validateSemesterSequence(mappedRows);
+      if (!validation.valid) {
+        setError(validation.error);
+        setTimeout(() => setError(''), 5000);
+        return; // Don't apply the change
+      }
     }
 
     setSection3(updatedSection3);

@@ -57,9 +57,11 @@
     0% {
         transform: scale(0);
     }
+
     50% {
         transform: scale(1.2);
     }
+
     100% {
         transform: scale(1);
     }
@@ -68,8 +70,8 @@
 /* Dropdown */
 .notification-dropdown {
     position: absolute;
-    top: calc(100% + 12px);
-    right: 0;
+    top: calc(100% + 14px);
+    right: -10px;
     width: 360px;
     max-height: 480px;
     background: rgba(255, 255, 255, 0.98);
@@ -77,9 +79,27 @@
     backdrop-filter: blur(20px);
     border-radius: 20px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
-    overflow: hidden;
+    overflow: visible;
+    /* Allow arrow to be visible outside */
     animation: dropdownSlide 0.25s ease;
     z-index: 1100;
+}
+
+/* Arrow Pointer */
+.notification-dropdown::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    right: 24px;
+    width: 16px;
+    height: 16px;
+    background: inherit;
+    /* Use same background as dropdown */
+    transform: rotate(45deg);
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    border-left: 1px solid rgba(0, 0, 0, 0.05);
+    z-index: 1101;
+    border-radius: 4px 0 0 0;
 }
 
 @keyframes dropdownSlide {
@@ -87,6 +107,7 @@
         opacity: 0;
         transform: translateY(-10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -294,17 +315,49 @@
 
 /* ===== Bell Shake Animation ===== */
 @keyframes bellShake {
-    0% { transform: rotate(0); }
-    10% { transform: rotate(15deg); }
-    20% { transform: rotate(-15deg); }
-    30% { transform: rotate(12deg); }
-    40% { transform: rotate(-12deg); }
-    50% { transform: rotate(8deg); }
-    60% { transform: rotate(-8deg); }
-    70% { transform: rotate(4deg); }
-    80% { transform: rotate(-4deg); }
-    90% { transform: rotate(2deg); }
-    100% { transform: rotate(0); }
+    0% {
+        transform: rotate(0);
+    }
+
+    10% {
+        transform: rotate(15deg);
+    }
+
+    20% {
+        transform: rotate(-15deg);
+    }
+
+    30% {
+        transform: rotate(12deg);
+    }
+
+    40% {
+        transform: rotate(-12deg);
+    }
+
+    50% {
+        transform: rotate(8deg);
+    }
+
+    60% {
+        transform: rotate(-8deg);
+    }
+
+    70% {
+        transform: rotate(4deg);
+    }
+
+    80% {
+        transform: rotate(-4deg);
+    }
+
+    90% {
+        transform: rotate(2deg);
+    }
+
+    100% {
+        transform: rotate(0);
+    }
 }
 
 .notification-bell-btn.shake {
@@ -348,12 +401,13 @@
 }
 
 /* ===== Toast Notification ===== */
+/* ===== Toast Notification ===== */
 .notification-toast {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
+    position: absolute;
+    top: calc(100% + 14px);
+    right: -10px;
     min-width: 320px;
-    max-width: 420px;
+    max-width: 360px;
     display: flex;
     align-items: flex-start;
     gap: 14px;
@@ -365,22 +419,41 @@
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
     cursor: pointer;
     z-index: 1200;
-    animation: toastSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    overflow: visible;
+    animation: toastSlideDown 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-@keyframes toastSlideIn {
+/* Arrow Pointer for Toast */
+.notification-toast::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    right: 24px;
+    width: 16px;
+    height: 16px;
+    background: inherit;
+    transform: rotate(45deg);
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    border-left: 1px solid rgba(0, 0, 0, 0.05);
+    z-index: 1201;
+    border-radius: 4px 0 0 0;
+}
+
+@keyframes toastSlideDown {
     from {
         opacity: 0;
-        transform: translateX(100%) scale(0.9);
+        transform: translateY(-10px) scale(0.95);
     }
+
     to {
         opacity: 1;
-        transform: translateX(0) scale(1);
+        transform: translateY(0) scale(1);
     }
 }
 
 .notification-toast:hover {
-    transform: translateY(-2px);
+    transform: translateY(0);
+    /* Disable lift on hover to keep position stable */
     box-shadow: 0 12px 48px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
@@ -497,9 +570,15 @@
 
 @media (max-width: 480px) {
     .notification-toast {
-        left: 16px;
+        position: fixed;
+        /* Keep fixed on mobile for better visibility */
+        top: 70px;
+        /* Below header */
         right: 16px;
-        bottom: 16px;
+        left: 16px;
+        bottom: auto;
         min-width: auto;
+        max-width: none;
+        z-index: 2000;
     }
 }

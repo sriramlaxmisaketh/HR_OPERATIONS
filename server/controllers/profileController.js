@@ -43,13 +43,23 @@ const updateProfile = async (req, res) => {
     }
 
     // Check if profile is already verified
-    if (profile.verificationStatus.status === 'verified') {
-      return res.status(400).json({
-        message: 'Cannot update verified profile. Contact HR for changes.'
-      });
-    }
+    const isVerified = profile.verificationStatus.status === 'verified';
+    const rndSections = [
+      'professionalExperience', 'journalArticles', 'patents', 'books',
+      'grants', 'consultancy', 'moocsCertifications', 'participations'
+    ];
 
-    // Check if profile is submitted (no updates allowed while under review)
+    // R&D items can be added even if verified
+    const isRndUpdate = Object.keys(req.body).some(key => rndSections.includes(key));
+
+    console.log('[DEBUG] Update Profile Request:');
+    console.log('isVerified:', isVerified);
+    console.log('isRndUpdate:', isRndUpdate);
+    console.log('Request Keys:', Object.keys(req.body));
+    console.log('RndSections:', rndSections);
+
+
+
     if (profile.verificationStatus.status === 'submitted') {
       return res.status(400).json({
         message: 'Profile is under review. Cannot make changes.'
@@ -76,12 +86,43 @@ const updateProfile = async (req, res) => {
       'educationUG', 'educationPG', 'educationPhD'
     ];
 
+    let hasNewData = false;
+
     // Update each section if provided in request body
     sections.forEach(section => {
       if (req.body[section] !== undefined) {
-        // Arrays should be replaced entirely, not merged
+        // If verified, restrict updates to R&D sections only
+        if (isVerified && !rndSections.includes(section)) {
+          return; // Skip non-R&D updates
+        }
+
+        // Arrays should be replaced entirely, but we need to preserve verification status of existing items
         if (arraySections.includes(section)) {
-          profile[section] = req.body[section];
+          // For R&D sections, prevent modifying verified items and detect new ones
+          if (rndSections.includes(section) && isVerified) {
+            const oldItems = profile[section] || [];
+            const newItems = req.body[section] || [];
+
+            // Check if any new item is added
+            if (newItems.length > oldItems.length) {
+              hasNewData = true;
+            }
+
+            // Map to preserve verification status of existing items
+            const processedItems = newItems.map(newItem => {
+              if (newItem._id) {
+                const oldItem = oldItems.find(i => i._id.toString() === newItem._id.toString());
+                // If item existed and was verified, force it to remain verified
+                if (oldItem && oldItem.verificationStatus === 'verified') {
+                  return { ...newItem, verificationStatus: 'verified' };
+                }
+              }
+              return { ...newItem, verificationStatus: 'pending' };
+            });
+            profile[section] = processedItems;
+          } else {
+            profile[section] = req.body[section];
+          }
         } else {
           // Objects should be merged
           const updatedSection = {
@@ -109,6 +150,15 @@ const updateProfile = async (req, res) => {
       }
     });
 
+    // If new R&D data was added to a verified profile, we NO LONGER set status to submitted automatically.
+    // The user must manually click "Get Verified" to submit the pending items.
+    /*
+    if (isVerified && hasNewData) {
+      profile.verificationStatus.status = 'submitted';
+      profile.verificationStatus.lastSubmittedAt = new Date();
+    }
+    */
+
     await profile.save();
 
     res.json({
@@ -133,9 +183,21 @@ const submitForVerification = async (req, res) => {
       return res.status(404).json({ message: 'Profile not found' });
     }
 
-    // Check if already verified
+    // Check if already verified, but allow if there are new pending R&D items
     if (profile.verificationStatus.status === 'verified') {
-      return res.status(400).json({ message: 'Profile is already verified' });
+      const rndSections = [
+        'journalArticles', 'patents', 'books', 'grants',
+        'consultancy', 'moocsCertifications', 'participations'
+      ];
+
+      const hasPendingItems = rndSections.some(section => {
+        return profile[section] && profile[section].some(item => item.verificationStatus === 'pending');
+      });
+
+      if (!hasPendingItems) {
+        return res.status(400).json({ message: 'Profile is already verified and has no new items' });
+      }
+      // If has pending items, proceed to set status to submitted
     }
 
     // Check if already submitted

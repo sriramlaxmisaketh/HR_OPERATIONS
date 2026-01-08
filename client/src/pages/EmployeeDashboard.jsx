@@ -106,17 +106,22 @@ const EmployeeDashboard = () => {
 
 
   // File Upload Component Wrapper
-  const FileUploadField = ({ type, fileType, label, currentUrl }) => (
-    <FileUploadFieldComponent
-      id={`${type}_${fileType}`}
-      label={label}
-      currentUrl={currentUrl}
-      onUpload={(file) => handleFileUpload(type, fileType, file)}
-      onView={setViewingFile}
-      isUploading={uploading[`${type}_${fileType}`]}
-      disabled={!isEditable() || uploading[`${type}_${fileType}`]}
-    />
-  );
+  const FileUploadField = ({ type, fileType, label, currentUrl, disabled }) => {
+    // Use passed disabled prop if available, otherwise default to strict isEditable check
+    const isDisabled = disabled !== undefined ? disabled : !isEditable();
+
+    return (
+      <FileUploadFieldComponent
+        id={`${type}_${fileType}`}
+        label={label}
+        currentUrl={currentUrl}
+        onUpload={(file) => handleFileUpload(type, fileType, file)}
+        onView={setViewingFile}
+        isUploading={uploading[`${type}_${fileType}`]}
+        disabled={isDisabled || uploading[`${type}_${fileType}`]}
+      />
+    );
+  };
 
   // Collapsible sections state
   const [expandedSections, setExpandedSections] = useState({
@@ -1034,6 +1039,13 @@ const EmployeeDashboard = () => {
     return statusConfig[status] || statusConfig.pending_details;
   };
 
+  const getVerificationBadge = (status) => {
+    if (status === 'verified') return <span className="status-badge status-verified" style={{ marginLeft: '10px', fontSize: '0.75rem', padding: '2px 8px' }}>Verified ✓</span>;
+    if (status === 'pending' || !status) return <span className="status-badge status-pending" style={{ marginLeft: '10px', fontSize: '0.75rem', padding: '2px 8px' }}>Pending</span>;
+    if (status === 'rejected' || status === 'needs_revision') return <span className="status-badge status-revision" style={{ marginLeft: '10px', fontSize: '0.75rem', padding: '2px 8px' }}>Needs Revision</span>;
+    return null;
+  };
+
   const isEditable = () => {
     const status = profile?.verificationStatus?.status;
     return status !== 'verified' && status !== 'submitted' && status !== 'approved';
@@ -1045,10 +1057,21 @@ const EmployeeDashboard = () => {
   };
 
   const canEditRndEntry = (section, index) => {
+    // 1. If the item is explicitly verified by HR, it is frozen.
+    const item = formData[section]?.[index];
+    if (item?.verificationStatus === 'verified') return false;
+
+    // 2. If the profile is editable (pending_details, needs_revision), everything is editable.
     if (isEditable()) return true;
+
+    // 3. If the profile is verified/approved, we ONLY allow editing NEW items.
+    // New items are those that don't have a verificationStatus yet or are pending.
     if (isRndReadOnly()) {
-      const initialLength = profile?.[section]?.length || 0;
-      return index >= initialLength;
+      // If the item has no status (newly added locally) or is pending, it's editable.
+      if (!item?.verificationStatus || item?.verificationStatus === 'pending') {
+        return true;
+      }
+      return false;
     }
     return false;
   };
@@ -1057,6 +1080,45 @@ const EmployeeDashboard = () => {
     const status = profile?.verificationStatus?.status;
     return status === 'pending_details' || status === 'needs_revision';
   };
+
+  const hasPendingRndItems = () => {
+    const rndSections = [
+      'journalArticles', 'patents', 'books', 'grants',
+      'consultancy', 'moocsCertifications', 'participations'
+    ];
+    // Check if profile is globally verified but has individual pending items
+    const isGloballyVerified = profile?.verificationStatus?.status === 'verified';
+    if (!isGloballyVerified) return false;
+
+    return rndSections.some(section => {
+      const items = formData[section];
+      return Array.isArray(items) && items.some(item => item.verificationStatus === 'pending' || !item.verificationStatus);
+    });
+  };
+
+  const handleSectionVerification = async (sectionName) => {
+    try {
+      setLoading(true);
+      // We still call the main submit endpoint as it handles all pending items
+      const response = await profileAPI.submit();
+      setProfile(response.data.profile);
+      setSuccess('Section updates submitted for verification!');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.message || 'Failed to submit items.');
+      setTimeout(() => setError(''), 3000);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Deprecated global handler, keeping just in case
+  const handleManualVerificationRequest = async () => {
+    await handleSectionVerification('all');
+  };
+
+
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';
@@ -1109,16 +1171,16 @@ const EmployeeDashboard = () => {
   const Layout = (user.role === 'HOD' || user.role === 'Director') ? HODLayout : EmployeeLayout;
   const layoutProps = (user.role === 'HOD' || user.role === 'Director')
     ? {
-        activeTab: 'profile',
-        setActiveTab: (tab) => { if (tab !== 'profile') navigate('/hod-dashboard'); },
-        user: user,
-        userProfile: profile,
-        departmentName: profile?.professionalInfo?.departmentName,
-        logo: '/logo.png'
-      }
+      activeTab: 'profile',
+      setActiveTab: (tab) => { if (tab !== 'profile') navigate('/hod-dashboard'); },
+      user: user,
+      userProfile: profile,
+      departmentName: profile?.professionalInfo?.departmentName,
+      logo: '/logo.png'
+    }
     : {
-        user: user,
-        profilePicture: formData.basicInfo.profilePicture
+      user: user,
+      profilePicture: formData.basicInfo.profilePicture
     };
 
   return (
@@ -1600,7 +1662,7 @@ const EmployeeDashboard = () => {
                     label="Date of Joining"
                     selected={formData.professionalInfo.doj ? new Date(formData.professionalInfo.doj) : null}
                     onChange={(date) => handleInputChange('professionalInfo', 'doj', date ? date.toISOString().split('T')[0] : '')}
-                    disabled={true} 
+                    disabled={true}
                     dateFormat="dd-MM-yyyy"
                     placeholderText="dd-mm-yyyy"
                     className="read-only-date"
@@ -2362,7 +2424,7 @@ const EmployeeDashboard = () => {
                 {formData.journalArticles.map((item, index) => (
                   <div key={index} className="dynamic-entry">
                     <div className="entry-header">
-                      <span className="entry-title">Paper Publication - {index + 1}</span>
+                      <span className="entry-title">Paper Publication - {index + 1} {getVerificationBadge(item.verificationStatus)}</span>
                       {(isEditable() || canEditRndEntry('journalArticles', index)) && (
                         <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('journalArticles', index)} disabled={!canEditRndEntry('journalArticles', index) || saving}>✕ Remove</button>
                       )}
@@ -2489,7 +2551,16 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Paper Publication</button>}
+                {(isEditable() || isRndReadOnly()) && (
+                  <div className="section-actions" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('journalArticles')}>➕ Add Paper Publication</button>
+                    {formData.journalArticles.some(item => item.verificationStatus === 'pending' || !item.verificationStatus) && (
+                      <button type="button" className="submit-updates-btn" onClick={() => handleSectionVerification('journalArticles')}>
+                        ✅ Submit Paper Updates
+                      </button>
+                    )}
+                  </div>
+                )}
               </FormSection>
 
               {/* 2. Patents */}
@@ -2497,7 +2568,7 @@ const EmployeeDashboard = () => {
                 {formData.patents.map((item, index) => (
                   <div key={index} className="dynamic-entry">
                     <div className="entry-header">
-                      <span className="entry-title">Patent {index + 1}</span>
+                      <span className="entry-title">Patent {index + 1} {getVerificationBadge(item.verificationStatus)}</span>
                       {(isEditable() || canEditRndEntry('patents', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('patents', index)} disabled={!canEditRndEntry('patents', index) || saving}>✕ Remove</button>}
                     </div>
                     <div className="entry-fields">
@@ -2561,7 +2632,16 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('patents')}>➕ Add Patent</button>}
+                {(isEditable() || isRndReadOnly()) && (
+                  <div className="section-actions" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('patents')}>➕ Add Patent</button>
+                    {formData.patents.some(item => item.verificationStatus === 'pending' || !item.verificationStatus) && (
+                      <button type="button" className="submit-updates-btn" onClick={() => handleSectionVerification('patents')}>
+                        ✅ Submit Patent Updates
+                      </button>
+                    )}
+                  </div>
+                )}
               </FormSection>
 
               {/* 3. Books */}
@@ -2569,7 +2649,7 @@ const EmployeeDashboard = () => {
                 {formData.books.map((item, index) => (
                   <div key={index} className="dynamic-entry">
                     <div className="entry-header">
-                      <span className="entry-title">Book {index + 1}</span>
+                      <span className="entry-title">Book {index + 1} {getVerificationBadge(item.verificationStatus)}</span>
                       {(isEditable() || canEditRndEntry('books', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('books', index)} disabled={!canEditRndEntry('books', index) || saving}>✕ Remove</button>}
                     </div>
                     <div className="entry-fields">
@@ -2643,7 +2723,16 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('books')}>➕ Add Book</button>}
+                {(isEditable() || isRndReadOnly()) && (
+                  <div className="section-actions" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('books')}>➕ Add Book</button>
+                    {formData.books.some(item => item.verificationStatus === 'pending' || !item.verificationStatus) && (
+                      <button type="button" className="submit-updates-btn" onClick={() => handleSectionVerification('books')}>
+                        ✅ Submit Book Updates
+                      </button>
+                    )}
+                  </div>
+                )}
               </FormSection>
 
               {/* 4. Grants */}
@@ -2651,7 +2740,7 @@ const EmployeeDashboard = () => {
                 {formData.grants.map((item, index) => (
                   <div key={index} className="dynamic-entry">
                     <div className="entry-header">
-                      <span className="entry-title">Project {index + 1}</span>
+                      <span className="entry-title">Project {index + 1} {getVerificationBadge(item.verificationStatus)}</span>
                       {(isEditable() || canEditRndEntry('grants', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('grants', index)} disabled={!canEditRndEntry('grants', index) || saving}>✕ Remove</button>}
                     </div>
                     <div className="entry-fields">
@@ -2726,7 +2815,16 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('grants')}>➕ Add Grant</button>}
+                {(isEditable() || isRndReadOnly()) && (
+                  <div className="section-actions" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('grants')}>➕ Add Grant</button>
+                    {formData.grants.some(item => item.verificationStatus === 'pending' || !item.verificationStatus) && (
+                      <button type="button" className="submit-updates-btn" onClick={() => handleSectionVerification('grants')}>
+                        ✅ Submit Grant Updates
+                      </button>
+                    )}
+                  </div>
+                )}
               </FormSection>
 
               {/* 5. Consultancy */}
@@ -2734,7 +2832,7 @@ const EmployeeDashboard = () => {
                 {formData.consultancy.map((item, index) => (
                   <div key={index} className="dynamic-entry">
                     <div className="entry-header">
-                      <span className="entry-title">Consultancy {index + 1}</span>
+                      <span className="entry-title">Consultancy {index + 1} {getVerificationBadge(item.verificationStatus)}</span>
                       {(isEditable() || canEditRndEntry('consultancy', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('consultancy', index)} disabled={!canEditRndEntry('consultancy', index) || saving}>✕ Remove</button>}
                     </div>
                     <div className="entry-fields">
@@ -2782,7 +2880,16 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('consultancy')}>➕ Add Consultancy</button>}
+                {(isEditable() || isRndReadOnly()) && (
+                  <div className="section-actions" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('consultancy')}>➕ Add Consultancy</button>
+                    {formData.consultancy.some(item => item.verificationStatus === 'pending' || !item.verificationStatus) && (
+                      <button type="button" className="submit-updates-btn" onClick={() => handleSectionVerification('consultancy')}>
+                        ✅ Submit Consultancy Updates
+                      </button>
+                    )}
+                  </div>
+                )}
               </FormSection>
 
               {/* 6. MOOCs/Certifications */}
@@ -2790,7 +2897,7 @@ const EmployeeDashboard = () => {
                 {formData.moocsCertifications.map((item, index) => (
                   <div key={index} className="dynamic-entry">
                     <div className="entry-header">
-                      <span className="entry-title">Certification {index + 1}</span>
+                      <span className="entry-title">Certification {index + 1} {getVerificationBadge(item.verificationStatus)}</span>
                       {(isEditable() || canEditRndEntry('moocsCertifications', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('moocsCertifications', index)} disabled={!canEditRndEntry('moocsCertifications', index) || saving}>✕ Remove</button>}
                     </div>
                     <div className="entry-fields">
@@ -2825,7 +2932,16 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('moocsCertifications')}>➕ Add Certification</button>}
+                {(isEditable() || isRndReadOnly()) && (
+                  <div className="section-actions" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('moocsCertifications')}>➕ Add Certification</button>
+                    {formData.moocsCertifications.some(item => item.verificationStatus === 'pending' || !item.verificationStatus) && (
+                      <button type="button" className="submit-updates-btn" onClick={() => handleSectionVerification('moocsCertifications')}>
+                        ✅ Submit Certification Updates
+                      </button>
+                    )}
+                  </div>
+                )}
               </FormSection>
 
               {/* 7. Participations */}
@@ -2833,7 +2949,7 @@ const EmployeeDashboard = () => {
                 {formData.participations.map((item, index) => (
                   <div key={index} className="dynamic-entry">
                     <div className="entry-header">
-                      <span className="entry-title">Event {index + 1}</span>
+                      <span className="entry-title">Event {index + 1} {getVerificationBadge(item.verificationStatus)}</span>
                       {(isEditable() || canEditRndEntry('participations', index)) && <button type="button" className="delete-entry-btn" onClick={() => removeDynamicEntry('participations', index)} disabled={!canEditRndEntry('participations', index) || saving}>✕ Remove</button>}
                     </div>
                     <div className="entry-fields">
@@ -2904,7 +3020,16 @@ const EmployeeDashboard = () => {
                     </div>
                   </div>
                 ))}
-                {(isEditable() || isRndReadOnly()) && <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('participations')}>➕ Add Participation</button>}
+                {(isEditable() || isRndReadOnly()) && (
+                  <div className="section-actions" style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                    <button type="button" className="add-entry-btn" onClick={() => addDynamicEntry('participations')}>➕ Add Participation</button>
+                    {formData.participations.some(item => item.verificationStatus === 'pending' || !item.verificationStatus) && (
+                      <button type="button" className="submit-updates-btn" onClick={() => handleSectionVerification('participations')}>
+                        ✅ Submit Updates
+                      </button>
+                    )}
+                  </div>
+                )}
               </FormSection>
 
               {/* Section 15: Statutory Info */}
@@ -3269,6 +3394,15 @@ const EmployeeDashboard = () => {
           </>
         )}
       </div>
+
+
+
+      {loading && (
+        <div className="loading-overlay">
+          <div className="loading-spinner"></div>
+          <p>Loading...</p>
+        </div>
+      )}
     </Layout>
   );
 };

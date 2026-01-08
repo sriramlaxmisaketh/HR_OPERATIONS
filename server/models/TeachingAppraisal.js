@@ -97,14 +97,14 @@ const teachingAppraisalSchema = new mongoose.Schema({
   // ===== SECTION 3: TEACHING PROCESS =====
   // Max 16 Points total
   section3: [{
-    academicYear: { type: String, trim: true, required: true },
-    courseName: { type: String, trim: true, uppercase: true, required: true },
-    courseYear: { type: String, enum: ['I', 'II', 'III', 'IV', 'V', 'VI'], required: true },
+    academicYear: { type: String, trim: true, default: '' },
+    courseName: { type: String, trim: true, uppercase: true, default: '' },
+    courseYear: { type: String, enum: ['I', 'II', 'III', 'IV', 'V', 'VI', ''], default: '' },
     branch: { type: String, trim: true, uppercase: true, default: '' },
-    semester: { type: String, enum: ['I', 'II'], required: true },
-    section: { type: String, trim: true, uppercase: true, required: true },
-    subjectCode: { type: String, trim: true, uppercase: true, required: true },
-    subjectName: { type: String, trim: true, uppercase: true, required: true },
+    semester: { type: String, enum: ['I', 'II', ''], default: '' },
+    section: { type: String, trim: true, uppercase: true, default: '' },
+    subjectCode: { type: String, trim: true, uppercase: true, default: '' },
+    subjectName: { type: String, trim: true, uppercase: true, default: '' },
     scheduledClasses: { type: Number, min: 0, default: 0 },
     classesHeld: { type: Number, min: 0, default: 0 },
     creditPointsFaculty: { type: Number, min: 0, max: 8, default: 0 },

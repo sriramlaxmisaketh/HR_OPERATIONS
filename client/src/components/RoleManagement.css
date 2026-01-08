@@ -1,0 +1,664 @@
+/* Role Management - Clean Modern Design */
+
+.rm-container {
+  padding: 24px;
+  max-width: 1000px;
+  margin: 0 auto;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.rm-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px;
+  color: #64748b;
+}
+
+.rm-spinner {
+  width: 44px;
+  height: 44px;
+  border: 4px solid #e2e8f0;
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Header */
+.rm-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: 24px 28px;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+  border-radius: 20px;
+  color: white;
+  box-shadow: 0 10px 40px rgba(79, 70, 229, 0.3);
+}
+
+.rm-header-left h2 {
+  margin: 0 0 6px 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.rm-header-left p {
+  margin: 0;
+  opacity: 0.85;
+  font-size: 0.9rem;
+}
+
+.rm-header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Buttons */
+.rm-btn {
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rm-btn-primary {
+  background: white;
+  color: #4338ca;
+}
+
+.rm-btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3);
+}
+
+.rm-btn-secondary {
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.rm-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.rm-btn-success {
+  background: #10b981;
+  color: white;
+}
+
+.rm-btn-success:hover:not(:disabled) {
+  background: #059669;
+}
+
+.rm-btn-success.pulse {
+  animation: pulse-green 1.5s infinite;
+}
+
+@keyframes pulse-green {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+  }
+
+  50% {
+    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+  }
+}
+
+.rm-btn-danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+}
+
+.rm-btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+.rm-btn-ghost {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.rm-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Toast Messages */
+.rm-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  font-weight: 500;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.rm-toast-error {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.rm-toast-success {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.rm-toast button {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  cursor: pointer;
+  opacity: 0.6;
+  padding: 0 0 0 16px;
+}
+
+.rm-toast button:hover {
+  opacity: 1;
+}
+
+/* Tier List */
+.rm-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Tier Row */
+.rm-tier {
+  display: flex;
+  align-items: stretch;
+  background: white;
+  border-radius: 16px;
+  border: 2px solid #e2e8f0;
+  overflow: hidden;
+  transition: all 0.25s ease;
+  min-height: 70px;
+}
+
+.rm-tier:hover {
+  border-color: #a5b4fc;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.1);
+}
+
+.rm-tier-editing {
+  border-style: dashed;
+  border-color: #818cf8;
+}
+
+/* Priority Badge */
+.rm-tier-priority {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 70px;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
+}
+
+.rm-priority-num {
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+/* Roles Container */
+.rm-tier-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
+  flex: 1;
+  align-items: center;
+}
+
+/* Role Chip */
+.rm-role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 2px solid;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  position: relative;
+  cursor: default;
+}
+
+.rm-role-draggable {
+  cursor: grab;
+}
+
+.rm-role-draggable:active {
+  cursor: grabbing;
+}
+
+.rm-role:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+.rm-role-custom {
+  border-style: dashed;
+}
+
+.rm-role-icon {
+  font-size: 1.15rem;
+}
+
+.rm-role-name {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.rm-role-delete {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ef4444;
+  color: white;
+  border: 2px solid white;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.rm-role:hover .rm-role-delete {
+  opacity: 1;
+}
+
+.rm-role-delete:hover {
+  background: #dc2626;
+  transform: scale(1.15);
+}
+
+/* Drop Zones */
+.rm-dropzone {
+  padding: 12px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+  margin: 6px 0;
+}
+
+.rm-dropzone:hover,
+.rm-dropzone.active {
+  border-color: #6366f1;
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+/* Modal */
+.rm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.rm-modal {
+  background: white;
+  border-radius: 20px;
+  width: 90%;
+  max-width: 440px;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+  animation: modalIn 0.25s ease;
+}
+
+@keyframes modalIn {
+  from {
+    transform: scale(0.95) translateY(10px);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.rm-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%);
+  color: white;
+}
+
+.rm-modal-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.rm-modal-header button {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rm-modal-header button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.rm-modal-body {
+  padding: 24px;
+}
+
+.rm-modal-body label {
+  display: block;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.rm-modal-body input[type="text"] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 1rem;
+  margin-bottom: 16px;
+  transition: border-color 0.2s;
+}
+
+.rm-modal-body input[type="text"]:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+.rm-modal-body input[type="color"] {
+  width: 50px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.rm-modal-row {
+  display: flex;
+  gap: 20px;
+}
+
+.rm-modal-row>div {
+  flex: 1;
+}
+
+.rm-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  max-height: 100px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.rm-icon-grid button {
+  width: 32px;
+  height: 32px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.15s;
+}
+
+.rm-icon-grid button:hover {
+  border-color: #a5b4fc;
+  background: #eef2ff;
+}
+
+.rm-icon-grid button.selected {
+  border-color: #6366f1;
+  background: #eef2ff;
+}
+
+.rm-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+}
+
+.rm-modal-footer .rm-btn-ghost {
+  background: white;
+  border: 2px solid #e5e7eb;
+  color: #6b7280;
+}
+
+.rm-modal-footer .rm-btn-ghost:hover {
+  background: #f3f4f6;
+}
+
+.rm-modal-footer .rm-btn-primary {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
+}
+
+.rm-modal-footer .rm-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .rm-container {
+    padding: 16px;
+  }
+
+  .rm-header {
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .rm-header-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .rm-tier {
+    flex-direction: column;
+  }
+
+  .rm-tier-priority {
+    padding: 12px;
+    flex-direction: row;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  .rm-priority-num {
+    font-size: 1.4rem;
+  }
+
+  .rm-tier-roles {
+    padding: 12px;
+  }
+
+  .rm-role {
+    width: 100%;
+  }
+
+  .rm-modal-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .rm-icon-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+/* Delete Modal Styles */
+.rm-delete-modal {
+  max-width: 400px;
+}
+
+.rm-delete-header {
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%) !important;
+}
+
+.rm-delete-body {
+  text-align: center;
+}
+
+.rm-delete-role-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border: 3px solid;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  background: #f8fafc;
+}
+
+.rm-delete-icon {
+  font-size: 1.5rem;
+}
+
+.rm-delete-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.rm-delete-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 1px solid #f59e0b;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.rm-warning-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.rm-delete-warning strong {
+  display: block;
+  color: #92400e;
+  margin-bottom: 4px;
+}
+
+.rm-delete-warning p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #78350f;
+  line-height: 1.4;
+}
+
+.rm-delete-confirm-text {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.rm-delete-footer {
+  background: #fef2f2;
+  border-top-color: #fecaca;
+}
+
+.rm-btn-delete {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: white;
+}
+
+.rm-btn-delete:hover:not(:disabled) {
+  background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+  box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+}
+
+/* System role delete button indicator */
+.rm-role-delete-system {
+  background: #f59e0b;
+  border-color: #fbbf24;
+}
+
+.rm-role-delete-system:hover {
+  background: #d97706;
+}
+
+/* Always show delete button on hover for all roles */
+.rm-role .rm-role-delete {
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.rm-role:hover .rm-role-delete {
+  opacity: 1;
+}
