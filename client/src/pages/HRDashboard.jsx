@@ -7,6 +7,7 @@ import HRLayout from "./HRLayout";
 import { formatDisplayName } from "../utils/formatDisplayName";
 import "./HRDashboard.css";
 import VerificationPanel from "../components/VerificationPanel";
+import RoleManagement from "../components/RoleManagement";
 
 const HRDashboard = () => {
   const navigate = useNavigate();
@@ -99,6 +100,13 @@ const HRDashboard = () => {
   const [filterRole, setFilterRole] = useState("All");
   const [filterBranch, setFilterBranch] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
+
+  const renderVerificationBadge = (status) => {
+    if (status === 'verified') return <span style={{ marginLeft: '8px', fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#def7ec', color: '#03543f', border: '1px solid #bcf0da' }}>Verified ✓</span>;
+    if (status === 'pending' || !status) return <span style={{ marginLeft: '8px', fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#fef3c7', color: '#92400e', border: '1px solid #fce96a' }}>Pending</span>;
+    if (status === 'rejected') return <span style={{ marginLeft: '8px', fontSize: '0.7rem', padding: '2px 6px', borderRadius: '4px', backgroundColor: '#fde8e8', color: '#9b1c1c', border: '1px solid #fbd5d5' }}>Revision</span>;
+    return null;
+  };
 
   // Get current user
   const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -2143,7 +2151,7 @@ const HRDashboard = () => {
                           journals.filter(j => j.journalName).map((pub, i) => (
                             <tr key={i}>
                               <td>{i + 1}</td>
-                              <td>{pub.journalName}</td>
+                              <td>{pub.journalName} {renderVerificationBadge(pub.verificationStatus)}</td>
                               <td style={{ textAlign: 'center' }}>{pub.publicationYear}</td>
                               <td>{pub.indexing || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{pub.authorPosition || '—'}</td>
@@ -2226,7 +2234,7 @@ const HRDashboard = () => {
                           patents.filter(p => p.patentTitle).map((patent, i) => (
                             <tr key={i}>
                               <td>{i + 1}</td>
-                              <td>{patent.patentTitle}</td>
+                              <td>{patent.patentTitle} {renderVerificationBadge(patent.verificationStatus)}</td>
                               <td>{patent.patentType || ''} - {patent.patentStatus || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{patent.filingDate ? formatDateOnly(patent.filingDate) : '—'}</td>
                               <td style={{ textAlign: 'center' }}>{patent.applicationNo || '—'}</td>
@@ -2263,7 +2271,7 @@ const HRDashboard = () => {
                           books.filter(b => b.bookTitle).map((book, i) => (
                             <tr key={i}>
                               <td>{i + 1}</td>
-                              <td>{book.bookTitle}</td>
+                              <td>{book.bookTitle} {renderVerificationBadge(book.verificationStatus)}</td>
                               <td>{book.publisher || '—'}<br />ISBN: {book.isbn || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{book.publicationYear || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{book.authorRole || '—'}</td>
@@ -2300,7 +2308,7 @@ const HRDashboard = () => {
                           grants.filter(g => g.projectTitle).map((grant, i) => (
                             <tr key={i}>
                               <td>{i + 1}</td>
-                              <td>{grant.projectTitle}</td>
+                              <td>{grant.projectTitle} {renderVerificationBadge(grant.verificationStatus)}</td>
                               <td>{grant.fundingAgency || '—'}<br />₹{grant.sanctionedAmount || '—'}</td>
                               <td>{grant.grantType || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{grant.projectStatus || '—'}</td>
@@ -2336,7 +2344,7 @@ const HRDashboard = () => {
                           consultancy.filter(c => c.clientName).map((cons, i) => (
                             <tr key={i}>
                               <td>{i + 1}</td>
-                              <td>{cons.projectTitle || '—'}</td>
+                              <td>{cons.projectTitle || '—'} {renderVerificationBadge(cons.verificationStatus)}</td>
                               <td>{cons.clientName}<br />₹{cons.amount || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{formatDateOnly(cons.startDate)} - {formatDateOnly(cons.endDate)}</td>
                               <td style={{ textAlign: 'center' }}>
@@ -2362,7 +2370,7 @@ const HRDashboard = () => {
                           <div className="biodata-card" key={i}>
                             <div className="biodata-card-num">{i + 1}</div>
                             <div className="biodata-card-content">
-                              <div className="biodata-card-title">{mooc.courseName}</div>
+                              <div className="biodata-card-title">{mooc.courseName} {renderVerificationBadge(mooc.verificationStatus)}</div>
                               <div className="biodata-card-detail">{mooc.platform || '—'}</div>
                               <div className="biodata-card-meta"><span>{mooc.duration || '—'}</span><span>{mooc.completionDate ? formatDateOnly(mooc.completionDate) : '—'}</span></div>
                             </div>
@@ -2391,7 +2399,7 @@ const HRDashboard = () => {
                           participations.filter(p => p.eventName).map((parti, i) => (
                             <tr key={i}>
                               <td>{i + 1}</td>
-                              <td>{parti.eventName}</td>
+                              <td>{parti.eventName} {renderVerificationBadge(parti.verificationStatus)}</td>
                               <td>{parti.organizingInstitution || '—'}<br />{parti.eventType || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{parti.eventScope || '—'}</td>
                               <td style={{ textAlign: 'center' }}>{formatDateOnly(parti.fromDate)} - {formatDateOnly(parti.toDate)}</td>
@@ -3059,6 +3067,13 @@ const HRDashboard = () => {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Manage Roles Tab */}
+        {activeTab === "manage" && (
+          <div className="manage-section fade-enter-active">
+            <RoleManagement />
           </div>
         )}
       </div>

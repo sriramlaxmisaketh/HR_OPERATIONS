@@ -66,6 +66,16 @@ const navItems = [
 
 const settingsItems = [
   {
+    id: 'manage',
+    label: 'Manage Roles',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    ),
+  },
+  {
     id: 'appraisals',
     label: 'Appraisals',
     icon: (
@@ -99,6 +109,7 @@ const settingsItems = [
     ),
   },
 ];
+
 
 const HRLayout = ({
   children,
@@ -295,6 +306,7 @@ const HRLayout = ({
               {activeTab === 'pending' && 'Pending Verifications'}
               {activeTab === 'create' && 'Add New Employee'}
               {activeTab === 'detail' && 'Employee Profile'}
+              {activeTab === 'manage' && 'Manage Roles'}
               {activeTab === 'appraisals' && 'Appraisals'}
               {activeTab === 'auditlog' && 'User Audit Log'}
               {activeTab === 'hrProfile' && 'HR Profile'}
@@ -348,17 +360,30 @@ const HRLayout = ({
                   style={{
                     position: 'absolute',
                     top: '100%',
-                    right: 0,
-                    marginTop: 8,
+                    right: -10,
+                    marginTop: 12,
                     width: 320,
                     background: 'var(--card-bg, #fff)',
                     borderRadius: 12,
                     boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
                     border: '1px solid var(--neutral-200)',
                     zIndex: 200,
-                    animation: 'fadeIn 0.2s ease'
+                    animation: 'fadeIn 0.2s ease',
+                    overflow: 'visible'
                   }}
                 >
+                  <div style={{
+                    position: 'absolute',
+                    top: -6,
+                    right: 20,
+                    width: 12,
+                    height: 12,
+                    background: 'var(--card-bg, #fff)',
+                    transform: 'rotate(45deg)',
+                    borderTop: '1px solid var(--neutral-200)',
+                    borderLeft: '1px solid var(--neutral-200)',
+                    zIndex: 201
+                  }} />
                   <div style={{ padding: '16px', borderBottom: '1px solid var(--neutral-200)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontWeight: 600, color: 'var(--neutral-800)' }}>Notifications</span>
                     {pendingCount > 0 && (

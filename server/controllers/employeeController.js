@@ -307,6 +307,24 @@ const verifyEmployee = async (req, res) => {
     profile.verificationStatus.status = 'verified';
     profile.verificationStatus.verifiedBy = req.user._id;
     profile.verificationStatus.verifiedAt = new Date();
+
+    // Verification Logic for Granular R&D Items
+    const rndSections = [
+      'journalArticles', 'patents', 'books', 'grants',
+      'consultancy', 'moocsCertifications', 'participations'
+    ];
+
+    rndSections.forEach(section => {
+      if (profile[section] && Array.isArray(profile[section])) {
+        profile[section].forEach(item => {
+          // Mark all pending items as verified
+          if (!item.verificationStatus || item.verificationStatus === 'pending') {
+            item.verificationStatus = 'verified';
+          }
+        });
+      }
+    });
+
     await profile.save();
 
     res.json({

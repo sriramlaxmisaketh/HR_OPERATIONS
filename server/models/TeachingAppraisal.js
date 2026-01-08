@@ -94,6 +94,7 @@ const teachingAppraisalSchema = new mongoose.Schema({
     default: 0
   },
 
+
   // ===== SECTION 3: TEACHING PROCESS =====
   // Max 16 Points total
   section3: [{
