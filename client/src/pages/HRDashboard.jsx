@@ -7,7 +7,6 @@ import HRLayout from "./HRLayout";
 import { formatDisplayName } from "../utils/formatDisplayName";
 import "./HRDashboard.css";
 import VerificationPanel from "../components/VerificationPanel";
-import RoleManagement from "../components/RoleManagement";
 
 const HRDashboard = () => {
   const navigate = useNavigate();
@@ -3092,12 +3091,6 @@ const HRDashboard = () => {
           </div>
         )}
 
-        {/* Manage Roles Tab */}
-        {activeTab === "manage" && (
-          <div className="manage-section fade-enter-active">
-            <RoleManagement />
-          </div>
-        )}
       </div>
 
       {/* Early Activation Modal */}
