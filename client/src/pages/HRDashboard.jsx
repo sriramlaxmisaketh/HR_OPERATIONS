@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { employeeAPI, dataAPI, hrProfileAPI, BASE_URL } from "../services/api";
+import { employeeAPI, dataAPI, hrProfileAPI, hierarchyAPI, BASE_URL } from "../services/api";
 import html2pdf from "html2pdf.js";
 import * as XLSX from "xlsx";
 import HRLayout from "./HRLayout";
@@ -8,6 +8,7 @@ import { formatDisplayName } from "../utils/formatDisplayName";
 import "./HRDashboard.css";
 import VerificationPanel from "../components/VerificationPanel";
 import RoleManagement from "../components/RoleManagement";
+import Hierarchy from "./Hierarchy";
 
 const HRDashboard = () => {
   const navigate = useNavigate();
@@ -34,7 +35,11 @@ const HRDashboard = () => {
     institute: "",
     branch: "",
     joiningDate: "",
+    reportingRoleId: "",
   });
+
+  // Reporting roles for dropdown
+  const [reportingRoles, setReportingRoles] = useState([]);
 
   // Available roles
   const roles = ["Management", "HR", "Director", "HOD", "R&D", "Exam Cell", "IQAC", "Employee", "General Administration"];
@@ -122,19 +127,21 @@ const HRDashboard = () => {
   const fetchInitialData = async () => {
     try {
       setLoading(true);
-      const [branchRes, instituteRes, employeesRes, pendingRes, profileRes] =
+      const [branchRes, instituteRes, employeesRes, pendingRes, profileRes, reportingRolesRes] =
         await Promise.all([
           dataAPI.getBranches(),
           dataAPI.getInstitutes(),
           employeeAPI.getAll(),
           employeeAPI.getPending(),
           hrProfileAPI.getProfile(),
+          hierarchyAPI.getReportingRoles(),
         ]);
       setBranches(branchRes.data);
       setInstitutes(instituteRes.data);
       setEmployees(employeesRes.data);
       setPendingVerifications(pendingRes.data);
-      setUserProfile(profileRes.data); // Need to add state for this
+      setUserProfile(profileRes.data);
+      setReportingRoles(reportingRolesRes.data.roles || []);
     } catch (err) {
       console.error("Error fetching data:", err);
       setError("Failed to load data");
@@ -183,6 +190,11 @@ const HRDashboard = () => {
         employeeData.branch = createForm.branch;
       }
 
+      // Include reporting role if selected
+      if (createForm.reportingRoleId) {
+        employeeData.reportingRoleId = createForm.reportingRoleId;
+      }
+
       await employeeAPI.create(employeeData);
       setSuccess(
         `Employee created successfully! Default password: ${DEFAULT_PASSWORD}`
@@ -194,6 +206,7 @@ const HRDashboard = () => {
         institute: "",
         branch: "",
         joiningDate: "",
+        reportingRoleId: "",
       });
       fetchInitialData();
     } catch (err) {
@@ -1421,6 +1434,42 @@ const HRDashboard = () => {
                           </select>
                         </div>
                       )}
+
+                    {/* Reporting To Field */}
+                    <div className="form-group full-width">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Reporting To
+                      </label>
+                      <select
+                        className="glass-input"
+                        value={createForm.reportingRoleId}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            reportingRoleId: e.target.value,
+                          })
+                        }
+                      >
+                        <option value="">-- Select Reporting To --</option>
+                        {reportingRoles.map((role) => (
+                          <option key={role._id} value={role._id}>
+                            {role.designationName} ({role.institute})
+                          </option>
+                        ))}
+                      </select>
+                      {reportingRoles.length === 0 && (
+                        <small style={{ color: '#6b7280', marginTop: '4px', display: 'block' }}>
+                          No active reporting hierarchy found
+                        </small>
+                      )}
+                    </div>
 
                     {/* Joining Date Field */}
                     <div className="form-group full-width">
@@ -2954,6 +3003,7 @@ const HRDashboard = () => {
                           <th>Role</th>
                           <th>Institute</th>
                           <th>Branch</th>
+                          <th>Reporting To</th>
                           <th>Issues</th>
                         </tr>
                       </thead>
@@ -2971,6 +3021,25 @@ const HRDashboard = () => {
                             <td>{row.role}</td>
                             <td>{row.instituteCode}</td>
                             <td>{row.branchCode}</td>
+                            <td>
+                              <select
+                                className="bulk-reporting-select"
+                                value={bulkUploadData[idx]?.reportingRoleId || ''}
+                                onChange={(e) => {
+                                  const updated = [...bulkUploadData];
+                                  updated[idx] = { ...updated[idx], reportingRoleId: e.target.value };
+                                  setBulkUploadData(updated);
+                                }}
+                                disabled={!row.isValid}
+                              >
+                                <option value="">-- Select --</option>
+                                {reportingRoles.map((role) => (
+                                  <option key={role._id} value={role._id}>
+                                    {role.designationName} ({role.institute})
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
                             <td className="issues-cell">
                               {row.errors.length > 0 && (
                                 <div className="error-list">
@@ -3227,6 +3296,10 @@ const HRDashboard = () => {
           </div>
         </div>
       )}
+
+      {/* Hierarchy Tab */}
+      {activeTab === "hierarchy" && <Hierarchy />}
+      
     </HRLayout>
   );
 };

@@ -278,5 +278,25 @@ export const rolePriorityAPI = {
   reset: () => api.post('/roles/priorities/reset')
 };
 
+// Hierarchy API (HR only - Manage organizational hierarchy)
+export const hierarchyAPI = {
+  getActive: (purpose) => api.get('/hierarchy/active', { params: { purpose } }),
+  getReportingRoles: () => api.get('/hierarchy/reporting-roles'),
+  getAll: (purpose) => api.get('/hierarchy/all', { params: purpose ? { purpose } : {} }),
+  getById: (id) => api.get(`/hierarchy/${id}`),
+  create: (data) => api.post('/hierarchy/create', data),
+  update: (id, data) => api.put(`/hierarchy/${id}`, data),
+  activate: (id) => api.post(`/hierarchy/${id}/activate`),
+  createNewVersion: (id) => api.post(`/hierarchy/${id}/new-version`),
+  delete: (id) => api.delete(`/hierarchy/${id}`),
+  // Role management within hierarchy
+  addRole: (hierarchyId, roleData) => api.post(`/hierarchy/${hierarchyId}/role`, roleData),
+  updateRole: (hierarchyId, roleId, data) => api.put(`/hierarchy/${hierarchyId}/role/${roleId}`, data),
+  deleteRole: (hierarchyId, roleId) => api.delete(`/hierarchy/${hierarchyId}/role/${roleId}`),
+  // Template management
+  getDefaultTemplate: (purpose) => api.get('/hierarchy/template/default', { params: { purpose } }),
+  saveAsTemplate: (id, templateName) => api.post(`/hierarchy/${id}/save-template`, { templateName })
+};
+
 export default api;
 

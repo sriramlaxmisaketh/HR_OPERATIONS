@@ -4,6 +4,7 @@ import EmployeeCreationLog from '../models/EmployeeCreationLog.js';
 import VerificationComment from '../models/VerificationComment.js';
 import Institute from '../models/Institute.js';
 import Branch from '../models/Branch.js';
+import HierarchyRole from '../models/HierarchyRole.js';
 import { createNotification } from './notificationController.js';
 import { sendEarlyActivationEmail } from '../utils/emailService.js';
 
@@ -36,7 +37,7 @@ const calculateNextAppraisalDate = (doj) => {
 // @access  Private (HR only)
 const createEmployee = async (req, res) => {
   try {
-    const { username, password, role, branch, institute, employeeId, joiningDate } = req.body;
+    const { username, password, role, branch, institute, employeeId, joiningDate, reportingRoleId } = req.body;
 
     // Validate required fields
     if (!username || !password || !role || !institute) {
@@ -79,6 +80,19 @@ const createEmployee = async (req, res) => {
     const dojDate = joiningDate ? new Date(joiningDate) : null;
     const calculatedAppraisalDate = calculateNextAppraisalDate(dojDate);
 
+    // Look up reporting role if provided
+    let reportingToPosition = '';
+    if (reportingRoleId) {
+      try {
+        const reportingRole = await HierarchyRole.findById(reportingRoleId);
+        if (reportingRole) {
+          reportingToPosition = `${reportingRole.designationName} (${reportingRole.institute})`;
+        }
+      } catch (err) {
+        console.error('Error looking up reporting role:', err);
+      }
+    }
+
     // Create employee profile (for all roles) with HR-provided data
     const profileData = {
       userId: user._id,
@@ -89,7 +103,8 @@ const createEmployee = async (req, res) => {
       professionalInfo: {
         doj: dojDate,
         physicalDoj: dojDate,
-        expectedAppraisalDate: calculatedAppraisalDate
+        expectedAppraisalDate: calculatedAppraisalDate,
+        reportingToPosition: reportingToPosition
       },
       verificationStatus: {
         status: 'pending_details'
@@ -1056,6 +1071,19 @@ const bulkCreateEmployees = async (req, res) => {
         // Auto-calculate expected appraisal date from joining date (10 days before DOJ anniversary)
         const calculatedAppraisalDate = calculateNextAppraisalDate(joiningDate);
 
+        // Look up reporting role if provided
+        let reportingToPosition = '';
+        if (emp.reportingRoleId) {
+          try {
+            const reportingRole = await HierarchyRole.findById(emp.reportingRoleId);
+            if (reportingRole) {
+              reportingToPosition = `${reportingRole.designationName} (${reportingRole.institute})`;
+            }
+          } catch (err) {
+            console.error('Error looking up reporting role for bulk create:', err);
+          }
+        }
+
         // Create employee profile
         const profileData = {
           userId: user._id,
@@ -1066,7 +1094,8 @@ const bulkCreateEmployees = async (req, res) => {
           professionalInfo: {
             doj: joiningDate,
             physicalDoj: joiningDate,
-            expectedAppraisalDate: calculatedAppraisalDate
+            expectedAppraisalDate: calculatedAppraisalDate,
+            reportingToPosition: reportingToPosition
           },
           verificationStatus: {
             status: 'pending_details'

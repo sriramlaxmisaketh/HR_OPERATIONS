@@ -1,0 +1,107 @@
+/* ===== Role Node (React Flow Custom Node) ===== */
+.role-node {
+  min-width: 250px;
+  border-radius: 16px;
+  padding: 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  border: 2px solid rgba(99, 102, 241, 0.3);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.role-node.selected {
+  border-color: #6366f1;
+  box-shadow: 0 15px 40px rgba(99, 102, 241, 0.3), 0 0 0 4px rgba(99, 102, 241, 0.2);
+  transform: scale(1.05);
+}
+
+.role-node-content {
+  padding: 20px;
+  background: #ffffff;
+}
+
+.role-node-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.role-designation {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.3;
+  flex: 1;
+}
+
+.role-node-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.role-node:hover .role-node-actions {
+  opacity: 1;
+}
+
+.role-node-action-btn {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 6px;
+  padding: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.role-node-action-btn:hover {
+  background: #e2e8f0;
+  transform: scale(1.1);
+}
+
+.role-node-action-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: #475569;
+}
+
+.role-node-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.role-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.role-detail-item svg {
+  width: 14px;
+  height: 14px;
+  stroke: #94a3b8;
+  flex-shrink: 0;
+}
+
+/* React Flow Handles */
+.role-node-handle {
+  width: 12px !important;
+  height: 12px !important;
+  background: #fff !important;
+  border: 3px solid #8b5cf6 !important;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4) !important;
+}
+
+.role-node-handle:hover {
+  background: #8b5cf6 !important;
+  transform: scale(1.3);
+}

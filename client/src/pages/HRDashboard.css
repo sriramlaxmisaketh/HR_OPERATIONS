@@ -3427,3 +3427,33 @@
 .biodata-table td:nth-child(5) {
   text-align: center;
 }
+
+/* ===== BULK UPLOAD REPORTING DROPDOWN ===== */
+.bulk-reporting-select {
+  width: 100%;
+  min-width: 150px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(79, 70, 229, 0.2);
+  font-size: 0.8rem;
+  background: white;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.bulk-reporting-select:hover:not(:disabled) {
+  border-color: var(--primary-accent);
+}
+
+.bulk-reporting-select:focus {
+  outline: none;
+  border-color: var(--primary-accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.bulk-reporting-select:disabled {
+  background: #f3f4f6;
+  color: #9ca3af;
+  cursor: not-allowed;
+}

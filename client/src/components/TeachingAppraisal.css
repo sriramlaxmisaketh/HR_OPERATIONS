@@ -680,6 +680,7 @@
 .input-number {
   text-align: center;
   -moz-appearance: textfield;
+  appearance: textfield;
   font-weight: 700;
   color: #2563eb;
 }
