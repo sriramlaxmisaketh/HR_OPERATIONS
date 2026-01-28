@@ -7,7 +7,6 @@ import HRLayout from "./HRLayout";
 import { formatDisplayName } from "../utils/formatDisplayName";
 import "./HRDashboard.css";
 import VerificationPanel from "../components/VerificationPanel";
-import RoleManagement from "../components/RoleManagement";
 import Hierarchy from "./Hierarchy";
 
 const HRDashboard = () => {

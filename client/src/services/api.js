@@ -268,16 +268,6 @@ export const testingAPI = {
   confirm: (data, academicYear, section = 'A') => api.post('/testing/confirm', { data, academicYear, section })
 };
 
-// Role Priority API (HR only - Manage role priorities)
-export const rolePriorityAPI = {
-  getAll: () => api.get('/roles/priorities'),
-  getList: () => api.get('/roles/list'),
-  update: (priorities) => api.put('/roles/priorities', { priorities }),
-  create: (roleData) => api.post('/roles/create', roleData),
-  delete: (id) => api.delete(`/roles/${id}`),
-  reset: () => api.post('/roles/priorities/reset')
-};
-
 // Hierarchy API (HR only - Manage organizational hierarchy)
 export const hierarchyAPI = {
   getActive: (purpose) => api.get('/hierarchy/active', { params: { purpose } }),

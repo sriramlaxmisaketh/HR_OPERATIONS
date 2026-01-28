@@ -15,7 +15,6 @@ import appraisalRoutes from './routes/appraisalRoutes.js';
 import hodRoutes from './routes/hodRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import testingRoutes from './routes/testingRoutes.js';
-import rolePriorityRoutes from './routes/rolePriorityRoutes.js';
 import hierarchyRoutes from './routes/hierarchyRoutes.js';
 import seedData from './utils/seedData.js';
 import { startScheduler } from './utils/scheduler.js';
@@ -59,7 +58,6 @@ app.use('/api/appraisal', appraisalRoutes);
 app.use('/api/hod', hodRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/testing', testingRoutes);
-app.use('/api/roles', rolePriorityRoutes);
 app.use('/api/hierarchy', hierarchyRoutes);
 
 // Health check endpoint
