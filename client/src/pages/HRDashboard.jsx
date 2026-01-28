@@ -3139,12 +3139,6 @@ const HRDashboard = () => {
           </div>
         )}
 
-        {/* Manage Roles Tab */}
-        {activeTab === "manage" && (
-          <div className="manage-section fade-enter-active">
-            <RoleManagement />
-          </div>
-        )}
       </div>
 
       {/* Early Activation Modal */}
