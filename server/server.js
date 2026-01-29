@@ -30,8 +30,17 @@ connectDB().then(() => {
 
 const app = express();
 
-// Middleware
-app.use(cors());
+// Middleware - CORS configuration for Cloudflare proxy
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  credentials: false
+}));
+
+// Handle preflight requests
+app.options('*', cors());
+
 app.use(express.json());
 
 // Rate limiter for auth routes (prevents brute-force attacks)
