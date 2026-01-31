@@ -210,7 +210,13 @@ const HrProfile = () => {
             }}
           >
             <img
-              src={profile.personalInfo?.profilePicture ? `${BASE_URL}${profile.personalInfo.profilePicture}` : '/default-avatar.png'}
+              src={
+                profile.personalInfo?.profilePicture 
+                  ? (profile.personalInfo.profilePicture.startsWith('http') 
+                      ? profile.personalInfo.profilePicture 
+                      : `${BASE_URL}${profile.personalInfo.profilePicture}`)
+                  : '/default-avatar.png'
+              }
               alt="Profile"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               onError={(e) => { e.target.src = '/default-avatar.png'; }}

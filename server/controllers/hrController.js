@@ -79,8 +79,8 @@ export const uploadAvatar = async (req, res) => {
             profile = new HRProfile({ userId: req.user._id });
         }
 
-        // Store relative path
-        profile.personalInfo.profilePicture = `/uploads/${req.file.filename}`;
+        // Store Cloudinary URL
+        profile.personalInfo.profilePicture = req.file.path;
         await profile.save();
 
         res.json({

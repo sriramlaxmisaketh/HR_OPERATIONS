@@ -1,6 +1,6 @@
 import express from 'express';
 import { protect, requireHR } from '../middleware/authMiddleware.js';
-import upload from '../middleware/uploadMiddleware.js';
+import { uploadProfilePicture } from '../config/cloudinary.js';
 import { getHRProfile, updateHRProfile, uploadAvatar } from '../controllers/hrController.js';
 
 const router = express.Router();
@@ -12,6 +12,6 @@ router.use(requireHR);
 // Profile routes
 router.get('/profile', getHRProfile);
 router.put('/profile', updateHRProfile);
-router.post('/profile/avatar', upload.single('avatar'), uploadAvatar);
+router.post('/profile/avatar', uploadProfilePicture.single('avatar'), uploadAvatar);
 
 export default router;
