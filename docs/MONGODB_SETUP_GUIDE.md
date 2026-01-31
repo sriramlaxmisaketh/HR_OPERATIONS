@@ -187,8 +187,12 @@ sudo iptables -I INPUT -p tcp --dport 27017 -j ACCEPT
 ## Step 4.1: Export Data from Atlas
 
 ```bash
-mongodump --uri="mongodb+srv://adminhr:admin%40123@gnitc.23vozwy.mongodb.net/hr_management" --out=/tmp/atlas_backup
+mongodump --uri="mongodb+srv://<USERNAME>:<PASSWORD>@<YOUR-CLUSTER>.mongodb.net/hr_management" --out=/tmp/atlas_backup
 ```
+
+> **Note:** Replace `<USERNAME>`, `<PASSWORD>`, and `<YOUR-CLUSTER>` with your actual MongoDB Atlas credentials.
+
+````
 
 **What you'll see:** Progress messages about collections being exported.
 
@@ -198,7 +202,7 @@ mongodump --uri="mongodb+srv://adminhr:admin%40123@gnitc.23vozwy.mongodb.net/hr_
 
 ```bash
 mongorestore --db hr_management /tmp/atlas_backup/hr_management
-```
+````
 
 **What you'll see:** Progress messages about documents being restored.
 
@@ -262,7 +266,7 @@ nano .env
 Find this line:
 
 ```
-MONGODB_URI=mongodb+srv://adminhr:admin%40123@gnitc.23vozwy.mongodb.net/hr_management
+MONGODB_URI=mongodb+srv://<USERNAME>:<PASSWORD>@<YOUR-CLUSTER>.mongodb.net/hr_management
 ```
 
 Change it to:

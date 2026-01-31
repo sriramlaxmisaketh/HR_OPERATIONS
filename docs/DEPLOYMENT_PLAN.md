@@ -134,7 +134,7 @@ graph TD
 
 ```bash
 # Node 1
-ssh ubuntu@80.225.254.249
+ssh -i <your-key-file> ubuntu@80.225.254.249
 
 # Node 2
 ssh -i node2-ssh-key.key ubuntu@80.225.207.71

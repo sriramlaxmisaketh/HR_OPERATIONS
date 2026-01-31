@@ -13,25 +13,46 @@ echo "=== Configuring Node 2 to connect to Node 1's MongoDB ==="
 echo "Using Node 1 Private IP: $NODE1_PRIVATE_IP"
 
 # Step 1: Backup current .env
+# Step 1: Backup current .env
 echo "[1/3] Backing up current .env..."
-cd ~/HR-Application/server
-cp .env .env.backup.$(date +%Y%m%d)
+cd ~/HR-Application/server || { echo "Failed to cd to server directory"; exit 1; }
+cp .env ".env.backup.$(date +%Y%m%d)"
 
 # Step 2: Update .env with Node 1's MongoDB
 echo "[2/3] Updating .env file..."
+
+# Securely prompt for secrets
+echo "Enter JWT_SECRET (Press Enter for default):"
+read -s JWT_SECRET_INPUT
+JWT_SECRET="${JWT_SECRET_INPUT:-hr_management_jwt_secret_key_2024}"
+echo ""
+
+echo "Enter CLOUDINARY_CLOUD_NAME:"
+read CLOUDINARY_CLOUD_NAME
+
+echo "Enter CLOUDINARY_API_KEY:"
+read CLOUDINARY_API_KEY
+
+echo "Enter CLOUDINARY_API_SECRET:"
+read -s CLOUDINARY_API_SECRET
+echo ""
+
+if [[ -z "$CLOUDINARY_CLOUD_NAME" || -z "$CLOUDINARY_API_KEY" || -z "$CLOUDINARY_API_SECRET" ]]; then
+    echo "Warning: Cloudinary credentials missing. File uploads may fail."
+fi
+
 cat > .env << EOF
 MONGODB_URI=mongodb://${NODE1_PRIVATE_IP}:27017/hr_management
-JWT_SECRET=hr_management_jwt_secret_key_2024
+JWT_SECRET=${JWT_SECRET}
 PORT=5000
 
 # Cloudinary Configuration
-CLOUDINARY_CLOUD_NAME=dle1zhgwe
-CLOUDINARY_API_KEY=841249117621176
-CLOUDINARY_API_SECRET=RhD88Ui9_-VctXqH63jdORYlOTc
+CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
 EOF
 
-echo ".env updated with:"
-cat .env
+echo ".env updated successfully (secrets hidden)"
 
 # Step 3: Restart PM2
 echo "[3/3] Restarting PM2..."

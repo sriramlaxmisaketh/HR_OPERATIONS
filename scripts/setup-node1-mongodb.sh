@@ -27,19 +27,35 @@ sudo systemctl enable mongod
 
 # Step 5: Configure MongoDB for remote access
 echo "[5/7] Configuring MongoDB for remote access..."
-sudo sed -i 's/bindIp: 127.0.0.1/bindIp: 0.0.0.0/' /etc/mongod.conf
+# Enable MongoDB Authentication
+echo "Enabling MongoDB authentication..."
+sudo sed -i '/^#security:/a security:\n  authorization: enabled' /etc/mongod.conf
+
 sudo systemctl restart mongod
 
-# Step 6: Open firewall port
-echo "[6/7] Opening firewall port 27017..."
-sudo iptables -I INPUT -p tcp --dport 27017 -j ACCEPT
-sudo apt install -y iptables-persistent
-echo "y" | sudo netfilter-persistent save
+# Create Admin User (Interactive)
+echo "---------------------------------------------------------"
+echo "Create MongoDB Admin User"
+echo "---------------------------------------------------------"
+echo "Enter password for 'admin' user:"
+read -s ADMIN_PASSWORD
+echo ""
+mongosh admin --eval "db.createUser({user: 'admin', pwd: '$ADMIN_PASSWORD', roles: ['root']})"
 
-# Step 7: Copy data from Atlas (keeping Atlas as backup)
-echo "[7/7] Copying data from Atlas (Atlas remains untouched as backup)..."
-mongodump --uri="mongodb+srv://adminhr:admin%40123@gnitc.23vozwy.mongodb.net/hr_management" --out=/tmp/atlas_backup
-mongorestore --db hr_management /tmp/atlas_backup/hr_management
+# Step 7: Copy data from Atlas (Secure Prompt)
+echo "[7/7] Copying data from Atlas..."
+echo "Enter your MongoDB Atlas Connection String (e.g. mongodb+srv://...):"
+read ATLAS_URI
+
+if [ -n "$ATLAS_URI" ]; then
+    echo "Dumping data from Atlas..."
+    mongodump --uri="$ATLAS_URI" --out=/tmp/atlas_backup
+    
+    echo "Restoring to local MongoDB..."
+    mongorestore --uri="mongodb://admin:$ADMIN_PASSWORD@localhost:27017" --db hr_management /tmp/atlas_backup/hr_management --authenticationDatabase admin
+else
+    echo "Skipping data migration (no URI provided)."
+fi
 
 echo "=== MongoDB Installation Complete ==="
 echo ""
