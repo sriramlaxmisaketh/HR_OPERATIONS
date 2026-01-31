@@ -1,84 +1,93 @@
-# HR Application
+# 🏢 HR Management System
 
-A comprehensive Human Resources Management System built with React and Node.js.
+![Deployment Status](https://img.shields.io/badge/Deployment-Live-success?style=for-the-badge&logo=oracle)
+![Stack](https://img.shields.io/badge/Stack-MERN-blue?style=for-the-badge&logo=react)
+![Infrastructure](https://img.shields.io/badge/Infra-Oracle_Cloud_%2B_Cloudflare-orange?style=for-the-badge)
 
-## Features
+A robust, enterprise-grade Human Resources Management System deployed on a high-availability Oracle Cloud cluster.
 
-- 👥 **Employee Management** - Create, update, and manage employee records
-- 📊 **Appraisal System** - Teaching and research appraisal workflows
-- 🏢 **Hierarchy Management** - Organizational structure with reporting hierarchy
-- 🔐 **Role-Based Access** - HR, HOD, and Employee access levels
-- 📧 **Email Notifications** - Automated email alerts
+## 🚀 Deployment Status (Production)
 
-## Tech Stack
+The application is currently live and running on a **2-Node High Availability Cluster**.
 
-| Layer    | Technology        |
-| -------- | ----------------- |
-| Frontend | React.js          |
-| Backend  | Node.js + Express |
-| Database | MongoDB           |
-| Styling  | CSS               |
+| Component              | Status        | Details                                     |
+| ---------------------- | ------------- | ------------------------------------------- |
+| **Frontend**           | 🟢 **Online** | Hosted on **Cloudflare Pages** (Global CDN) |
+| **API Load Balancer**  | 🟢 **Online** | **Cloudflare Worker** (Smart Routing)       |
+| **Node 1 (Primary)**   | 🟢 **Online** | Oracle Cloud Ampere (`80.225.254.249`)      |
+| **Node 2 (Secondary)** | 🟢 **Online** | Oracle Cloud Micro (`80.225.207.71`)        |
+| **Database**           | 🟢 **Online** | **MongoDB 7.0** (Self-Hosted on Node 1)     |
 
-## Getting Started
+> **Last Major Update**: Migrated from MongoDB Atlas to Local MongoDB on Jan 31, 2026.
 
-### Prerequisites
+---
 
-- Node.js v18+
-- MongoDB
-- npm or yarn
+## 🛠️ Tech Stack & Architecture
 
-### Installation
+### Core
 
-1. Clone the repository
+- **Frontend**: React.js (Vite)
+- **Backend**: Node.js + Express
+- **Database**: MongoDB 7.0 (Local Replica Ready)
+
+### Infrastructure
+
+- **Cloud Provider**: Oracle Cloud Infrastructure (OCI)
+- **Frontend Hosting**: Cloudflare Pages
+- **Load Balancing**: Cloudflare Workers
+- **Process Management**: PM2
+
+---
+
+## 📂 Documentation
+
+- [📜 Deployment Master Plan](docs/DEPLOYMENT_PLAN.md) - Detailed 6-Node scaling roadmap.
+- [🔧 MongoDB Setup Guide](docs/MONGODB_SETUP_GUIDE.md) - How we migrated to local DB.
+
+---
+
+## ⚡ Quick Start (Local Development)
+
+### 1. Clone & Install
 
 ```bash
 git clone https://github.com/SonathiTharun/HR-Application.git
 cd HR-Application
+
+# Install Backend
+cd server && npm install
+
+# Install Frontend
+cd ../client && npm install
 ```
 
-2. Install server dependencies
+### 2. Configure Environment
+
+Create `.env` in `server/` directory:
+
+```env
+PORT=5000
+MONGODB_URI=mongodb://localhost:27017/hr_app
+JWT_SECRET=your_secret_key
+CLOUDINARY_CLOUD_NAME=...
+```
+
+### 3. Run
 
 ```bash
-cd server
-npm install
+# Backend
+cd server && npm run dev
+
+# Frontend
+cd client && npm run dev
 ```
 
-3. Install client dependencies
+---
 
-```bash
-cd ../client
-npm install
-```
+## 👥 Contributors
 
-4. Set up environment variables (create `.env` in server folder)
+- **Sonathi Tharun** - Lead Developer & DevOps
 
-5. Run the application
+---
 
-```bash
-# Terminal 1 - Start server
-cd server
-npm start
-
-# Terminal 2 - Start client
-cd client
-npm run dev
-```
-
-## Project Structure
-
-```
-HR-Application/
-├── client/          # React frontend
-│   ├── src/
-│   │   ├── components/
-│   │   └── pages/
-├── server/          # Node.js backend
-│   ├── controllers/
-│   ├── models/
-│   └── routes/
-└── docs/            # Documentation
-```
-
-## License
-
-This project is proprietary software for GNITC.
+_© 2026 GNITC. All Rights Reserved._
