@@ -8,17 +8,18 @@ A robust, enterprise-grade Human Resources Management System deployed on a high-
 
 ## 🚀 Deployment Status (Production)
 
-The application is currently live and running on a **2-Node High Availability Cluster**.
+The application is currently live and running on a **Secure 2-Node Cluster**.
 
-| Component              | Status        | Details                                     |
-| ---------------------- | ------------- | ------------------------------------------- |
-| **Frontend**           | 🟢 **Online** | Hosted on **Cloudflare Pages** (Global CDN) |
-| **API Load Balancer**  | 🟢 **Online** | **Cloudflare Worker** (Smart Routing)       |
-| **Node 1 (Primary)**   | 🟢 **Online** | Oracle Cloud Ampere (`80.225.254.249`)      |
-| **Node 2 (Secondary)** | 🟢 **Online** | Oracle Cloud Micro (`80.225.207.71`)        |
-| **Database**           | 🟢 **Online** | **MongoDB 7.0** (Self-Hosted on Node 1)     |
+| Component              | Status         | Details                                     |
+| ---------------------- | -------------- | ------------------------------------------- |
+| **Frontend**           | 🟢 **Online**  | Hosted on **Cloudflare Pages** (Global CDN) |
+| **API Load Balancer**  | 🟢 **Online**  | **Cloudflare Worker** (Smart Routing)       |
+| **Node 1 (Primary)**   | 🟢 **Online**  | Oracle Cloud Ampere (`80.225.254.249`)      |
+| **Node 2 (Secondary)** | 🟢 **Online**  | Oracle Cloud Micro (`80.225.207.71`)        |
+| **Database**           | 🔒 **Secured** | **MongoDB 7.0** (Auth Enabled, Local)       |
 
-> **Last Major Update**: Migrated from MongoDB Atlas to Local MongoDB on Jan 31, 2026.
+> **Last Major Update**: **Security Hardening Completed** on Jan 31, 2026.
+> _Removed hardcoded secrets, enabled DB authentication, and secured scripts._
 
 ---
 

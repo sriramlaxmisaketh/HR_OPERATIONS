@@ -35,3 +35,4 @@ node2-ssh-key.key
 oci-retry.ps1
 retry-ampere.sh
 create-node2.sh
+retry-bot.key

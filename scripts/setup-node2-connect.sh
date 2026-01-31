@@ -22,9 +22,16 @@ cp .env ".env.backup.$(date +%Y%m%d)"
 echo "[2/3] Updating .env file..."
 
 # Securely prompt for secrets
-echo "Enter JWT_SECRET (Press Enter for default):"
+echo "Enter JWT_SECRET (Press Enter to auto-generate):"
 read -s JWT_SECRET_INPUT
-JWT_SECRET="${JWT_SECRET_INPUT:-hr_management_jwt_secret_key_2024}"
+if [ -z "$JWT_SECRET_INPUT" ]; then
+    # Generate a random 32-byte hex string
+    JWT_SECRET=$(openssl rand -hex 32)
+    echo "Generated Random JWT Secret: $JWT_SECRET"
+    echo "Note: Copy this secret if you need to share it with other nodes!"
+else
+    JWT_SECRET="$JWT_SECRET_INPUT"
+fi
 echo ""
 
 echo "Enter CLOUDINARY_CLOUD_NAME:"
