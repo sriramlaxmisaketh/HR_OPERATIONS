@@ -223,9 +223,14 @@ const HRLayout = ({
           >
             {userProfile?.personalInfo?.profilePicture ? (
               <img
-                src={userProfile.personalInfo.profilePicture.startsWith('http') 
-                  ? userProfile.personalInfo.profilePicture 
-                  : `${BASE_URL}${userProfile.personalInfo.profilePicture}`}
+                src={(() => {
+                  const pic = userProfile.personalInfo.profilePicture;
+                  if (pic.startsWith('http')) return pic;
+                  // Ensure we don't end up with double slashes or missing slash
+                  const baseUrl = BASE_URL.endsWith('/') ? BASE_URL.slice(0, -1) : BASE_URL;
+                  const path = pic.startsWith('/') ? pic : `/${pic}`;
+                  return `${baseUrl}${path}`;
+                })()}
                 alt="Profile"
                 onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
               />

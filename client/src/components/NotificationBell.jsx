@@ -73,7 +73,9 @@ const NotificationBell = ({ notifications = [], onMarkAllRead, onNotificationCli
             const newestUnread = displayNotifications.find(n => !n.read);
             if (newestUnread) {
                 setToast(newestUnread);
-                setTimeout(() => setToast(null), 5000);
+                // Clear existing timer if any
+                const timer = setTimeout(() => setToast(null), 5000);
+                return () => clearTimeout(timer);
             }
         }
         prevUnreadCountRef.current = unreadCount;
@@ -136,7 +138,11 @@ const NotificationBell = ({ notifications = [], onMarkAllRead, onNotificationCli
 
     return (
         <>
-            <div className="notification-bell-container" ref={dropdownRef}>
+            <div 
+                className="notification-bell-container" 
+                ref={dropdownRef}
+                onMouseLeave={() => setIsOpen(false)}
+            >
                 <button 
                     className={`notification-bell-btn ${unreadCount > 0 ? 'has-notifications' : ''} ${isShaking ? 'shake' : ''}`}
                     onClick={handleToggle}

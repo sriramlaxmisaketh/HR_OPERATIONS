@@ -7,6 +7,7 @@ import EmployeeHome from './pages/EmployeeHome';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import TestingDashboard from './pages/TestingDashboard';
 import HODHome from './pages/HODHome';
+import AutoLogout from './components/AutoLogout';
 
 // Protected Route component
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -75,6 +76,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <AutoLogout />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<DashboardRedirect />} />

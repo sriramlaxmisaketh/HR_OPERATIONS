@@ -920,37 +920,42 @@ const EmployeeDashboard = () => {
   const validateForm = () => {
     const errors = [];
 
-    // Basic Info - Required
-    if (!formData.basicInfo.name?.trim()) errors.push('First Name is required');
-    if (!formData.basicInfo.surname?.trim()) errors.push('Surname is required');
-    if (!formData.basicInfo.dateOfBirth) errors.push('Date of Birth is required');
-    if (!formData.basicInfo.gender) errors.push('Gender is required');
+    // If profile is already verified/approved (R&D Read-Only mode), we SKIP validation of core fields
+    // This allows verified users to submit new R&D items without being blocked by legacy data issues in core fields
+    // which they cannot edit anyway.
+    if (!isRndReadOnly()) {
+      // Basic Info - Required
+      if (!formData.basicInfo.name?.trim()) errors.push('First Name is required');
+      if (!formData.basicInfo.surname?.trim()) errors.push('Surname is required');
+      if (!formData.basicInfo.dateOfBirth) errors.push('Date of Birth is required');
+      if (!formData.basicInfo.gender) errors.push('Gender is required');
 
-    // Contact Info - Required
-    if (!formData.contactInfo.mobile?.trim()) errors.push('Mobile number is required');
-    if (!formData.contactInfo.personalEmail?.trim()) errors.push('Personal Email is required');
+      // Contact Info - Required
+      if (!formData.contactInfo.mobile?.trim()) errors.push('Mobile number is required');
+      if (!formData.contactInfo.personalEmail?.trim()) errors.push('Personal Email is required');
 
-    // Professional Info - Required
-    if (!formData.professionalInfo.doj) errors.push('Date of Joining is required');
-    if (!formData.professionalInfo.departmentName?.trim()) errors.push('Department is required');
-    if (!formData.professionalInfo.designation?.trim()) errors.push('Designation is required');
+      // Professional Info - Required
+      if (!formData.professionalInfo.doj) errors.push('Date of Joining is required');
+      if (!formData.professionalInfo.departmentName?.trim()) errors.push('Department is required');
+      if (!formData.professionalInfo.designation?.trim()) errors.push('Designation is required');
 
-    // Identity Proof - At least one required
-    const hasIdentityProof = documents.aadhar || documents.pan || documents.voterId || documents.passport ||
-      formData.identityInfo.aadhar?.trim() || formData.identityInfo.pan?.trim() ||
-      formData.identityInfo.voterId?.trim() || formData.identityInfo.passport?.trim();
-    if (!hasIdentityProof) errors.push('At least one Identity Proof (Aadhar/PAN/Voter ID/Passport) is required');
+      // Identity Proof - At least one required
+      const hasIdentityProof = documents.aadhar || documents.pan || documents.voterId || documents.passport ||
+        formData.identityInfo.aadhar?.trim() || formData.identityInfo.pan?.trim() ||
+        formData.identityInfo.voterId?.trim() || formData.identityInfo.passport?.trim();
+      if (!hasIdentityProof) errors.push('At least one Identity Proof (Aadhar/PAN/Voter ID/Passport) is required');
 
-    // Education Files - Required
-    if (!certificates.matriculation) errors.push('Matriculation Certificate is required');
-    if (!certificates.intermediate) errors.push('Intermediate Certificate is required');
+      // Education Files - Required
+      if (!certificates.matriculation) errors.push('Matriculation Certificate is required');
+      if (!certificates.intermediate) errors.push('Intermediate Certificate is required');
 
-    // UG minimum required (at least consolidated or degree from ANY UG entry)
-    // Check both the certificates state (backward compat) and formData.educationUG array (new structure)
-    const hasUGFromCertificates = certificates.ugDegree || certificates.ugConsolidated;
-    const hasUGFromFormData = formData.educationUG?.some(ug => ug.degreeCertificate || ug.consolidatedMarks);
-    if (!hasUGFromCertificates && !hasUGFromFormData) {
-      errors.push('UG Degree or Consolidated Marks Memo is required');
+      // UG minimum required (at least consolidated or degree from ANY UG entry)
+      // Check both the certificates state (backward compat) and formData.educationUG array (new structure)
+      const hasUGFromCertificates = certificates.ugDegree || certificates.ugConsolidated;
+      const hasUGFromFormData = formData.educationUG?.some(ug => ug.degreeCertificate || ug.consolidatedMarks);
+      if (!hasUGFromCertificates && !hasUGFromFormData) {
+        errors.push('UG Degree or Consolidated Marks Memo is required');
+      }
     }
 
     return errors;
