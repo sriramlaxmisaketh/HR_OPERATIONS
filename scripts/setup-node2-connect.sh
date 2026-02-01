@@ -7,7 +7,7 @@
 # IMPORTANT: Replace NODE1_PRIVATE_IP with the actual private IP from Node 1
 # You get this by running: ip addr show | grep "inet 10\." on Node 1
 
-NODE1_PRIVATE_IP="${1:-10.0.0.XXX}"  # Pass as argument or replace XXX
+NODE1_PRIVATE_IP="${1:-10.0.0.232}"  # Pass as argument or replace XXX
 
 echo "=== Configuring Node 2 to connect to Node 1's MongoDB ==="
 echo "Using Node 1 Private IP: $NODE1_PRIVATE_IP"

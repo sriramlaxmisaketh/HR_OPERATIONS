@@ -6,6 +6,7 @@ import * as XLSX from "xlsx";
 import HRLayout from "./HRLayout";
 import { formatDisplayName } from "../utils/formatDisplayName";
 import "./HRDashboard.css";
+import HRAppraisalDashboard from "../components/HRAppraisalDashboard";
 import VerificationPanel from "../components/VerificationPanel";
 import Hierarchy from "./Hierarchy";
 
@@ -1145,6 +1146,16 @@ const HRDashboard = () => {
                 </div>
               </div>
             </div>
+          )}
+
+
+          {/* Appraisal Management Dashboard */}
+          {activeTab === "appraisals" && (
+            <HRAppraisalDashboard 
+              employees={employees}
+              onToggleAppraisal={handleToggleAppraisal}
+              branches={branches}
+            />
           )}
 
           {/* Create Employee Tab */}

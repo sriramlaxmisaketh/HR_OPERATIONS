@@ -36,3 +36,4 @@ oci-retry.ps1
 retry-ampere.sh
 create-node2.sh
 retry-bot.key
+setup-node2-connect.sh
