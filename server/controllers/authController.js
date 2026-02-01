@@ -122,6 +122,11 @@ const getUserProfile = async (req, res) => {
 const updatePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: 'Please provide both current and new password' });
+    }
+
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -141,6 +146,10 @@ const updatePassword = async (req, res) => {
     res.json({ message: 'Password updated successfully' });
   } catch (error) {
     console.error('Update password error:', error);
+    // enhance error message for schema validation errors
+    if (error.name === 'ValidationError') {
+        return res.status(400).json({ message: error.message });
+    }
     res.status(500).json({ message: 'Server error' });
   }
 };

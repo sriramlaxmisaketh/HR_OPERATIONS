@@ -141,6 +141,10 @@ const HrProfile = () => {
         setError("New passwords do not match");
         return;
     }
+    if (!passwordForm.newPassword.trim()) {
+        setError("New password cannot be empty");
+        return;
+    }
     setError("");
     setSuccess("");
     

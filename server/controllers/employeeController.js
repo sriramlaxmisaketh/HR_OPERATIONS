@@ -444,15 +444,22 @@ const updateCredentials = async (req, res) => {
     });
 
     // Validating and updating Employee ID if provided
-    if (username && username !== user.username) {
-        user.username = username.trim();
-    }
-    
-    // Update Employee Profile empId if provided
     if (req.body.employeeId) {
+        const empId = req.body.employeeId.trim();
+        
+        // Check for duplicate Employee ID
+        const existingProfile = await EmployeeProfile.findOne({ 
+            'basicInfo.empId': { $regex: new RegExp(`^${empId}$`, 'i') },
+            userId: { $ne: user._id } // Exclude current user
+        });
+
+        if (existingProfile) {
+            return res.status(400).json({ message: `Employee ID used by ${existingProfile.basicInfo.name || 'another user'}` });
+        }
+
         const empProfile = await EmployeeProfile.findOne({ userId: user._id });
         if (empProfile) {
-            empProfile.basicInfo.empId = req.body.employeeId.trim();
+            empProfile.basicInfo.empId = empId;
             await empProfile.save();
         }
     }
