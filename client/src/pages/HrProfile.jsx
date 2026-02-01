@@ -133,6 +133,10 @@ const HrProfile = () => {
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
+    if (!passwordForm.currentPassword) {
+        setError("Current password is required");
+        return;
+    }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
         setError("New passwords do not match");
         return;
@@ -511,6 +515,16 @@ const HrProfile = () => {
                 </div>
                 <div className="hr-card-body">
                     <form onSubmit={handlePasswordChange}>
+                        <div style={{ marginBottom: '12px' }}>
+                            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>Current Password</label>
+                            <input 
+                                type="password" 
+                                value={passwordForm.currentPassword}
+                                onChange={e => setPasswordForm(prev => ({...prev, currentPassword: e.target.value}))}
+                                placeholder="Enter current password"
+                                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.9rem' }}
+                            />
+                        </div>
                         <div style={{ marginBottom: '12px' }}>
                             <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '4px', display: 'block' }}>New Password</label>
                             <input 

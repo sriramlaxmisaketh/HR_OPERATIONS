@@ -8,19 +8,15 @@ const HRAppraisalDashboard = ({ employees, onToggleAppraisal, branches }) => {
 
   // Helper to check if appraisal is active for an employee
   const isAppraisalActive = (emp) => {
-    // Check if the expectedAppraisalDate is set and in the future/present
-    // OR if the system has a flag. 
-    // Based on user's previous code, it seems 'expectedAppraisalDate' presence implies it's active/scheduled?
-    // Or maybe we need to check a status. 
-    // Let's assume if expectedAppraisalDate is set, it's active/scheduled.
-    return emp.expectedAppraisalDate != null;
+    // Check system flag for appraisal status
+    return emp.profile?.appraisalStatus?.isActive === true;
   };
 
   const getFilteredEmployees = () => {
     return employees.filter(emp => {
         // Search
         const searchMatch = 
-            emp.username.toLowerCase().includes(searchTerm.toLowerCase()) || 
+            (emp.username && emp.username.toLowerCase().includes(searchTerm.toLowerCase())) || 
             (emp.employeeId && emp.employeeId.toLowerCase().includes(searchTerm.toLowerCase()));
         
         // Branch Filter
@@ -106,10 +102,10 @@ const HRAppraisalDashboard = ({ employees, onToggleAppraisal, branches }) => {
                                     <td>
                                         <div className="had-user-cell">
                                             <div className="had-avatar">
-                                                {emp.username.charAt(0).toUpperCase()}
+                                                {(emp.username || 'U').charAt(0).toUpperCase()}
                                             </div>
                                             <div>
-                                                <div className="had-name">{emp.username}</div>
+                                                <div className="had-name">{emp.username || 'Unknown Employee'}</div>
                                                 <div className="had-id">{emp.employeeId || 'No ID'}</div>
                                             </div>
                                         </div>
