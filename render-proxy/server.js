@@ -19,17 +19,34 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'Proxy is running' });
 });
 
-// Oracle Cloud backend URL
-const ORACLE_BACKEND = process.env.ORACLE_BACKEND_URL || 'http://80.225.254.249:5000';
+// Backends (Round Robin)
+const BACKENDS = [
+  process.env.ORACLE_BACKEND_URL || 'http://80.225.254.249:5000', // Node 1
+  process.env.NODE2_BACKEND_URL || 'http://80.225.207.71:5000'     // Node 2
+];
 
-// Proxy all /api requests to Oracle
+let currentIndex = 0;
+
+// Load Balancer Logic
+const getNextBackend = () => {
+    const backend = BACKENDS[currentIndex];
+    currentIndex = (currentIndex + 1) % BACKENDS.length;
+    return backend;
+};
+
+// Proxy all /api requests to Oracle Nodes
 app.use('/api', createProxyMiddleware({
-  target: ORACLE_BACKEND,
+  target: BACKENDS[0], // Default
+  router: (req) => {
+    const target = getNextBackend();
+    console.log(`[LB] ${req.method} ${req.path} -> ${target}`);
+    return target;
+  },
   changeOrigin: true,
   timeout: 30000,
   proxyTimeout: 30000,
   onProxyReq: (proxyReq, req, res) => {
-    console.log(`Proxying ${req.method} ${req.path} -> ${ORACLE_BACKEND}`);
+    // console.log(`Proxying ${req.method} ${req.path}`); // Reduced noise
   },
   onError: (err, req, res) => {
     console.error('Proxy error:', err.message);
@@ -52,5 +69,6 @@ app.get('/', (req, res) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Proxy server running on port ${PORT}`);
-  console.log(`Forwarding to: ${ORACLE_BACKEND}`);
+  console.log(`Load Balancing between:`);
+  BACKENDS.forEach(b => console.log(` - ${b}`));
 });
