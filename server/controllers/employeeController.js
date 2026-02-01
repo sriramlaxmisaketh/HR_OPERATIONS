@@ -446,10 +446,12 @@ const updateCredentials = async (req, res) => {
     // Validating and updating Employee ID if provided
     if (req.body.employeeId) {
         const empId = req.body.employeeId.trim();
+        // Escape regex special characters
+        const escapedEmpId = empId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         
         // Check for duplicate Employee ID
         const existingProfile = await EmployeeProfile.findOne({ 
-            'basicInfo.empId': { $regex: new RegExp(`^${empId}$`, 'i') },
+            'basicInfo.empId': { $regex: new RegExp(`^${escapedEmpId}$`, 'i') },
             userId: { $ne: user._id } // Exclude current user
         });
 

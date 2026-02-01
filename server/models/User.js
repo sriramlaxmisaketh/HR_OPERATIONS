@@ -10,12 +10,11 @@ const userSchema = new mongoose.Schema({
     // No unique constraint - we now use Employee ID for login
     validate: {
       validator: function (v) {
-        // Allow only letters (including accented), spaces, and common name characters 
-        // like hyphens, apostrophes, and periods (for titles like Mr., Mrs., Ms., Dr.)
-        // Reject numbers and special symbols
-        return /^[A-Za-zÀ-ÖØ-öø-ÿ\s'.-]+$/.test(v);
+        // Allow letters, numbers, spaces, and common punctuation 
+        // (hyphens, apostrophes, periods, underscores)
+        return /^[A-Za-z0-9À-ÖØ-öø-ÿ\s'._-]+$/.test(v);
       },
-      message: 'Name can only contain letters, spaces, and common punctuation (hyphens, periods), no numbers or special symbols'
+      message: 'Name can only contain letters, numbers, spaces, and common punctuation'
     }
   },
   password: {

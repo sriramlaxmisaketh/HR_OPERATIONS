@@ -25,9 +25,13 @@ const loginUser = async (req, res) => {
     let user = null;
     let foundEmployeeId = '';
 
+    // Helper to escape regex special characters
+    const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedId = escapeRegex(employeeId.trim());
+
     // 1. Try to find by Employee ID in EmployeeProfile (for regular employees)
     const employeeProfile = await EmployeeProfile.findOne({
-      'basicInfo.empId': { $regex: new RegExp(`^${employeeId.trim()}$`, 'i') }
+      'basicInfo.empId': { $regex: new RegExp(`^${escapedId}$`, 'i') }
     });
 
     if (employeeProfile) {
@@ -40,7 +44,7 @@ const loginUser = async (req, res) => {
     // 2. Try to find by Employee ID in HRProfile (for HR users)
     if (!user) {
       const hrProfile = await HRProfile.findOne({
-        'professionalInfo.employeeId': { $regex: new RegExp(`^${employeeId.trim()}$`, 'i') }
+        'professionalInfo.employeeId': { $regex: new RegExp(`^${escapedId}$`, 'i') }
       });
       
       if (hrProfile) {
@@ -53,7 +57,7 @@ const loginUser = async (req, res) => {
 
     // 3. Fallback: try to find by username (for backward compatibility)
     if (!user) {
-      user = await User.findOne({ username: { $regex: new RegExp(`^${employeeId.trim()}$`, 'i') } })
+      user = await User.findOne({ username: { $regex: new RegExp(`^${escapedId}$`, 'i') } })
         .populate('branch', 'name code')
         .populate('institute', 'name code');
       
