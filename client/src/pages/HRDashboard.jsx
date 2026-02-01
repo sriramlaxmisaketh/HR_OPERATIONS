@@ -944,9 +944,15 @@ const HRDashboard = () => {
                     <div className="hero-avatar">
                       {userProfile?.personalInfo?.profilePicture ? (
                         <img
-                          src={`${BASE_URL}${userProfile.personalInfo.profilePicture}`}
+                          src={(() => {
+                            const pic = userProfile.personalInfo.profilePicture;
+                            if (pic.startsWith('http')) return pic;
+                            const baseUrl = BASE_URL.endsWith('/') ? BASE_URL.slice(0, -1) : BASE_URL;
+                            const path = pic.startsWith('/') ? pic : `/${pic}`;
+                            return `${baseUrl}${path}`;
+                          })()}
                           alt="Profile"
-                          onError={(e) => { e.target.style.display = 'none'; }}
+                          onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
                         />
                       ) : (
                         <div className="hero-avatar-fallback">

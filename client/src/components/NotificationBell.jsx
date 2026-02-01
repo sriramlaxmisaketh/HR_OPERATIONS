@@ -136,12 +136,35 @@ const NotificationBell = ({ notifications = [], onMarkAllRead, onNotificationCli
         }
     };
 
+    // Close with delay to allow moving mouse to dropdown
+    const closeTimeoutRef = useRef(null);
+
+    const handleMouseLeave = () => {
+        closeTimeoutRef.current = setTimeout(() => {
+            setIsOpen(false);
+        }, 250); // 250ms delay
+    };
+
+    const handleMouseEnter = () => {
+        if (closeTimeoutRef.current) {
+            clearTimeout(closeTimeoutRef.current);
+            closeTimeoutRef.current = null;
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+        };
+    }, []);
+
     return (
         <>
             <div 
                 className="notification-bell-container" 
                 ref={dropdownRef}
-                onMouseLeave={() => setIsOpen(false)}
+                onMouseLeave={handleMouseLeave}
+                onMouseEnter={handleMouseEnter}
             >
                 <button 
                     className={`notification-bell-btn ${unreadCount > 0 ? 'has-notifications' : ''} ${isShaking ? 'shake' : ''}`}

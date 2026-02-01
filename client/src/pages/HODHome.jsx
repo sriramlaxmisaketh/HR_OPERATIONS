@@ -10,7 +10,7 @@
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { hodAPI, profileAPI, dataAPI } from '../services/api';
+import { hodAPI, profileAPI, dataAPI, BASE_URL } from '../services/api';
 import HODLayout from '../components/HODLayout';
 import { formatDisplayName } from '../utils/formatDisplayName';
 import './HODHome.css';
@@ -595,7 +595,17 @@ const HODHome = () => {
             <div className="detail-header">
               <div className="detail-avatar">
                 {facultyDetail.profile?.personalInfo?.profilePicture ? (
-                  <img src={facultyDetail.profile.personalInfo.profilePicture} alt="Profile" />
+                  <img 
+                    src={(() => {
+                      const pic = facultyDetail.profile.personalInfo.profilePicture;
+                      if (pic.startsWith('http')) return pic;
+                      const baseUrl = BASE_URL.endsWith('/') ? BASE_URL.slice(0, -1) : BASE_URL;
+                      const path = pic.startsWith('/') ? pic : `/${pic}`;
+                      return `${baseUrl}${path}`;
+                    })()} 
+                    alt="Profile"
+                    onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
+                  />
                 ) : (
                   <span>{facultyDetail.profile?.personalInfo?.fullName?.charAt(0) || facultyDetail.user?.username?.charAt(0) || '?'}</span>
                 )}
