@@ -353,6 +353,7 @@ const HRDashboard = () => {
   const openCredentialsModal = (emp) => {
     setCredentialsForm({
       userId: emp._id,
+      employeeId: emp.profile?.basicInfo?.empId || "",
       username: emp.username,
       password: "",
       role: emp.role,
@@ -368,6 +369,7 @@ const HRDashboard = () => {
     try {
       setLoading(true);
       const dataToSend = {
+        employeeId: credentialsForm.employeeId,
         username: credentialsForm.username,
         role: credentialsForm.role,
         institute: credentialsForm.institute,
@@ -2627,6 +2629,16 @@ const HRDashboard = () => {
                 </button>
               </div>
               <form onSubmit={handleUpdateCredentials} className="modal-form">
+                <div className="form-group">
+                  <label>Employee ID</label>
+                  <input
+                    className="glass-input"
+                    type="text"
+                    value={credentialsForm.employeeId}
+                    onChange={(e) => setCredentialsForm({ ...credentialsForm, employeeId: e.target.value })}
+                    placeholder="Enter Employee ID"
+                  />
+                </div>
                 <div className="form-group">
                   <label>Username</label>
                   <input

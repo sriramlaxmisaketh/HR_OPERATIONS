@@ -81,6 +81,7 @@ export const profileAPI = {
 export const hrProfileAPI = {
   getProfile: () => api.get('/hr/profile'),
   updateProfile: (data) => api.put('/hr/profile', data),
+  updatePassword: (data) => api.put('/auth/update-password', data),
   uploadAvatar: (data) => api.post('/hr/profile/avatar', data, {
     headers: { 'Content-Type': 'multipart/form-data' }
   })

@@ -443,6 +443,20 @@ const updateCredentials = async (req, res) => {
       action: 'updated'
     });
 
+    // Validating and updating Employee ID if provided
+    if (username && username !== user.username) {
+        user.username = username.trim();
+    }
+    
+    // Update Employee Profile empId if provided
+    if (req.body.employeeId) {
+        const empProfile = await EmployeeProfile.findOne({ userId: user._id });
+        if (empProfile) {
+            empProfile.basicInfo.empId = req.body.employeeId.trim();
+            await empProfile.save();
+        }
+    }
+
     res.json({
       message: 'Employee credentials updated successfully',
       employee: {

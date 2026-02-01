@@ -14,6 +14,9 @@ export const getHRProfile = async (req, res) => {
                 userId: req.user._id,
                 personalInfo: {
                     email: req.user.username // Default to username if it looks like email, or empty
+                },
+                professionalInfo: {
+                    employeeId: ''
                 }
             });
             profile = await profile.populate('userId', 'username email role');
@@ -54,6 +57,11 @@ export const updateHRProfile = async (req, res) => {
 
         if (professionalInfo) {
             profile.professionalInfo = { ...profile.professionalInfo, ...professionalInfo };
+            
+             // Ensure employeeId is updated if provided
+            if (professionalInfo.employeeId !== undefined) {
+                 profile.professionalInfo.employeeId = professionalInfo.employeeId;
+            }
         }
 
         const updatedProfile = await profile.save();

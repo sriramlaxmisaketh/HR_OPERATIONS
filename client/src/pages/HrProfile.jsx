@@ -145,8 +145,17 @@ const HrProfile = () => {
     setSuccess("");
     
     // Placeholder for password update logic
-    setSuccess("Password update feature coming soon (Backend integration pending)");
-    setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    try {
+        await hrProfileAPI.updatePassword({
+            currentPassword: passwordForm.currentPassword,
+            newPassword: passwordForm.newPassword
+        });
+        setSuccess("Password updated successfully");
+        setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        setTimeout(() => setSuccess(''), 3000);
+    } catch (err) {
+        setError(err.response?.data?.message || "Failed to update password");
+    }
   };
 
   // Handle sidebar navigation - navigate to HRDashboard with tab
@@ -425,27 +434,75 @@ const HrProfile = () => {
                         <span style={{ fontSize: '1.25rem' }}>💼</span> Professional Details
                     </h3>
                     </div>
-                    <div className="hr-card-body">
+                <div className="hr-card-body">
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                         <div>
-                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-600)' }}>Department (Read-only)</label>
-                        <div style={{ padding: '10px 14px', background: 'var(--neutral-50)', borderRadius: '8px', color: 'var(--neutral-500)', border: '1px solid transparent' }}>
+                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-600)' }}>Department</label>
+                        {isEditing ? (
+                            <input
+                            type="text"
+                            value={profile.professionalInfo?.department || ''}
+                            onChange={(e) => handleInputChange('professionalInfo', 'department', e.target.value)}
+                            style={{
+                                width: '100%',
+                                padding: '10px 14px',
+                                border: '1px solid var(--neutral-200)',
+                                borderRadius: '8px',
+                                fontSize: '0.875rem',
+                                outline: 'none'
+                            }}
+                            />
+                        ) : (
+                            <div style={{ padding: '10px 14px', background: 'var(--neutral-50)', borderRadius: '8px', color: 'var(--neutral-500)', border: '1px solid transparent' }}>
                             {profile.professionalInfo?.department || '-'}
-                        </div>
+                            </div>
+                        )}
                         </div>
 
                         <div>
-                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-600)' }}>Designation (Read-only)</label>
-                        <div style={{ padding: '10px 14px', background: 'var(--neutral-50)', borderRadius: '8px', color: 'var(--neutral-500)', border: '1px solid transparent' }}>
+                        <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-600)' }}>Designation</label>
+                        {isEditing ? (
+                            <input
+                            type="text"
+                            value={profile.professionalInfo?.designation || ''}
+                            onChange={(e) => handleInputChange('professionalInfo', 'designation', e.target.value)}
+                            style={{
+                                width: '100%',
+                                padding: '10px 14px',
+                                border: '1px solid var(--neutral-200)',
+                                borderRadius: '8px',
+                                fontSize: '0.875rem',
+                                outline: 'none'
+                            }}
+                            />
+                        ) : (
+                            <div style={{ padding: '10px 14px', background: 'var(--neutral-50)', borderRadius: '8px', color: 'var(--neutral-500)', border: '1px solid transparent' }}>
                             {profile.professionalInfo?.designation || '-'}
-                        </div>
+                            </div>
+                        )}
                         </div>
 
                         <div>
                         <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.875rem', fontWeight: 500, color: 'var(--neutral-600)' }}>Employee ID</label>
-                        <div style={{ padding: '10px 14px', background: 'var(--neutral-50)', borderRadius: '8px', color: 'var(--neutral-500)', border: '1px solid transparent' }}>
+                        {isEditing ? (
+                            <input
+                            type="text"
+                            value={profile.professionalInfo?.employeeId || ''}
+                            onChange={(e) => handleInputChange('professionalInfo', 'employeeId', e.target.value)}
+                            style={{
+                                width: '100%',
+                                padding: '10px 14px',
+                                border: '1px solid var(--neutral-200)',
+                                borderRadius: '8px',
+                                fontSize: '0.875rem',
+                                outline: 'none'
+                            }}
+                            />
+                        ) : (
+                            <div style={{ padding: '10px 14px', background: 'var(--neutral-50)', borderRadius: '8px', color: 'var(--neutral-500)', border: '1px solid transparent' }}>
                             {profile.professionalInfo?.employeeId || '-'}
-                        </div>
+                            </div>
+                        )}
                         </div>
                     </div>
                     </div>
