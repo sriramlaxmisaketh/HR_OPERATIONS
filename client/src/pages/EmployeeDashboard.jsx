@@ -30,14 +30,14 @@ const FormSection = ({ id, title, icon, children, expandedSections, toggleSectio
   );
 };
 
-const FileUploadFieldComponent = ({ id, label, currentUrl, onUpload, onView, isUploading, disabled }) => (
+const FileUploadFieldComponent = ({ id, label, currentUrl, onUpload, onView, isUploading, disabled, helperText, accept }) => (
   <div className="form-group">
     <label>{label}</label>
     <div className="file-upload-container">
       <input
         type="file"
         id={id}
-        accept="image/*,.pdf"
+        accept={accept || "image/*,.pdf"}
         onChange={(e) => onUpload(e.target.files[0])}
         disabled={disabled}
         style={{ display: 'none' }}
@@ -55,6 +55,7 @@ const FileUploadFieldComponent = ({ id, label, currentUrl, onUpload, onView, isU
         </button>
       )}
     </div>
+    {helperText && <small className="file-helper-text" style={{ display: 'block', marginTop: '4px', color: '#6b7280', fontSize: '0.75rem' }}>{helperText}</small>}
   </div>
 );
 
@@ -109,6 +110,13 @@ const EmployeeDashboard = () => {
   const FileUploadField = ({ type, fileType, label, currentUrl, disabled }) => {
     // Use passed disabled prop if available, otherwise default to strict isEditable check
     const isDisabled = disabled !== undefined ? disabled : !isEditable();
+    
+    // Determine accepted types and helper text based on file type
+    const isProfilePic = fileType === 'profilePicture';
+    const accept = isProfilePic ? "image/jpeg, image/png, image/jpg" : "application/pdf, image/jpeg, image/png, image/jpg";
+    const helperText = isProfilePic 
+      ? "Accepted formats: JPEG, JPG, PNG only." 
+      : "Accepted formats: PDF, JPEG, JPG, PNG.";
 
     return (
       <FileUploadFieldComponent
@@ -119,6 +127,8 @@ const EmployeeDashboard = () => {
         onView={setViewingFile}
         isUploading={uploading[`${type}_${fileType}`]}
         disabled={isDisabled || uploading[`${type}_${fileType}`]}
+        helperText={helperText}
+        accept={accept}
       />
     );
   };
@@ -422,6 +432,34 @@ const EmployeeDashboard = () => {
         registrationIds: { ...prev.registrationIds, ...data.registrationIds },
         nomineeInfo: { ...prev.nomineeInfo, ...data.nomineeInfo }
       }));
+
+      // Populate local state for Documents and Certificates to ensure "View" works
+      if (data.documents) {
+        setDocuments(prev => ({
+            ...prev,
+            aadhar: data.documents.aadhar?.url || null,
+            pan: data.documents.pan?.url || null,
+            voterId: data.documents.voterId?.url || null,
+            passport: data.documents.passport?.url || null,
+        }));
+      }
+      if (data.certificates) {
+        setCertificates(prev => ({
+            ...prev,
+            matriculation: data.certificates.matriculation?.url || null,
+            intermediate: data.certificates.intermediate?.url || null,
+            ugDegree: data.certificates.ug?.url || null, // Assuming mapping if needed, or check backend model structure
+            // If backend stores sem-wise certificates in a different structure, adjust here. 
+            // Based on observed model, it seems certificate.ug might be legacy or single file.
+            // But EmployeeDashboard.jsx uses array-based uploads for new structure.
+            // We just need to ensure the basic ones like failure to show 'View' are fixed.
+            // For array items, they are already in formData.
+            // For static certificate fields in section 8 & 9:
+            matriculation: data.certificates.matriculation?.url || null,
+            intermediate: data.certificates.intermediate?.url || null,
+        }));
+      }
+
     } catch (err) {
       console.error('Error fetching profile:', err);
       setError('Failed to load profile');
@@ -604,6 +642,80 @@ const EmployeeDashboard = () => {
         [key]: ''
       }));
     }
+
+    // Interactive Validations (Immediate Feedback)
+    if (section === 'certifications') {
+        if (field === 'nptelCourses' && Array.isArray(value)) {
+             // Handled in handleCourseChange
+        }
+    }
+    
+    // Date Logic Checks
+    if (section === 'professionalExperience') {
+       // Handled in handleDynamicInputChange mostly, but if top level fields changed
+    }
+  };
+
+  const handleDynamicInputChange = (section, index, field, value) => {
+    let finalValue = value;
+
+    // Validation Logic for Dynamic Fields
+    if (section === 'professionalExperience') {
+        const row = formData.professionalExperience[index];
+        if (field === 'toDate' && value && row.fromDate) {
+            if (new Date(value) <= new Date(row.fromDate)) {
+                setValidationErrors(prev => ({ ...prev, [`exp_${index}_date`]: 'To Date must be greater than From Date' }));
+            } else {
+                setValidationErrors(prev => ({ ...prev, [`exp_${index}_date`]: '' }));
+            }
+        }
+        if (field === 'fromDate' && value && row.toDate) {
+             if (new Date(row.toDate) <= new Date(value)) {
+                setValidationErrors(prev => ({ ...prev, [`exp_${index}_date`]: 'To Date must be greater than From Date' }));
+             } else {
+                setValidationErrors(prev => ({ ...prev, [`exp_${index}_date`]: '' }));
+             }
+        }
+    }
+    
+    if (section === 'journalArticles') {
+        if (field === 'pagesTo' && value && formData.journalArticles[index].pagesFrom) {
+             if (parseInt(value) < parseInt(formData.journalArticles[index].pagesFrom)) {
+                  // Just clamp or warn? Let's just set the value but validation will catch it on submit.
+             }
+        }
+        if (field === 'publicationYear') {
+            if (value && !/^\d{4}$/.test(value)) {
+                 // Invalid year format
+            }
+        }
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      [section]: prev[section].map((item, i) =>
+        i === index ? { ...item, [field]: finalValue } : item
+      )
+    }));
+  };
+
+  // Custom Handler for NPTEL Credits Capping
+  const handleCourseChange = (courseType, index, field, value) => {
+    let finalValue = value;
+    if (courseType === 'nptelCourses' && field === 'credits') {
+        if (parseFloat(value) > 100) finalValue = 100;
+        if (parseFloat(value) < 0) finalValue = 0;
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      certifications: {
+        ...prev.certifications,
+        [courseType]: prev.certifications[courseType].map((item, i) =>
+          i === index ? { ...item, [field]: finalValue } : item
+        )
+      }
+    }));
   };
 
   const toggleSection = (section) => {
@@ -647,17 +759,8 @@ const EmployeeDashboard = () => {
   };
 
   // Handler for certification course changes (NPTEL, Additional)
-  const handleCourseChange = (courseType, index, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      certifications: {
-        ...prev.certifications,
-        [courseType]: prev.certifications[courseType].map((item, i) =>
-          i === index ? { ...item, [field]: value } : item
-        )
-      }
-    }));
-  };
+  // Replaced by custom definition above to handle Validation logic
+  /* const handleCourseChange = ... */
 
   // Add new course entry
   const addCourseEntry = (courseType) => {
@@ -682,14 +785,8 @@ const EmployeeDashboard = () => {
   };
 
   // Generic Handler for Dynamic Sections (Experience, R&D)
-  const handleDynamicInputChange = (section, index, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      [section]: prev[section].map((item, i) =>
-        i === index ? { ...item, [field]: value } : item
-      )
-    }));
-  };
+  // Replaced by custom definition above
+  /* const handleDynamicInputChange = ... */
 
   // Add generic dynamic entry
   const addDynamicEntry = (section) => {
@@ -741,6 +838,23 @@ const EmployeeDashboard = () => {
     setError('');
 
     try {
+      // Client-side Validation
+      const isProfilePic = fileType === 'profilePicture';
+      const validTypes = isProfilePic 
+         ? ['image/jpeg', 'image/png'] 
+         : ['application/pdf', 'image/jpeg', 'image/png'];
+      
+      if (!validTypes.includes(file.type)) {
+         throw new Error(isProfilePic 
+            ? 'Only JPEG and PNG images are allowed for profile picture.' 
+            : 'Only PDF, JPEG, and PNG files are allowed.');
+      }
+
+      // Max size check: 2MB (2 * 1024 * 1024)
+      if (file.size > 2 * 1024 * 1024) {
+         throw new Error('File size should not exceed 2MB.');
+      }
+
       let response;
       if (type === 'document') {
         response = await uploadAPI.document(fileType, file);
@@ -956,6 +1070,45 @@ const EmployeeDashboard = () => {
       if (!hasUGFromCertificates && !hasUGFromFormData) {
         errors.push('UG Degree or Consolidated Marks Memo is required');
       }
+
+      // --- New Comprehensive Validations ---
+      
+      // 1. GATE Score Max Limit
+      if (formData.certifications.gate && !isNaN(formData.certifications.gate)) {
+          if (parseFloat(formData.certifications.gate) > 1000) errors.push('GATE Score cannot exceed 1000');
+      }
+
+      // 2. Experience Dates
+      formData.professionalExperience.forEach((exp, idx) => {
+          if (exp.fromDate && exp.toDate && new Date(exp.toDate) <= new Date(exp.fromDate)) {
+              errors.push(`Experience #${idx + 1}: To Date must be greater than From Date`);
+          }
+      });
+
+      // 3. Patent Dates
+      formData.patents.forEach((pat, idx) => {
+          if (pat.filingDate && pat.publicationDate && new Date(pat.publicationDate) < new Date(pat.filingDate)) {
+               errors.push(`Patent #${idx + 1}: Publication Date cannot be before Filing Date`);
+          }
+      });
+
+      // 4. Publication Validations
+      formData.journalArticles.forEach((art, idx) => {
+          if (art.pagesFrom && art.pagesTo && parseInt(art.pagesTo) < parseInt(art.pagesFrom)) {
+               errors.push(`Journal Article #${idx + 1}: 'Pages To' cannot be less than 'Pages From'`);
+          }
+          if (art.publicationYear && !/^\d{4}$/.test(art.publicationYear)) {
+               errors.push(`Journal Article #${idx + 1}: Publication Year must be a 4-digit number`);
+          }
+      });
+      
+      // 5. Nominee Phone
+      if (formData.nomineeInfo.nomineeContact) {
+          if (!/^\d{10}$/.test(formData.nomineeInfo.nomineeContact)) {
+              errors.push('Nominee Contact must be a 10-digit number');
+          }
+      }
+
     }
 
     return errors;
@@ -1777,11 +1930,11 @@ const EmployeeDashboard = () => {
               <FormSection id="salaryInfo" title="Salary & Benefits" icon="💰" expandedSections={expandedSections} toggleSection={toggleSection} visible={shouldShowSection('salaryInfo')}>
                 <div className="form-group">
                   <label>Gross Salary (₹)</label>
-                  <input type="number" value={formData.salaryInfo.grossSalary || ''} onChange={(e) => handleInputChange('salaryInfo', 'grossSalary', e.target.value)} disabled={disabled} min="0" />
+                  <input type="number" value={formData.salaryInfo.grossSalary || ''} onChange={(e) => handleInputChange('salaryInfo', 'grossSalary', e.target.value)} disabled={true} min="0" title="Contact HR to update salary" style={{ backgroundColor: '#f3f4f6', cursor: 'not-allowed' }} />
                 </div>
                 <div className="form-group">
                   <label>Other Allowances (₹)</label>
-                  <input type="number" value={formData.salaryInfo.otherAllowances || ''} onChange={(e) => handleInputChange('salaryInfo', 'otherAllowances', e.target.value)} disabled={disabled} min="0" />
+                  <input type="number" value={formData.salaryInfo.otherAllowances || ''} onChange={(e) => handleInputChange('salaryInfo', 'otherAllowances', e.target.value)} disabled={true} min="0" title="Contact HR to update allowances" style={{ backgroundColor: '#f3f4f6', cursor: 'not-allowed' }}  />
                 </div>
                 <div className="form-group checkbox-group">
                   <input type="checkbox" id="hasTransport" checked={formData.salaryInfo.hasTransport} onChange={(e) => handleInputChange('salaryInfo', 'hasTransport', e.target.checked)} disabled={disabled} />

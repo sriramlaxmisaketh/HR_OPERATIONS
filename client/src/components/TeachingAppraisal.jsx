@@ -1082,6 +1082,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                               <span className="file-icon">📤</span>
                             )}
                           </label>
+                          <small style={{display:'block', fontSize:'0.65rem', color:'#6b7280', marginTop:'2px', lineHeight: '1'}}>PDF/JPG/PNG</small>
                           {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
                             <button
                               type="button"
@@ -1283,6 +1284,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                               <span className="file-icon">📤</span>
                             )}
                           </label>
+                          <small style={{display:'block', fontSize:'0.65rem', color:'#6b7280', marginTop:'2px', lineHeight: '1'}}>PDF/JPG/PNG</small>
                           {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
                             <button
                               type="button"
@@ -1559,6 +1561,7 @@ const TeachingAppraisal = ({ employeeInfo, isAppraisalActive, onClose }) => {
                               <span className="file-icon">📤</span>
                             )}
                           </label>
+                          <small style={{display:'block', fontSize:'0.65rem', color:'#6b7280', marginTop:'2px', lineHeight: '1'}}>PDF/JPG/PNG</small>
                           {row.supportingDoc && row.supportingDoc !== 'Uploading...' && (
                             <button
                               type="button"
