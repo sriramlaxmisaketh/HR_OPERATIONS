@@ -106,7 +106,7 @@ const HRAppraisalDashboard = ({ employees, onToggleAppraisal, branches }) => {
                                             </div>
                                             <div>
                                                 <div className="had-name">{emp.username || 'Unknown Employee'}</div>
-                                                <div className="had-id">{emp.employeeId?.basicInfo?.empId || 'No ID'}</div>
+                                                <div className="had-id">{emp.profile?.basicInfo?.empId || 'No ID'}</div>
                                             </div>
                                         </div>
                                     </td>

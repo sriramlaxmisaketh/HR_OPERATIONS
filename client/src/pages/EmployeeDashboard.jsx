@@ -455,8 +455,6 @@ const EmployeeDashboard = () => {
             // We just need to ensure the basic ones like failure to show 'View' are fixed.
             // For array items, they are already in formData.
             // For static certificate fields in section 8 & 9:
-            matriculation: data.certificates.matriculation?.url || null,
-            intermediate: data.certificates.intermediate?.url || null,
         }));
       }
 
