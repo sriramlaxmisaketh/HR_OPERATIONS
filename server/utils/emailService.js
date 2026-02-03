@@ -4,8 +4,8 @@ import nodemailer from 'nodemailer';
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: 'gni.hrnotify@gmail.com',
-    pass: 'qjtt lltl konz hecs' // App Password provided
+    user: process.env.EMAIL_USER || 'gni.hrnotify@gmail.com',
+    pass: process.env.EMAIL_PASS // App Password provided
   }
 });
 

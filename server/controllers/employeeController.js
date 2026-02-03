@@ -216,24 +216,26 @@ const deleteEmployee = async (req, res) => {
       return res.status(404).json({ message: 'Employee not found' });
     }
 
-    if (user.role !== 'Employee') {
-      return res.status(400).json({ message: 'Can only delete employee accounts' });
+    // Allow deleting any role except HR (Safety check)
+    if (user.role === 'HR') {
+      return res.status(403).json({ message: 'Cannot delete HR Admin account' });
     }
 
-    // Soft delete - deactivate the account
-    user.isActive = false;
-    await user.save();
+    // Hard Delete: Remove all related data
+    
+    // 1. Delete Employee Profile
+    await EmployeeProfile.deleteOne({ userId: user._id });
+    
+    // 2. Delete Creation Logs (Optional: keep or delete? User asked to "remove from database too", implies full cleanup)
+    await EmployeeCreationLog.deleteMany({ employeeUserId: user._id });
+    
+    // 3. Delete the User account itself
+    await User.deleteOne({ _id: user._id });
 
-    // Log the deletion
-    await EmployeeCreationLog.create({
-      employeeUserId: user._id,
-      createdBy: req.user._id,
-      createdByName: req.user.username,
-      username: user.username,
-      action: 'deleted'
-    });
+    // 4. Clean up any notifications related to this user (optional but good practice)
+    // await Notification.deleteMany({ recipient: user._id }); // If Notification model is imported
 
-    res.json({ message: 'Employee account deactivated successfully' });
+    res.json({ message: 'Employee account and all related data permanently deleted' });
 
   } catch (error) {
     console.error('Delete employee error:', error);
