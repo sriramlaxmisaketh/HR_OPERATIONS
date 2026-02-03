@@ -127,16 +127,7 @@ const createEmployee = async (req, res) => {
       action: 'created'
     });
 
-    res.status(201).json({
-      message: 'Employee account created successfully',
-      employee: {
-        _id: user._id,
-        username: user.username,
-        role: user.role,
-        branch: user.branch,
-        institute: user.institute,
-        createdAt: user.createdAt
-      }
+
     // Send Welcome Email
     await sendWelcomeEmail({
       name: user.username,
