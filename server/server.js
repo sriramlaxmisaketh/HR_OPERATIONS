@@ -1,8 +1,8 @@
+import 'dotenv/config'; // Load env vars before any other imports
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
@@ -19,8 +19,7 @@ import hierarchyRoutes from './routes/hierarchyRoutes.js';
 import seedData from './utils/seedData.js';
 import { startScheduler } from './utils/scheduler.js';
 
-// Load environment variables
-dotenv.config();
+// Connect to MongoDB
 
 // Connect to MongoDB
 connectDB().then(() => {
