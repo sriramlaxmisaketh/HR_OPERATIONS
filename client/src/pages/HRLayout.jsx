@@ -138,6 +138,13 @@ const HRLayout = ({
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
+  const [imgError, setImgError] = useState(false);
+
+  // Reset image error state when profile picture changes
+  useEffect(() => {
+    setImgError(false);
+  }, [userProfile?.personalInfo?.profilePicture]);
+
   const handleSearchChange = (e) => {
     const value = e.target.value;
     setLocalSearchQuery(value);
@@ -221,7 +228,7 @@ const HRLayout = ({
             onClick={() => handleNavClick('hrProfile')}
             style={{ cursor: 'pointer' }}
           >
-            {userProfile?.personalInfo?.profilePicture ? (
+            {!imgError && userProfile?.personalInfo?.profilePicture ? (
               <img
                 src={(() => {
                   const pic = userProfile.personalInfo.profilePicture;
@@ -232,12 +239,13 @@ const HRLayout = ({
                   return `${baseUrl}${path}`;
                 })()}
                 alt="Profile"
-                onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
+                onError={() => setImgError(true)}
               />
-            ) : null}
-            <div className="sidebar-avatar-fallback" style={{ display: userProfile?.personalInfo?.profilePicture ? 'none' : 'flex' }}>
-              {user?.username?.charAt(0)?.toUpperCase() || 'H'}
-            </div>
+            ) : (
+              <div className="sidebar-avatar-fallback">
+                {user?.username?.charAt(0)?.toUpperCase() || 'H'}
+              </div>
+            )}
           </div>
 
           {/* User Info */}
