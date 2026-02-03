@@ -134,7 +134,7 @@ const createEmployee = async (req, res) => {
       email: user.email,
       username: user.username,
       password: password, // Send raw password so they know it (it's the default one usually)
-      loginUrl: 'https://hr.gniindia.org/login' // Update with actual URL if different
+      loginUrl: 'https://empsgniindia.app/login' // Update with actual URL if different
     });
 
     res.status(201).json({
