@@ -3,7 +3,8 @@ import { protect, requireHR } from '../middleware/authMiddleware.js';
 import {
   createEmployee,
   getAllEmployees,
-  deleteEmployee,
+  hardDeleteEmployee,
+  deactivateEmployee,
   getPendingVerifications,
   getEmployeeById,
   verifyEmployee,
@@ -36,7 +37,8 @@ router.get('/', getAllEmployees);
 router.get('/pending', getPendingVerifications);
 router.get('/logs', getAllCreationLogs); // Must be before /:id
 router.get('/:id', getEmployeeById);
-router.delete('/:id', deleteEmployee);
+router.delete('/:id', hardDeleteEmployee); // Hard Delete
+router.post('/:id/deactivate', deactivateEmployee); // Soft Delete
 router.post('/:id/verify', verifyEmployee);
 router.post('/:id/comment', sendComment);
 router.put('/:id/credentials', updateCredentials);

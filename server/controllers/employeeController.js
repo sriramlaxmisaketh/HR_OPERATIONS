@@ -204,10 +204,10 @@ const getAllEmployees = async (req, res) => {
   }
 };
 
-// @desc    Delete/deactivate employee
+// @desc    Hard Delete employee (Permanent)
 // @route   DELETE /api/employees/:id
 // @access  Private (HR only)
-const deleteEmployee = async (req, res) => {
+const hardDeleteEmployee = async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -222,24 +222,52 @@ const deleteEmployee = async (req, res) => {
     }
 
     // Hard Delete: Remove all related data
-    
-    // 1. Delete Employee Profile
     await EmployeeProfile.deleteOne({ userId: user._id });
-    
-    // 2. Delete Creation Logs (Optional: keep or delete? User asked to "remove from database too", implies full cleanup)
     await EmployeeCreationLog.deleteMany({ employeeUserId: user._id });
-    
-    // 3. Delete the User account itself
     await User.deleteOne({ _id: user._id });
-
-    // 4. Clean up any notifications related to this user (optional but good practice)
-    // await Notification.deleteMany({ recipient: user._id }); // If Notification model is imported
 
     res.json({ message: 'Employee account and all related data permanently deleted' });
 
   } catch (error) {
-    console.error('Delete employee error:', error);
+    console.error('Hard delete employee error:', error);
     res.status(500).json({ message: 'Server error while deleting employee' });
+  }
+};
+
+// @desc    Deactivate employee (Soft Delete)
+// @route   POST /api/employees/:id/deactivate
+// @access  Private (HR only)
+const deactivateEmployee = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findById(id);
+
+    if (!user) {
+      return res.status(404).json({ message: 'Employee not found' });
+    }
+
+    // Allow deactivating any role except HR
+    if (user.role === 'HR') {
+      return res.status(403).json({ message: 'Cannot deactivate HR Admin account' });
+    }
+
+    user.isActive = false;
+    await user.save();
+
+    // Log the deactivation
+    await EmployeeCreationLog.create({
+      employeeUserId: user._id,
+      createdBy: req.user._id,
+      createdByName: req.user.username,
+      username: user.username,
+      action: 'deactivated' // Changed from 'deleted' to be more specific
+    });
+
+    res.json({ message: 'Employee account deactivated successfully' });
+
+  } catch (error) {
+    console.error('Deactivate employee error:', error);
+    res.status(500).json({ message: 'Server error while deactivating employee' });
   }
 };
 
@@ -1323,7 +1351,8 @@ const validateBulkData = async (req, res) => {
 export {
   createEmployee,
   getAllEmployees,
-  deleteEmployee,
+  hardDeleteEmployee,
+  deactivateEmployee,
   getPendingVerifications,
   getEmployeeById,
   verifyEmployee,

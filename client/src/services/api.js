@@ -53,6 +53,7 @@ export const employeeAPI = {
   getAll: () => api.get('/employees'),
   getById: (id) => api.get(`/employees/${id}`),
   delete: (id) => api.delete(`/employees/${id}`),
+  deactivate: (id) => api.post(`/employees/${id}/deactivate`),
   getPending: () => api.get('/employees/pending'),
   verify: (id) => api.post(`/employees/${id}/verify`),
   sendComment: (id, comment) => api.post(`/employees/${id}/comment`, { comment }),

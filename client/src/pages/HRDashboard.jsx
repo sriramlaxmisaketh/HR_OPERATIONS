@@ -286,17 +286,33 @@ const HRDashboard = () => {
     }
   };
 
+  const handleDeactivateEmployee = async (userId) => {
+    if (!window.confirm("Are you sure you want to deactivate this employee? They will not be able to login, but data is preserved."))
+      return;
+
+    try {
+      setLoading(true);
+      await employeeAPI.deactivate(userId);
+      setSuccess("Employee deactivated successfully!");
+      fetchInitialData();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to deactivate employee");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleDeleteEmployee = async (userId) => {
-    if (!window.confirm("Are you sure you want to deactivate this employee?"))
+    if (!window.confirm("CRITICAL WARNING: This will PERMANENTLY DELETE the employee and ALL related data (Profile, Logs, etc). This cannot be undone.\n\nAre you sure you want to proceed?"))
       return;
 
     try {
       setLoading(true);
       await employeeAPI.delete(userId);
-      setSuccess("Employee deactivated successfully!");
+      setSuccess("Employee permanently deleted!");
       fetchInitialData();
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to deactivate employee");
+      setError(err.response?.data?.message || "Failed to delete employee");
     } finally {
       setLoading(false);
     }
@@ -1903,12 +1919,22 @@ const HRDashboard = () => {
                                     <button
                                       className="action-menu-item action-menu-danger"
                                       onClick={() => {
-                                        handleDeleteEmployee(emp._id);
+                                        handleDeactivateEmployee(emp._id);
                                         setOpenActionMenu(null);
                                       }}
                                     >
                                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
                                       Deactivate
+                                    </button>
+                                    <button
+                                      className="action-menu-item action-menu-danger"
+                                      onClick={() => {
+                                        handleDeleteEmployee(emp._id);
+                                        setOpenActionMenu(null);
+                                      }}
+                                    >
+                                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                                      Delete Forever
                                     </button>
                                   ) : (
                                     <button
