@@ -5,7 +5,7 @@ const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
     user: 'gni.hrnotify@gmail.com',
-    pass: 'yxwm awax dbfk mskg' // App Password provided
+    pass: 'qjtt lltl konz hecs' // App Password provided
   }
 });
 
@@ -188,7 +188,11 @@ export const sendWelcomeEmail = async (employeeData) => {
     console.log('Welcome Email sent: %s', info.messageId);
     return info;
   } catch (error) {
-    console.error('Error sending Welcome email:', error);
-    // Log error but don't stop execution
+    console.error('FAILED to send Welcome email:', error);
+    console.error('Error Stack:', error.stack);
+    if (error.response) {
+      console.error('SMTP Response:', error.response);
+    }
+    // We swallow the error so the API request doesn't fail, but we log it for debugging
   }
 };
