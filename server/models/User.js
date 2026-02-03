@@ -17,6 +17,13 @@ const userSchema = new mongoose.Schema({
       message: 'Name can only contain letters, numbers, spaces, and common punctuation'
     }
   },
+  email: {
+    type: String,
+    required: [true, 'Official Email is required'],
+    trim: true,
+    lowercase: true,
+    match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, 'Please fill a valid email address']
+  },
   password: {
     type: String,
     required: [true, 'Password is required'],

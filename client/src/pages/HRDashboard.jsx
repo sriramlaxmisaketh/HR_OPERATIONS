@@ -30,6 +30,7 @@ const HRDashboard = () => {
   const [createForm, setCreateForm] = useState({
     employeeId: "",
     username: "",
+    email: "",
     role: "",
     subRole: "",
     institute: "",
@@ -162,6 +163,7 @@ const HRDashboard = () => {
     if (
       !createForm.employeeId ||
       !createForm.username ||
+      !createForm.email ||
       !createForm.role ||
       !createForm.institute
     ) {
@@ -179,6 +181,7 @@ const HRDashboard = () => {
       const employeeData = {
         employeeId: createForm.employeeId,
         username: createForm.username,
+        email: createForm.email,
         password: DEFAULT_PASSWORD,
         role: createForm.role,
         institute: createForm.institute,
@@ -197,11 +200,12 @@ const HRDashboard = () => {
 
       await employeeAPI.create(employeeData);
       setSuccess(
-        `Employee created successfully! Default password: ${DEFAULT_PASSWORD}`
+        `Employee created successfully! Welcome email sent to ${createForm.email}. Default password: ${DEFAULT_PASSWORD}`
       );
       setCreateForm({
         employeeId: "",
         username: "",
+        email: "",
         role: "",
         institute: "",
         branch: "",
@@ -480,6 +484,16 @@ const HRDashboard = () => {
       'employee name': 'username',
       'employeename': 'username',
 
+      // Email variations
+      'email': 'email',
+      'emailid': 'email',
+      'email id': 'email',
+      'email_id': 'email',
+      'official email': 'email',
+      'official_email': 'email',
+      'mail': 'email',
+      'mailid': 'email',
+
       // Role variations
       'role': 'role',
       'designation': 'role',
@@ -743,7 +757,7 @@ const HRDashboard = () => {
         isUploading: false,
         results: response.data.results
       });
-      setSuccess(response.data.message);
+      setSuccess("Bulk upload completed! Welcome emails have been sent to valid entries.");
       fetchInitialData();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to create employees");
@@ -1290,6 +1304,31 @@ const HRDashboard = () => {
                           })
                         }
                         placeholder="e.g., john_doe"
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "8px",
+                          fontSize: "0.9rem",
+                          fontWeight: 500,
+                        }}
+                      >
+                        Official Email *
+                      </label>
+                      <input
+                        className="glass-input"
+                        type="email"
+                        value={createForm.email}
+                        onChange={(e) =>
+                          setCreateForm({
+                            ...createForm,
+                            email: e.target.value,
+                          })
+                        }
+                        placeholder="e.g., john.doe@gni.edu.in"
                       />
                     </div>
 

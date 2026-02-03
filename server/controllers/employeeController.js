@@ -6,7 +6,7 @@ import Institute from '../models/Institute.js';
 import Branch from '../models/Branch.js';
 import HierarchyRole from '../models/HierarchyRole.js';
 import { createNotification } from './notificationController.js';
-import { sendEarlyActivationEmail } from '../utils/emailService.js';
+import { sendEarlyActivationEmail, sendWelcomeEmail } from '../utils/emailService.js';
 
 /**
  * Calculate next appraisal date based on DOJ (10 days before anniversary)
@@ -37,12 +37,12 @@ const calculateNextAppraisalDate = (doj) => {
 // @access  Private (HR only)
 const createEmployee = async (req, res) => {
   try {
-    const { username, password, role, branch, institute, employeeId, joiningDate, reportingRoleId } = req.body;
+    const { username, password, role, branch, institute, employeeId, joiningDate, reportingRoleId, email } = req.body;
 
     // Validate required fields
-    if (!username || !password || !role || !institute) {
+    if (!username || !password || !role || !institute || !email) {
       return res.status(400).json({
-        message: 'Please provide username, password, role, and institute'
+        message: 'Please provide username, password, role, institute, and official email'
       });
     }
 
@@ -61,6 +61,7 @@ const createEmployee = async (req, res) => {
     // Create user data
     const userData = {
       username: username.trim(),
+      email: email.trim().toLowerCase(),
       password,
       role,
       institute,
@@ -131,6 +132,26 @@ const createEmployee = async (req, res) => {
       employee: {
         _id: user._id,
         username: user.username,
+        role: user.role,
+        branch: user.branch,
+        institute: user.institute,
+        createdAt: user.createdAt
+      }
+    // Send Welcome Email
+    await sendWelcomeEmail({
+      name: user.username,
+      email: user.email,
+      username: user.username,
+      password: password, // Send raw password so they know it (it's the default one usually)
+      loginUrl: 'https://hr.gniindia.org/login' // Update with actual URL if different
+    });
+
+    res.status(201).json({
+      message: `Employee account created successfully. Welcome email sent to ${user.email}`,
+      employee: {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
         role: user.role,
         branch: user.branch,
         institute: user.institute,
@@ -951,8 +972,8 @@ const getCSVTemplate = async (req, res) => {
     // Clean CSV template with minimal instructions
     // Instructions are now shown in the UI, not in the file
     const csvContent = [
-      'Employee ID,Name,Role,Institute Code,Branch Code,Joining Date,Expected Appraisal Date',
-      'EMP001,John Doe,Employee,GNITC,CSE,15-01-2024,15-01-2024'
+      'Employee ID,Name,Official Email,Role,Institute Code,Branch Code,Joining Date,Expected Appraisal Date',
+      'EMP001,John Doe,john.doe@gni.edu.in,Employee,GNITC,CSE,15-01-2024,15-01-2024'
     ].join('\n');
 
     res.setHeader('Content-Type', 'text/csv');
@@ -1067,6 +1088,7 @@ const bulkCreateEmployees = async (req, res) => {
         // Create user data
         const userData = {
           username: emp.username.trim(),
+          email: emp.email.trim().toLowerCase(),
           password: defaultPassword,
           role: emp.role,
           institute: institute._id,
@@ -1146,6 +1168,15 @@ const bulkCreateEmployees = async (req, res) => {
           employeeId: emp.employeeId,
           username: user.username,
           role: user.role
+        });
+
+        // Send Welcome Email
+        await sendWelcomeEmail({
+          name: user.username,
+          email: user.email,
+          username: user.username,
+          password: defaultPassword,
+          loginUrl: 'https://hr.gniindia.org/login'
         });
 
       } catch (createError) {
@@ -1268,6 +1299,7 @@ const validateBulkData = async (req, res) => {
         row: rowNum,
         employeeId: emp.employeeId || '(missing)',
         username: emp.username || '(missing)',
+        email: emp.email || '(missing)',
         role: emp.role || '(missing)',
         instituteCode: emp.instituteCode || '(missing)',
         branchCode: emp.branchCode || '-',

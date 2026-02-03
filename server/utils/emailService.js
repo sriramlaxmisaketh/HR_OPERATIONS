@@ -104,3 +104,91 @@ export const sendEarlyActivationEmail = async (employeeData) => {
     // Log error but don't stop execution
   }
 };
+/**
+ * Send Welcome Email with Credentials
+ * @param {Object} employeeData - Employee details (name, username, password, loginUrl)
+ * @returns {Promise<void>}
+ */
+export const sendWelcomeEmail = async (employeeData) => {
+  try {
+    const {
+      name,
+      email,
+      username,
+      password,
+      loginUrl
+    } = employeeData;
+
+    const mailOptions = {
+      from: 'gni.hrnotify@gmail.com',
+      to: email,
+      subject: 'Welcome to Guru Nanak Institutions - HR Portal Credentials',
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+            .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow: hidden; }
+            .header { background-color: #d32f2f; color: #ffffff; padding: 30px; text-align: center; }
+            .header h1 { margin: 0; font-size: 24px; font-weight: 600; }
+            .content { padding: 40px 30px; color: #333333; line-height: 1.6; }
+            .welcome-text { font-size: 18px; margin-bottom: 20px; color: #2c3e50; }
+            .credentials-box { background-color: #f8f9fa; border-left: 4px solid #d32f2f; padding: 20px; margin: 25px 0; border-radius: 4px; }
+            .credential-item { margin: 10px 0; font-size: 16px; }
+            .credential-label { font-weight: bold; color: #555; width: 100px; display: inline-block; }
+            .credential-value { font-family: 'Consolas', monospace; color: #d32f2f; background: #fff; padding: 2px 6px; border-radius: 4px; border: 1px solid #eee; }
+            .btn-container { text-align: center; margin-top: 35px; }
+            .btn { background-color: #d32f2f; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 50px; font-weight: bold; font-size: 16px; display: inline-block; box-shadow: 0 4px 6px rgba(211, 47, 47, 0.3); transition: all 0.3s ease; }
+            .btn:hover { background-color: #b71c1c; transform: translateY(-2px); box-shadow: 0 6px 8px rgba(211, 47, 47, 0.4); }
+            .footer { background-color: #2c3e50; color: #ecf0f1; padding: 20px; text-align: center; font-size: 14px; }
+            .footer a { color: #ecf0f1; text-decoration: underline; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>Welcome to Guru Nanak Institutions</h1>
+            </div>
+            <div class="content">
+              <p class="welcome-text">Dear <strong>${name}</strong>,</p>
+              <p>We are delighted to welcome you to the team! Your official account for the <strong>GNI HR Portal</strong> has been successfully created.</p>
+              <p>You can now access your dashboard to manage your profile, view appraisals, and stay connected with the institution's updates.</p>
+              
+              <div class="credentials-box">
+                <div class="credential-item">
+                  <span class="credential-label">Username:</span>
+                  <span class="credential-value">${username}</span>
+                </div>
+                <div class="credential-item">
+                  <span class="credential-label">Password:</span>
+                  <span class="credential-value">${password}</span>
+                </div>
+              </div>
+              
+              <p style="font-size: 14px; color: #666;">
+                <em>*For security reasons, we recommend changing your password after your first login.</em>
+              </p>
+
+              <div class="btn-container">
+                <a href="${loginUrl}" class="btn">Login to HR Portal</a>
+              </div>
+            </div>
+            <div class="footer">
+              <p>&copy; ${new Date().getFullYear()} Guru Nanak Institutions. All rights reserved.</p>
+              <p>Need help? Contact <a href="mailto:hr@gniindia.org">hr@gniindia.org</a></p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Welcome Email sent: %s', info.messageId);
+    return info;
+  } catch (error) {
+    console.error('Error sending Welcome email:', error);
+    // Log error but don't stop execution
+  }
+};
