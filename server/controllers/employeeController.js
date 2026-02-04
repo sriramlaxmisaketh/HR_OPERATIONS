@@ -132,7 +132,7 @@ const createEmployee = async (req, res) => {
     await sendWelcomeEmail({
       name: user.username,
       email: user.email,
-      username: user.username,
+      username: employeeId,
       password: password, // Send raw password so they know it (it's the default one usually)
       loginUrl: 'https://empsgniindia.app/login' // Update with actual URL if different
     });
