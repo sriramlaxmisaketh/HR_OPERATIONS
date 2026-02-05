@@ -106,7 +106,7 @@ export const sendEarlyActivationEmail = async (employeeData) => {
 };
 /**
  * Send Welcome Email with Credentials
- * @param {Object} employeeData - Employee details (name, username, password, loginUrl)
+ * @param {Object} employeeData - Employee details (name, employeeId, password, loginUrl)
  * @returns {Promise<void>}
  */
 export const sendWelcomeEmail = async (employeeData) => {
@@ -114,7 +114,7 @@ export const sendWelcomeEmail = async (employeeData) => {
     const {
       name,
       email,
-      username,
+      username: employeeId, // Accept 'username' for backward compatibility, treat as Employee ID
       password,
       loginUrl
     } = employeeData;
@@ -157,8 +157,8 @@ export const sendWelcomeEmail = async (employeeData) => {
               
               <div class="credentials-box">
                 <div class="credential-item">
-                  <span class="credential-label">Username:</span>
-                  <span class="credential-value">${username}</span>
+                  <span class="credential-label">Employee ID:</span>
+                  <span class="credential-value">${employeeId}</span>
                 </div>
                 <div class="credential-item">
                   <span class="credential-label">Password:</span>

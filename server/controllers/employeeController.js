@@ -1195,9 +1195,9 @@ const bulkCreateEmployees = async (req, res) => {
         await sendWelcomeEmail({
           name: user.username,
           email: user.email,
-          username: user.username,
+          username: emp.employeeId, // Use Employee ID for login credential
           password: defaultPassword,
-          loginUrl: 'https://hr.gniindia.org/login'
+          loginUrl: 'https://empsgniindia.app/login'
         });
 
       } catch (createError) {
