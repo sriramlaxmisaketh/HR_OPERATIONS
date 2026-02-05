@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { authAPI } from '../services/api';
 import './Login.css';
 
@@ -290,10 +290,12 @@ const Login = () => {
                     disabled={loading}
                   />
                 </div>
+                <div className="forgot-password-link">
+                  <Link to="/forgot-password">Forgot Password?</Link>
+                </div>
               </div>
 
               {/* Role selection removed - role is automatically determined from database */}
-
 
 
               {/* Submit Button */}

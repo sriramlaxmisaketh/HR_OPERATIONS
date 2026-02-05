@@ -2,6 +2,20 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import EmployeeProfile from '../models/EmployeeProfile.js';
 import HRProfile from '../models/HRProfile.js';
+import PasswordReset from '../models/PasswordReset.js';
+import { sendPasswordResetOTP } from '../utils/emailService.js';
+
+// Generate 4-digit OTP
+const generateOTP = () => {
+  return Math.floor(1000 + Math.random() * 9000).toString();
+};
+
+// Generate reset token (short-lived JWT for password reset)
+const generateResetToken = (email) => {
+  return jwt.sign({ email, purpose: 'password-reset' }, process.env.JWT_SECRET, {
+    expiresIn: '15m'
+  });
+};
 
 // Generate JWT token
 const generateToken = (id) => {
@@ -158,4 +172,181 @@ const updatePassword = async (req, res) => {
   }
 };
 
-export { loginUser, getUserProfile, updatePassword };
+// @desc    Send OTP for password reset
+// @route   POST /api/auth/forgot-password
+// @access  Public
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: 'Please provide your registered email address' });
+    }
+
+    // Find user by email
+    const user = await User.findOne({ email: email.toLowerCase().trim() });
+
+    if (!user) {
+      // Don't reveal if email exists or not for security
+      return res.status(200).json({ 
+        message: 'If this email is registered, you will receive an OTP shortly.',
+        success: true
+      });
+    }
+
+    // Check if user is active
+    if (!user.isActive) {
+      return res.status(400).json({ message: 'This account is deactivated. Please contact HR.' });
+    }
+
+    // Generate 4-digit OTP
+    const otp = generateOTP();
+
+    // Invalidate any existing OTP for this email
+    await PasswordReset.updateMany(
+      { email: email.toLowerCase(), used: false },
+      { $set: { used: true } }
+    );
+
+    // Create new OTP record
+    await PasswordReset.create({
+      email: email.toLowerCase(),
+      otp: otp,
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
+    });
+
+    // Send OTP via email
+    await sendPasswordResetOTP({
+      email: user.email,
+      otp: otp,
+      name: user.username
+    });
+
+    res.status(200).json({
+      message: 'OTP has been sent to your registered email address.',
+      success: true,
+      email: email.toLowerCase() // Return for frontend use
+    });
+
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ message: 'Failed to send OTP. Please try again.' });
+  }
+};
+
+// @desc    Verify OTP and return reset token
+// @route   POST /api/auth/verify-otp
+// @access  Public
+const verifyOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ message: 'Please provide email and OTP' });
+    }
+
+    // Find valid OTP record
+    const otpRecord = await PasswordReset.findOne({
+      email: email.toLowerCase(),
+      otp: otp,
+      used: false,
+      expiresAt: { $gt: new Date() }
+    });
+
+    if (!otpRecord) {
+      // Increment attempts if record exists
+      await PasswordReset.updateOne(
+        { email: email.toLowerCase(), used: false },
+        { $inc: { attempts: 1 } }
+      );
+
+      // Check if too many attempts
+      const existingRecord = await PasswordReset.findOne({
+        email: email.toLowerCase(),
+        used: false
+      });
+
+      if (existingRecord && existingRecord.attempts >= 5) {
+        await PasswordReset.updateOne(
+          { _id: existingRecord._id },
+          { $set: { used: true } }
+        );
+        return res.status(400).json({ 
+          message: 'Too many incorrect attempts. Please request a new OTP.',
+          expired: true
+        });
+      }
+
+      return res.status(400).json({ message: 'Invalid or expired OTP. Please try again.' });
+    }
+
+    // Generate reset token
+    const resetToken = generateResetToken(email.toLowerCase());
+
+    // Mark OTP as used
+    otpRecord.used = true;
+    await otpRecord.save();
+
+    res.status(200).json({
+      message: 'OTP verified successfully',
+      success: true,
+      resetToken: resetToken
+    });
+
+  } catch (error) {
+    console.error('Verify OTP error:', error);
+    res.status(500).json({ message: 'Failed to verify OTP. Please try again.' });
+  }
+};
+
+// @desc    Reset password using reset token
+// @route   POST /api/auth/reset-password
+// @access  Public
+const resetPassword = async (req, res) => {
+  try {
+    const { resetToken, newPassword } = req.body;
+
+    if (!resetToken || !newPassword) {
+      return res.status(400).json({ message: 'Please provide reset token and new password' });
+    }
+
+    // Validate password length
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+    }
+
+    // Verify reset token
+    let decoded;
+    try {
+      decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
+    } catch (err) {
+      return res.status(400).json({ message: 'Invalid or expired reset token. Please request a new OTP.' });
+    }
+
+    if (decoded.purpose !== 'password-reset') {
+      return res.status(400).json({ message: 'Invalid reset token' });
+    }
+
+    // Find user by email
+    const user = await User.findOne({ email: decoded.email });
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Update password
+    user.password = newPassword;
+    await user.save();
+
+    res.status(200).json({
+      message: 'Password has been reset successfully. You can now login with your new password.',
+      success: true
+    });
+
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({ message: 'Failed to reset password. Please try again.' });
+  }
+};
+
+export { loginUser, getUserProfile, updatePassword, forgotPassword, verifyOtp, resetPassword };

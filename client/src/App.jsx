@@ -1,12 +1,14 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
 import HRDashboard from './pages/HRDashboard';
 import HrProfile from './pages/HrProfile';
 import EmployeeHome from './pages/EmployeeHome';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import TestingDashboard from './pages/TestingDashboard';
 import HODHome from './pages/HODHome';
+import SettingsPage from './pages/SettingsPage';
 import AutoLogout from './components/AutoLogout';
 
 // Protected Route component
@@ -79,6 +81,7 @@ function App() {
         <AutoLogout />
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/dashboard" element={<DashboardRedirect />} />
           <Route
             path="/hr-dashboard"
@@ -93,6 +96,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['HR']}>
                 <HrProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hr-settings"
+            element={
+              <ProtectedRoute allowedRoles={['HR']}>
+                <SettingsPage portalType="hr" />
               </ProtectedRoute>
             }
           />
@@ -113,6 +124,14 @@ function App() {
             }
           />
           <Route
+            path="/employee-settings"
+            element={
+              <ProtectedRoute allowedRoles={['Employee', 'Management', 'Director', 'HOD', 'R&D', 'Exam Cell', 'IQAC', 'General Administration']}>
+                <SettingsPage portalType="employee" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             element={
               <ProtectedRoute allowedRoles={['Testing', 'HR']}>
                 <TestingDashboard />
@@ -124,6 +143,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['HOD']}>
                 <HODHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hod-settings"
+            element={
+              <ProtectedRoute allowedRoles={['HOD']}>
+                <SettingsPage portalType="hod" />
               </ProtectedRoute>
             }
           />

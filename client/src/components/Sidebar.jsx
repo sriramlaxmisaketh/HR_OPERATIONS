@@ -120,7 +120,7 @@ const Sidebar = ({ isExpanded, onToggle, onLogout, user, profilePicture }) => {
     ];
 
     const settingsMenuItems = [
-        { id: 'settings', label: 'Settings', icon: <SettingsIcon />, path: null, placeholder: true },
+        { id: 'settings', label: 'Settings', icon: <SettingsIcon />, path: '/employee-settings' },
     ];
 
     const handleNavigation = (item) => {

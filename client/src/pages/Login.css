@@ -227,6 +227,25 @@
   margin-bottom: 24px;
 }
 
+/* Forgot Password Link */
+.forgot-password-link {
+  margin-top: 10px;
+  text-align: right;
+}
+
+.forgot-password-link a {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #4f46e5;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.forgot-password-link a:hover {
+  color: #7c3aed;
+  text-decoration: underline;
+}
+
 /* Institute Pills - Enhanced */
 .institute-pills {
   display: flex;

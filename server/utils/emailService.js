@@ -196,3 +196,81 @@ export const sendWelcomeEmail = async (employeeData) => {
     // We swallow the error so the API request doesn't fail, but we log it for debugging
   }
 };
+
+/**
+ * Send Password Reset OTP Email
+ * @param {Object} data - { email, otp, name }
+ * @returns {Promise<void>}
+ */
+export const sendPasswordResetOTP = async ({ email, otp, name }) => {
+  try {
+    const mailOptions = {
+      from: 'gni.hrnotify@gmail.com',
+      to: email,
+      subject: 'Password Reset OTP - Guru Nanak Institutions',
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+            .container { max-width: 600px; margin: 40px auto; background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; }
+            .header { background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); color: #ffffff; padding: 35px; text-align: center; }
+            .header h1 { margin: 0; font-size: 24px; font-weight: 600; }
+            .header p { margin: 8px 0 0; opacity: 0.9; font-size: 14px; }
+            .content { padding: 40px 30px; color: #333333; line-height: 1.6; text-align: center; }
+            .otp-container { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 16px; padding: 30px; margin: 30px 0; border: 2px dashed #d32f2f; }
+            .otp-label { font-size: 14px; color: #666; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
+            .otp-code { display: flex; justify-content: center; gap: 12px; }
+            .otp-digit { background: #ffffff; border: 2px solid #d32f2f; border-radius: 12px; width: 60px; height: 70px; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: #d32f2f; box-shadow: 0 4px 8px rgba(211, 47, 47, 0.15); }
+            .timer-warning { background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px 20px; margin: 25px 0; border-radius: 4px; text-align: left; }
+            .timer-warning strong { color: #856404; }
+            .security-note { font-size: 13px; color: #888; margin-top: 25px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
+            .footer { background-color: #2c3e50; color: #ecf0f1; padding: 20px; text-align: center; font-size: 13px; }
+            .footer a { color: #ecf0f1; text-decoration: underline; }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>🔐 Password Reset Request</h1>
+              <p>Guru Nanak Institutions HR Portal</p>
+            </div>
+            <div class="content">
+              <p style="font-size: 18px; margin-bottom: 10px;">Hello <strong>${name || 'User'}</strong>,</p>
+              <p>We received a request to reset your password. Use the OTP below to proceed:</p>
+              
+              <div class="otp-container">
+                <div class="otp-label">Your One-Time Password</div>
+                <div class="otp-code">
+                  ${otp.split('').map(digit => `<span class="otp-digit">${digit}</span>`).join('')}
+                </div>
+              </div>
+              
+              <div class="timer-warning">
+                <strong>⏱️ This OTP expires in 10 minutes.</strong><br>
+                Please enter this code on the password reset page to continue.
+              </div>
+              
+              <div class="security-note">
+                🔒 <strong>Security Notice:</strong> If you didn't request this password reset, please ignore this email. Your account remains secure, and no changes have been made.
+              </div>
+            </div>
+            <div class="footer">
+              <p>&copy; ${new Date().getFullYear()} Guru Nanak Institutions. All rights reserved.</p>
+              <p>Need help? Contact <a href="mailto:hr@gniindia.org">hr@gniindia.org</a></p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Password Reset OTP Email sent: %s', info.messageId);
+    return info;
+  } catch (error) {
+    console.error('FAILED to send Password Reset OTP email:', error);
+    throw error;
+  }
+};
