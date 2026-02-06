@@ -1040,7 +1040,10 @@ const bulkCreateEmployees = async (req, res) => {
     const managerMap = new Map(); // EmpID (lowercase) -> Profile
     managerProfiles.forEach(p => {
       if (p.basicInfo?.empId) {
-        managerMap.set(p.basicInfo.empId.toLowerCase(), p);
+        const user = managerUsers.find(u => u._id.toString() === p.userId.toString());
+        const profileObj = p.toObject();
+        profileObj.role = user ? user.role : null;
+        managerMap.set(p.basicInfo.empId.toLowerCase(), profileObj);
       }
     });
 
@@ -1585,7 +1588,12 @@ const validateBulkDataEnhanced = async (req, res) => {
         }
         if (user.username) {
            const lowerUser = user.username.toLowerCase();
-           if (!managerNameMap.has(lowerUser)) {
+           if (managerNameMap.has(lowerUser)) {
+              // Mark as ambiguous if it collides (even with itself/other names, safety first)
+              if (managerNameMap.get(lowerUser) !== empId) {
+                  managerNameMap.set(lowerUser, 'AMBIGUOUS');
+              }
+           } else {
               managerNameMap.set(lowerUser, empId);
            }
         }
