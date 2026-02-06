@@ -18,7 +18,9 @@ import {
   getCSVTemplate,
   bulkCreateEmployees,
   validateBulkData,
-  validateBulkDataEnhanced
+  validateBulkData,
+  validateBulkDataEnhanced,
+  getManagers
 } from '../controllers/employeeController.js';
 
 const router = express.Router();
@@ -32,6 +34,7 @@ router.get('/template', getCSVTemplate);
 router.post('/bulk-validate', validateBulkData);
 router.post('/bulk-validate-enhanced', validateBulkDataEnhanced);
 router.post('/bulk-create', bulkCreateEmployees);
+router.get('/managers', getManagers);
 
 // Employee management routes
 router.post('/create', createEmployee);

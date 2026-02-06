@@ -75,7 +75,8 @@ export const employeeAPI = {
   downloadTemplate: () => api.get('/employees/template', { responseType: 'blob' }),
   bulkValidate: (employees) => api.post('/employees/bulk-validate', { employees }),
   bulkValidateEnhanced: (employees) => api.post('/employees/bulk-validate-enhanced', { employees }),
-  bulkCreate: (employees) => api.post('/employees/bulk-create', { employees })
+  bulkCreate: (employees) => api.post('/employees/bulk-create', { employees }),
+  getManagers: () => api.get('/employees/managers')
 };
 
 // Profile API (Employee only)

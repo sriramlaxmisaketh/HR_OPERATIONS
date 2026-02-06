@@ -32,6 +32,22 @@ const BulkUploadWizard = ({
   const [validationResults, setValidationResults] = useState(null);
   const [editedData, setEditedData] = useState([]);
   
+  // Managers state (for dropdown)
+  const [managers, setManagers] = useState([]);
+  
+  // Fetch managers on mount
+  React.useEffect(() => {
+    const fetchManagers = async () => {
+      try {
+        const response = await employeeAPI.getManagers();
+        setManagers(response.data);
+      } catch (err) {
+        console.error('Failed to fetch managers:', err);
+      }
+    };
+    fetchManagers();
+  }, []);
+  
   // Filter and selection states
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -715,24 +731,19 @@ const BulkUploadWizard = ({
                               className={result.errors.some(e => e.field === 'reportingTo') ? 'has-error' : ''}
                               disabled={data.role !== 'Employee'}
                             >
-                              <option value="">Select HOD</option>
+                              <option value="">Select Reporting Role</option>
                               {reportingRoles
                                 .filter(r => {
-                                  // Filter by institute and branch if available
-                                  const inst = institutes.find(i => i.code === data.instituteCode);
-                                  const instId = inst?._id;
-                                  // Match by institute, and optionally branch
-                                  if (instId && r.institute === instId) {
-                                    if (data.branchCode) {
-                                      const br = branches.find(b => b.code === data.branchCode && (b.institute === instId || b.institute?._id === instId));
-                                      return br && r.branch === br._id;
-                                    }
-                                    return true;
+                                  // Filter by institute if available
+                                  if (data.instituteCode && r.institute) {
+                                     return r.institute === data.instituteCode;
                                   }
-                                  return false;
+                                  return true;
                                 })
                                 .map(r => (
-                                  <option key={r._id} value={r.employeeId}>{r.name} ({r.employeeId})</option>
+                                  <option key={r._id} value={r._id}>
+                                    {r.designationName} ({r.institute})
+                                  </option>
                                 ))}
                             </select>
                           </td>

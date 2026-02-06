@@ -46,11 +46,16 @@ const HRDashboard = () => {
     institute: "",
     branch: "",
     joiningDate: "",
+    branch: "",
+    joiningDate: "",
     reportingRoleId: "",
+    reportingTo: "", // Store Reporting Manager's Employee ID
   });
 
   // Reporting roles for dropdown
   const [reportingRoles, setReportingRoles] = useState([]);
+  // Managers for dropdown ("Reporting To" person)
+  const [managers, setManagers] = useState([]);
 
   // Available roles
   const roles = ["Management", "HR", "Director", "HOD", "R&D", "Exam Cell", "IQAC", "Employee", "General Administration"];
@@ -141,7 +146,7 @@ const HRDashboard = () => {
   const fetchInitialData = async () => {
     try {
       setLoading(true);
-      const [branchRes, instituteRes, employeesRes, pendingRes, profileRes, reportingRolesRes] =
+      const [branchRes, instituteRes, employeesRes, pendingRes, profileRes, reportingRolesRes, managersRes] =
         await Promise.all([
           dataAPI.getBranches(),
           dataAPI.getInstitutes(),
@@ -149,6 +154,7 @@ const HRDashboard = () => {
           employeeAPI.getPending(),
           hrProfileAPI.getProfile(),
           hierarchyAPI.getReportingRoles(),
+          employeeAPI.getManagers(),
         ]);
       setBranches(branchRes.data);
       setInstitutes(instituteRes.data);
@@ -156,6 +162,7 @@ const HRDashboard = () => {
       setPendingVerifications(pendingRes.data);
       setUserProfile(profileRes.data);
       setReportingRoles(reportingRolesRes.data.roles || []);
+      setManagers(managersRes.data || []);
     } catch (err) {
       console.error("Error fetching data:", err);
       setError("Failed to load data");
@@ -206,7 +213,11 @@ const HRDashboard = () => {
         employeeData.branch = createForm.branch;
       }
 
-      // Include reporting role if selected
+      // Include reporting manager if selected
+      if (createForm.reportingTo) {
+        employeeData.reportingTo = createForm.reportingTo;
+      }
+      // Include reporting role if selected (Legacy fallback)
       if (createForm.reportingRoleId) {
         employeeData.reportingRoleId = createForm.reportingRoleId;
       }
@@ -224,6 +235,7 @@ const HRDashboard = () => {
         branch: "",
         joiningDate: "",
         reportingRoleId: "",
+        reportingTo: "",
       });
       fetchInitialData();
     } catch (err) {
@@ -1521,40 +1533,38 @@ const HRDashboard = () => {
                         </div>
                       )}
 
-                    {/* Reporting To Field */}
+                      {/* Reporting To Field */}
                     <div className="form-group full-width">
-                      <label
-                        style={{
-                          display: "block",
-                          marginBottom: "8px",
-                          fontSize: "0.9rem",
-                          fontWeight: 500,
-                        }}
-                      >
-                        Reporting To
+                      <label style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem", fontWeight: 500 }}>
+                        Reporting To (Manager)
                       </label>
                       <select
                         className="glass-input"
-                        value={createForm.reportingRoleId}
-                        onChange={(e) =>
-                          setCreateForm({
-                            ...createForm,
-                            reportingRoleId: e.target.value,
-                          })
-                        }
+                        value={createForm.reportingTo}
+                        onChange={(e) => setCreateForm({ ...createForm, reportingTo: e.target.value })}
+                        disabled={createForm.role !== 'Employee' && createForm.role !== 'HOD'}
                       >
-                        <option value="">-- Select Reporting To --</option>
-                        {reportingRoles.map((role) => (
-                          <option key={role._id} value={role._id}>
-                            {role.designationName} ({role.institute})
-                          </option>
-                        ))}
+                        <option value="">-- Select Reporting Manager --</option>
+                        {managers
+                          .filter(m => {
+                            if (createForm.institute) {
+                              // If institute is selected (Code "GNI"), we filter by it.
+                              // m.institute is likely an ObjectId or populated object.
+                              // Let's rely on backend returning populated institute or handle it safely.
+                              // Our getManagers returns institute as ObjectId. 
+                              // BUT createForm.institute is "GNI" (Code) not ID.
+                              // We need to match Code -> ID.
+                              const inst = institutes.find(i => i.code === createForm.institute);
+                              return !inst || (m.institute === inst._id || m.institute?._id === inst._id || m.institute === inst.code);
+                            }
+                            return true;
+                          })
+                          .map(m => (
+                            <option key={m._id} value={m.employeeId}>
+                              {m.name} ({m.employeeId}) - {m.role}
+                            </option>
+                          ))}
                       </select>
-                      {reportingRoles.length === 0 && (
-                        <small style={{ color: '#6b7280', marginTop: '4px', display: 'block' }}>
-                          No active reporting hierarchy found
-                        </small>
-                      )}
                     </div>
 
                     {/* Joining Date Field */}
