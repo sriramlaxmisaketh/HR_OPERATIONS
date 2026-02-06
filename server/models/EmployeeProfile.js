@@ -78,7 +78,16 @@ const employeeProfileSchema = new mongoose.Schema({
     employeeCategory: { type: String, enum: ['Teaching', 'Technical', 'IT Services', 'Non Teaching', ''], default: '' },
     yearsOfExperience: { type: Number, default: 0 },
     serviceBreakYears: { type: Number, default: 0 },
-    reportingToPosition: { type: String, trim: true, default: '' },
+    reportingTo: {
+      type: String,
+      trim: true,
+      default: ''
+    },
+    reportingToPosition: {
+      type: String,
+      trim: true,
+      default: ''
+    },
     reportingToName: { type: String, trim: true, default: '' },
     employmentStatus: { type: String, enum: ['Active', 'Inactive', ''], default: 'Active' },
     expectedAppraisalDate: { type: Date }

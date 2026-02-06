@@ -1190,6 +1190,7 @@ const bulkCreateEmployees = async (req, res) => {
             doj: joiningDate,
             physicalDoj: joiningDate,
             expectedAppraisalDate: calculatedAppraisalDate,
+            reportingTo: emp.reportingTo || '',
             reportingToPosition: reportingToPosition,
             reportingToName: reportingToName
           },
