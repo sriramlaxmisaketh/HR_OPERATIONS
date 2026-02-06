@@ -46,8 +46,6 @@ const HRDashboard = () => {
     institute: "",
     branch: "",
     joiningDate: "",
-    branch: "",
-    joiningDate: "",
     reportingRoleId: "",
     reportingTo: "", // Store Reporting Manager's Employee ID
   });
