@@ -126,7 +126,10 @@ const BulkUploadWizard = ({
             'branch code': 'branchCode',
             'joining date': 'joiningDate',
             'doj': 'joiningDate',
-            'date of joining': 'joiningDate'
+            'date of joining': 'joiningDate',
+            'reporting to': 'reportingTo',
+            'reports to': 'reportingTo',
+            'hod': 'reportingTo'
           };
           
           const employees = [];
@@ -480,9 +483,10 @@ const BulkUploadWizard = ({
                   <span className="field required">Role</span>
                   <span className="field required">Institute Code</span>
                   <span className="field optional">Branch Code*</span>
+                  <span className="field optional">Reporting To**</span>
                   <span className="field optional">Joining Date</span>
                 </div>
-                <p className="field-note">* Required for Employee and HOD roles</p>
+                <p className="field-note">* Required for Employee and HOD roles<br/>** Required for Employee role (enter HOD's Employee ID)</p>
               </div>
             </div>
           )}
@@ -586,6 +590,7 @@ const BulkUploadWizard = ({
                       <th>Role</th>
                       <th>Institute</th>
                       <th>Branch</th>
+                      <th>Reporting To</th>
                       <th>Joining Date</th>
                       <th className="issues-col">Issues / Actions</th>
                     </tr>
@@ -699,6 +704,34 @@ const BulkUploadWizard = ({
                                 })
                                 .map(b => (
                                   <option key={b._id} value={b.code}>{b.code}</option>
+                                ))}
+                            </select>
+                          </td>
+                          <td>
+                            <select
+                              value={data.reportingTo || ''}
+                              onChange={(e) => handleCellChange(idx, 'reportingTo', e.target.value)}
+                              className={result.errors.some(e => e.field === 'reportingTo') ? 'has-error' : ''}
+                              disabled={data.role !== 'Employee'}
+                            >
+                              <option value="">Select HOD</option>
+                              {reportingRoles
+                                .filter(r => {
+                                  // Filter by institute and branch if available
+                                  const inst = institutes.find(i => i.code === data.instituteCode);
+                                  const instId = inst?._id;
+                                  // Match by institute, and optionally branch
+                                  if (instId && r.institute === instId) {
+                                    if (data.branchCode) {
+                                      const br = branches.find(b => b.code === data.branchCode && (b.institute === instId || b.institute?._id === instId));
+                                      return br && r.branch === br._id;
+                                    }
+                                    return true;
+                                  }
+                                  return false;
+                                })
+                                .map(r => (
+                                  <option key={r._id} value={r.employeeId}>{r.name} ({r.employeeId})</option>
                                 ))}
                             </select>
                           </td>
