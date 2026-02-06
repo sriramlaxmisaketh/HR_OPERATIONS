@@ -1028,6 +1028,22 @@ const bulkCreateEmployees = async (req, res) => {
     const institutes = await Institute.find();
     const branches = await Branch.find().populate('institute');
 
+    // Get potential reporting managers for lookup
+    const managerUsers = await User.find({ 
+      role: { $in: ['HOD', 'Management', 'Director', 'Principal', 'General Administration'] } 
+    }).select('_id role');
+    
+    const managerProfiles = await EmployeeProfile.find({
+      userId: { $in: managerUsers.map(m => m._id) }
+    }).select('basicInfo.empId userId basicInfo.name basicInfo.surname professionalInfo.designation');
+
+    const managerMap = new Map(); // EmpID (lowercase) -> Profile
+    managerProfiles.forEach(p => {
+      if (p.basicInfo?.empId) {
+        managerMap.set(p.basicInfo.empId.toLowerCase(), p);
+      }
+    });
+
     const results = {
       success: [],
       errors: [],
@@ -1137,9 +1153,18 @@ const bulkCreateEmployees = async (req, res) => {
         // Auto-calculate expected appraisal date from joining date (10 days before DOJ anniversary)
         const calculatedAppraisalDate = calculateNextAppraisalDate(joiningDate);
 
-        // Look up reporting role if provided
+        // Look up reporting info
         let reportingToPosition = '';
-        if (emp.reportingRoleId) {
+        let reportingToName = '';
+
+        // New Logic: Check for reportingTo field (Employee ID of HOD)
+        if (emp.reportingTo && managerMap.has(emp.reportingTo.toLowerCase())) {
+           const manager = managerMap.get(emp.reportingTo.toLowerCase());
+           reportingToName = `${manager.basicInfo?.name || ''} ${manager.basicInfo?.surname || ''}`.trim();
+           reportingToPosition = manager.professionalInfo?.designation || 'HOD';
+        }
+        // Legacy Logic: Check for reportingRoleId
+        else if (emp.reportingRoleId) {
           try {
             const reportingRole = await HierarchyRole.findById(emp.reportingRoleId);
             if (reportingRole) {
@@ -1161,7 +1186,8 @@ const bulkCreateEmployees = async (req, res) => {
             doj: joiningDate,
             physicalDoj: joiningDate,
             expectedAppraisalDate: calculatedAppraisalDate,
-            reportingToPosition: reportingToPosition
+            reportingToPosition: reportingToPosition,
+            reportingToName: reportingToName
           },
           verificationStatus: {
             status: 'pending_details'
@@ -1519,8 +1545,38 @@ const validateBulkDataEnhanced = async (req, res) => {
     
     // Get existing emails and employee IDs for duplicate checking
     const existingUsers = await User.find().select('email');
-    // Filter out users with null/undefined emails before processing
+    // Get existing valid emails
     const existingEmails = new Set(existingUsers.filter(u => u.email).map(u => u.email.toLowerCase()));
+
+    // Get potential reporting managers (HOD, Management, etc.)
+    const managerUsers = await User.find({ 
+      role: { $in: ['HOD', 'Management', 'Director', 'Principal', 'General Administration'] } 
+    }).select('username role _id');
+    
+    const managerProfiles = await EmployeeProfile.find({
+      userId: { $in: managerUsers.map(m => m._id) }
+    }).select('basicInfo.empId userId basicInfo.name basicInfo.surname');
+
+    const managerMap = new Map(); // EmpID (lowercase) -> { empId, name, role }
+    const managerNameMap = new Map(); // Name (lowercase) -> EmpID
+
+    managerProfiles.forEach(p => {
+      const user = managerUsers.find(u => u._id.toString() === p.userId.toString());
+      if (p.basicInfo?.empId && user) {
+        const empId = p.basicInfo.empId;
+        const fullName = `${p.basicInfo.name} ${p.basicInfo.surname}`.trim();
+        const details = {
+          empId: empId,
+          name: fullName || user.username,
+          role: user.role
+        };
+        managerMap.set(empId.toLowerCase(), details);
+        
+        // Map names for auto-fix matching
+        if (fullName) managerNameMap.set(fullName.toLowerCase(), empId);
+        if (user.username) managerNameMap.set(user.username.toLowerCase(), empId);
+      }
+    });
     
     const existingProfiles = await EmployeeProfile.find().select('basicInfo.empId userId').populate('userId', 'username email createdAt');
     const existingEmployeeIds = new Map();
@@ -1644,6 +1700,57 @@ const validateBulkDataEnhanced = async (req, res) => {
           if (!branch) {
             const validBranches = branches.filter(b => b.institute._id.toString() === foundInstitute._id.toString()).map(b => ({ code: b.code, name: b.name }));
             errors.push({ field: 'branchCode', message: `Branch code "${emp.branchCode}" not found`, type: 'invalid', validOptions: validBranches, suggestion: `Valid branches: ${validBranches.map(b => b.code).join(', ')}` });
+          }
+        }
+      }
+      
+      // AUTO-FIX: Reporting To (For Employees)
+      if (emp.role === 'Employee') {
+        if (!emp.reportingTo || emp.reportingTo.trim() === '') {
+           // Not mandatory but good to have. If user provided "HOD" column in spreadsheet but it's empty, maybe warn?
+           // The user specifically asked to fix it, so let's treat it as important if the header existed.
+           // If 'reportingTo' key exists in emp object (even if empty), validate it.
+           if ('reportingTo' in emp) {
+             warnings.push({ field: 'reportingTo', message: 'Reporting Manager (HOD) is recommended for Employees' });
+           }
+        } else {
+          const inputVal = emp.reportingTo.trim();
+          const inputLower = inputVal.toLowerCase();
+          
+          // 1. Check if it matches an Employee ID directly
+          if (managerMap.has(inputLower)) {
+            const manager = managerMap.get(inputLower);
+            // It's valid, maybe fix case
+            if (inputVal !== manager.empId) {
+               fixedData.reportingTo = manager.empId;
+               autoFixes.push({ field: 'reportingTo', original: inputVal, fixed: manager.empId, type: 'case', suggestion: `Use exact ID: ${manager.empId}` });
+            }
+          } 
+          // 2. Check if it matches a Name (Fuzzy/Exact)
+          else {
+             // Exact name match
+             if (managerNameMap.has(inputLower)) {
+               const fixedId = managerNameMap.get(inputLower);
+               fixedData.reportingTo = fixedId;
+               autoFixes.push({ field: 'reportingTo', original: inputVal, fixed: fixedId, type: 'lookup', suggestion: `Mapped name "${inputVal}" to ID "${fixedId}"` });
+             } 
+             // Fuzzy match? (Simple implementation: check if input is part of name)
+             else {
+               let foundMatch = null;
+               for (const [name, id] of managerNameMap) {
+                 if (name.includes(inputLower) || inputLower.includes(name)) {
+                   foundMatch = id;
+                   break;
+                 }
+               }
+               
+               if (foundMatch) {
+                 fixedData.reportingTo = foundMatch;
+                 autoFixes.push({ field: 'reportingTo', original: inputVal, fixed: foundMatch, type: 'fuzzy', suggestion: `Did you mean ID "${foundMatch}"?` });
+               } else {
+                 errors.push({ field: 'reportingTo', message: `Reporting Manager "${inputVal}" not found`, type: 'invalid', suggestion: 'Use HOD Employee ID' });
+               }
+             }
           }
         }
       }
