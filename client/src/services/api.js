@@ -161,6 +161,24 @@ export const hodAPI = {
   getAnalytics: () => api.get('/hod/analytics')
 };
 
+// R&D API (Research & Development Portal)
+export const rndAPI = {
+  // Dashboard
+  getDashboardStats: () => api.get('/rnd/dashboard'),
+
+  // Research Faculty management
+  getResearchFaculty: (params) => api.get('/rnd/faculty', { params }),
+  getFacultyResearchById: (id) => api.get(`/rnd/faculty/${id}`),
+
+  // Projects management
+  getProjects: (params) => api.get('/rnd/projects', { params }),
+  getProjectById: (id) => api.get(`/rnd/projects/${id}`),
+  reviewProject: (id, data) => api.put(`/rnd/projects/${id}/review`, data),
+
+  // Analytics
+  getAnalytics: () => api.get('/rnd/analytics')
+};
+
 // Notification API
 export const notificationAPI = {
   getAll: () => api.get('/notifications'),

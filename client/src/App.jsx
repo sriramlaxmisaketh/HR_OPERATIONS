@@ -8,6 +8,7 @@ import EmployeeHome from './pages/EmployeeHome';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import TestingDashboard from './pages/TestingDashboard';
 import HODHome from './pages/HODHome';
+import RNDHome from './pages/RNDHome';
 import SettingsPage from './pages/SettingsPage';
 import AutoLogout from './components/AutoLogout';
 
@@ -26,6 +27,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     let target = '/login';
     if (user.role === 'HR') target = '/hr-dashboard';
     else if (user.role === 'HOD') target = '/hod-dashboard';
+    else if (user.role === 'R&D') target = '/rnd-dashboard';
     else if (user.role === 'Testing') target = '/testing-dashboard';
     else if (user.role) target = '/employee-dashboard';
 
@@ -39,7 +41,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
         </div>
       );
     }
-    
+
     return <Navigate to={target} replace />;
   }
 
@@ -65,7 +67,12 @@ const DashboardRedirect = () => {
     return <Navigate to="/hod-dashboard" replace />;
   }
 
-  // All other roles (Employee, Management, Director, R&D, etc.) go to employee dashboard
+  // R&D role goes to R&D dashboard
+  if (user.role === 'R&D') {
+    return <Navigate to="/rnd-dashboard" replace />;
+  }
+
+  // All other roles (Employee, Management, Director, Exam Cell, etc.) go to employee dashboard
   if (user.role) {
     return <Navigate to="/employee-dashboard" replace />;
   }
@@ -151,6 +158,22 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['HOD']}>
                 <SettingsPage portalType="hod" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/rnd-dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['R&D']}>
+                <RNDHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/rnd-settings"
+            element={
+              <ProtectedRoute allowedRoles={['R&D']}>
+                <SettingsPage portalType="rnd" />
               </ProtectedRoute>
             }
           />

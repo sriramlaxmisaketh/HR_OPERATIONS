@@ -104,10 +104,10 @@ const Sidebar = ({ isExpanded, onToggle, onLogout, user, profilePicture }) => {
         { id: 'profile', label: 'My Profile', icon: <ProfileIcon />, path: '/employee-profile' },
         { id: 'documents', label: 'Documents', icon: <DocumentIcon />, path: null, placeholder: true },
         { id: 'rd', label: 'R&D', icon: <RDIcon />, path: null, placeholder: true },
-        { 
-            id: 'appraisal', 
-            label: 'Appraisal', 
-            icon: <AppraisalIcon />, 
+        {
+            id: 'appraisal',
+            label: 'Appraisal',
+            icon: <AppraisalIcon />,
             path: '/employee-profile',
             state: { openAppraisal: true }
         },
@@ -147,7 +147,7 @@ const Sidebar = ({ isExpanded, onToggle, onLogout, user, profilePicture }) => {
     const isActive = (item) => {
         if (!item.path) return false;
         const pathMatch = location.pathname === item.path;
-        
+
         // Special handling for appraisal vs profile
         if (item.id === 'appraisal') {
             return pathMatch && location.state?.openAppraisal === true;

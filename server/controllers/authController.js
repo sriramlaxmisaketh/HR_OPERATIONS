@@ -54,13 +54,13 @@ const loginUser = async (req, res) => {
         .populate('institute', 'name code');
       foundEmployeeId = employeeProfile.basicInfo?.empId || '';
     }
-    
+
     // 2. Try to find by Employee ID in HRProfile (for HR users)
     if (!user) {
       const hrProfile = await HRProfile.findOne({
         'professionalInfo.employeeId': { $regex: new RegExp(`^${escapedId}$`, 'i') }
       });
-      
+
       if (hrProfile) {
         user = await User.findById(hrProfile.userId)
           .populate('branch', 'name code')
@@ -74,7 +74,7 @@ const loginUser = async (req, res) => {
       user = await User.findOne({ username: { $regex: new RegExp(`^${escapedId}$`, 'i') } })
         .populate('branch', 'name code')
         .populate('institute', 'name code');
-      
+
       if (user) {
         // Check if this user has an EmployeeProfile or HRProfile with empId
         const empProfile = await EmployeeProfile.findOne({ userId: user._id });
@@ -142,7 +142,7 @@ const updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
     if (!currentPassword || !newPassword) {
-        return res.status(400).json({ message: 'Please provide both current and new password' });
+      return res.status(400).json({ message: 'Please provide both current and new password' });
     }
 
     const user = await User.findById(req.user._id);
@@ -166,7 +166,7 @@ const updatePassword = async (req, res) => {
     console.error('Update password error:', error);
     // enhance error message for schema validation errors
     if (error.name === 'ValidationError') {
-        return res.status(400).json({ message: error.message });
+      return res.status(400).json({ message: error.message });
     }
     res.status(500).json({ message: 'Server error' });
   }
@@ -188,7 +188,7 @@ const forgotPassword = async (req, res) => {
 
     if (!user) {
       // Don't reveal if email exists or not for security
-      return res.status(200).json({ 
+      return res.status(200).json({
         message: 'If this email is registered, you will receive an OTP shortly.',
         success: true
       });
@@ -271,7 +271,7 @@ const verifyOtp = async (req, res) => {
           { _id: existingRecord._id },
           { $set: { used: true } }
         );
-        return res.status(400).json({ 
+        return res.status(400).json({
           message: 'Too many incorrect attempts. Please request a new OTP.',
           expired: true
         });
@@ -372,7 +372,7 @@ const sendEmailChangeOTP = async (req, res) => {
     }
 
     // Check if new email is already in use by another user
-    const existingUser = await User.findOne({ 
+    const existingUser = await User.findOne({
       email: newEmail.toLowerCase().trim(),
       _id: { $ne: req.user._id }
     });
@@ -456,7 +456,7 @@ const verifyEmailChange = async (req, res) => {
           { _id: existingRecord._id },
           { $set: { used: true } }
         );
-        return res.status(400).json({ 
+        return res.status(400).json({
           message: 'Too many incorrect attempts. Please request a new OTP.',
           expired: true
         });
@@ -468,10 +468,10 @@ const verifyEmailChange = async (req, res) => {
     // SECURITY: Validate that newEmail matches the targetEmail stored when OTP was sent
     // This prevents email substitution attacks where attacker sends OTP to email A
     // but submits verification with email B
-    if (otpRecord.targetEmail && 
-        otpRecord.targetEmail.toLowerCase().trim() !== newEmail.toLowerCase().trim()) {
-      return res.status(400).json({ 
-        message: 'Email mismatch. The email must match the one OTP was sent to.' 
+    if (otpRecord.targetEmail &&
+      otpRecord.targetEmail.toLowerCase().trim() !== newEmail.toLowerCase().trim()) {
+      return res.status(400).json({
+        message: 'Email mismatch. The email must match the one OTP was sent to.'
       });
     }
 
@@ -514,12 +514,12 @@ const verifyEmailChange = async (req, res) => {
   }
 };
 
-export { 
-  loginUser, 
-  getUserProfile, 
-  updatePassword, 
-  forgotPassword, 
-  verifyOtp, 
+export {
+  loginUser,
+  getUserProfile,
+  updatePassword,
+  forgotPassword,
+  verifyOtp,
   resetPassword,
   sendEmailChangeOTP,
   verifyEmailChange

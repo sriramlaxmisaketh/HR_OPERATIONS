@@ -10,7 +10,7 @@ const Login = () => {
   useEffect(() => {
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user') || '{}');
-    
+
     if (token && user.role) {
       // User is already authenticated, redirect to their dashboard
       if (user.role === 'HR') {
