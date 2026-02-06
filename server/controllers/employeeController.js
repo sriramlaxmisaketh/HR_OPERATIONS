@@ -1519,7 +1519,8 @@ const validateBulkDataEnhanced = async (req, res) => {
     
     // Get existing emails and employee IDs for duplicate checking
     const existingUsers = await User.find().select('email');
-    const existingEmails = new Set(existingUsers.map(u => u.email.toLowerCase()));
+    // Filter out users with null/undefined emails before processing
+    const existingEmails = new Set(existingUsers.filter(u => u.email).map(u => u.email.toLowerCase()));
     
     const existingProfiles = await EmployeeProfile.find().select('basicInfo.empId userId').populate('userId', 'username email createdAt');
     const existingEmployeeIds = new Map();
