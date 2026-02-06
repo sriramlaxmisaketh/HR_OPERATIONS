@@ -1898,7 +1898,7 @@ export {
   getAllCreationLogs,
   getCSVTemplate,
   bulkCreateEmployees,
-  validateBulkData: validateBulkDataLegacy,
+  validateBulkDataLegacy as validateBulkData,
   validateBulkDataEnhanced,
   getManagers
 };
