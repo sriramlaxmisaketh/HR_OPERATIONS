@@ -3,7 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import HRDashboard from './pages/HRDashboard';
-import HrProfile from './pages/HrProfile';
+import HRProfileSettings from './pages/HRProfileSettings';
 import EmployeeHome from './pages/EmployeeHome';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import TestingDashboard from './pages/TestingDashboard';
@@ -95,7 +95,7 @@ function App() {
             path="/hr-profile"
             element={
               <ProtectedRoute allowedRoles={['HR']}>
-                <HrProfile />
+                <HRProfileSettings />
               </ProtectedRoute>
             }
           />
@@ -103,7 +103,7 @@ function App() {
             path="/hr-settings"
             element={
               <ProtectedRoute allowedRoles={['HR']}>
-                <SettingsPage portalType="hr" />
+                <HRProfileSettings />
               </ProtectedRoute>
             }
           />

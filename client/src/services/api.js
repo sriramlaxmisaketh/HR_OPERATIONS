@@ -42,8 +42,12 @@ export const authAPI = {
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   verifyOtp: (email, otp) => api.post('/auth/verify-otp', { email, otp }),
   resetPassword: (resetToken, newPassword) => api.post('/auth/reset-password', { resetToken, newPassword }),
-  updatePassword: (data) => api.put('/auth/update-password', data)
+  updatePassword: (data) => api.put('/auth/update-password', data),
+  // Email change with OTP verification
+  sendEmailOTP: (newEmail) => api.post('/auth/send-email-otp', { newEmail }),
+  verifyEmailChange: (newEmail, otp) => api.post('/auth/verify-email-change', { newEmail, otp })
 };
+
 
 // Data API
 export const dataAPI = {

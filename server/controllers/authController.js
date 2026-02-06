@@ -349,4 +349,163 @@ const resetPassword = async (req, res) => {
   }
 };
 
-export { loginUser, getUserProfile, updatePassword, forgotPassword, verifyOtp, resetPassword };
+// Generate 6-digit OTP for email change
+const generateEmailOTP = () => {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
+// @desc    Send OTP for email change verification
+// @route   POST /api/auth/send-email-otp
+// @access  Private
+const sendEmailChangeOTP = async (req, res) => {
+  try {
+    const { newEmail } = req.body;
+
+    if (!newEmail) {
+      return res.status(400).json({ message: 'Please provide the new email address' });
+    }
+
+    // Validate email format
+    const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+    if (!emailRegex.test(newEmail)) {
+      return res.status(400).json({ message: 'Please provide a valid email address' });
+    }
+
+    // Check if new email is already in use by another user
+    const existingUser = await User.findOne({ 
+      email: newEmail.toLowerCase().trim(),
+      _id: { $ne: req.user._id }
+    });
+
+    if (existingUser) {
+      return res.status(400).json({ message: 'This email is already registered to another account' });
+    }
+
+    // Generate 6-digit OTP
+    const otp = generateEmailOTP();
+
+    // Invalidate any existing email change OTP for this user
+    await PasswordReset.updateMany(
+      { email: `email-change:${req.user._id}`, used: false },
+      { $set: { used: true } }
+    );
+
+    // Create new OTP record (using special prefix to distinguish from password reset)
+    await PasswordReset.create({
+      email: `email-change:${req.user._id}`,
+      otp: otp,
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
+      // Store the new email in a temp field for verification
+      targetEmail: newEmail.toLowerCase().trim()
+    });
+
+    // Import and use the email service
+    const { sendEmailChangeOTP: sendOTPEmail } = await import('../utils/emailService.js');
+    await sendOTPEmail({
+      email: newEmail.toLowerCase().trim(),
+      otp: otp,
+      name: req.user.username
+    });
+
+    res.status(200).json({
+      message: `Verification OTP sent to ${newEmail}`,
+      success: true,
+      email: newEmail.toLowerCase().trim()
+    });
+
+  } catch (error) {
+    console.error('Send email change OTP error:', error);
+    res.status(500).json({ message: 'Failed to send OTP. Please try again.' });
+  }
+};
+
+// @desc    Verify OTP and change email
+// @route   POST /api/auth/verify-email-change
+// @access  Private
+const verifyEmailChange = async (req, res) => {
+  try {
+    const { newEmail, otp } = req.body;
+
+    if (!newEmail || !otp) {
+      return res.status(400).json({ message: 'Please provide new email and OTP' });
+    }
+
+    // Find valid OTP record
+    const otpRecord = await PasswordReset.findOne({
+      email: `email-change:${req.user._id}`,
+      otp: otp,
+      used: false,
+      expiresAt: { $gt: new Date() }
+    });
+
+    if (!otpRecord) {
+      // Increment attempts if record exists
+      await PasswordReset.updateOne(
+        { email: `email-change:${req.user._id}`, used: false },
+        { $inc: { attempts: 1 } }
+      );
+
+      // Check if too many attempts
+      const existingRecord = await PasswordReset.findOne({
+        email: `email-change:${req.user._id}`,
+        used: false
+      });
+
+      if (existingRecord && existingRecord.attempts >= 5) {
+        await PasswordReset.updateOne(
+          { _id: existingRecord._id },
+          { $set: { used: true } }
+        );
+        return res.status(400).json({ 
+          message: 'Too many incorrect attempts. Please request a new OTP.',
+          expired: true
+        });
+      }
+
+      return res.status(400).json({ message: 'Invalid or expired OTP. Please try again.' });
+    }
+
+    // Update User email
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const oldEmail = user.email;
+    user.email = newEmail.toLowerCase().trim();
+    await user.save();
+
+    // Update HRProfile email if exists
+    await HRProfile.updateOne(
+      { userId: req.user._id },
+      { $set: { 'personalInfo.email': newEmail.toLowerCase().trim() } }
+    );
+
+    // Mark OTP as used
+    otpRecord.used = true;
+    await otpRecord.save();
+
+    res.status(200).json({
+      message: 'Email updated successfully!',
+      success: true,
+      oldEmail: oldEmail,
+      newEmail: newEmail.toLowerCase().trim()
+    });
+
+  } catch (error) {
+    console.error('Verify email change error:', error);
+    res.status(500).json({ message: 'Failed to update email. Please try again.' });
+  }
+};
+
+export { 
+  loginUser, 
+  getUserProfile, 
+  updatePassword, 
+  forgotPassword, 
+  verifyOtp, 
+  resetPassword,
+  sendEmailChangeOTP,
+  verifyEmailChange
+};
+
