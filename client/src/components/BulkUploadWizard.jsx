@@ -120,6 +120,7 @@ const BulkUploadWizard = ({
             'email': 'email',
             'official email': 'email',
             'role': 'role',
+            'designation': 'role',
             'institute': 'instituteCode',
             'institute code': 'instituteCode',
             'branch': 'branchCode',
