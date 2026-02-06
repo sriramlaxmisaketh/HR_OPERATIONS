@@ -1348,7 +1348,339 @@ const validateBulkData = async (req, res) => {
   }
 };
 
+// ================== AUTO-FIX HELPER FUNCTIONS ==================
+
+/**
+ * Try to fix date format from various formats to YYYY-MM-DD
+ */
+const autoFixDate = (dateStr) => {
+  if (!dateStr || typeof dateStr !== 'string') return { fixed: null, wasFixed: false };
+  
+  const original = dateStr.trim();
+  
+  // Already in correct format (YYYY-MM-DD)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(original)) {
+    const parsed = new Date(original);
+    if (!isNaN(parsed.getTime())) {
+      return { fixed: original, wasFixed: false };
+    }
+  }
+  
+  // DD-MM-YYYY or DD/MM/YYYY format
+  const ddmmyyyy = original.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  if (ddmmyyyy) {
+    const day = ddmmyyyy[1].padStart(2, '0');
+    const month = ddmmyyyy[2].padStart(2, '0');
+    const year = ddmmyyyy[3];
+    const fixed = `${year}-${month}-${day}`;
+    const parsed = new Date(fixed);
+    if (!isNaN(parsed.getTime())) {
+      return { fixed, wasFixed: true, suggestion: `Convert "${original}" → "${fixed}"` };
+    }
+  }
+  
+  // Try Excel serial number
+  if (/^\d+$/.test(original) && parseInt(original) > 40000 && parseInt(original) < 50000) {
+    const excelEpoch = new Date(1899, 11, 30);
+    const date = new Date(excelEpoch.getTime() + parseInt(original) * 24 * 60 * 60 * 1000);
+    if (!isNaN(date.getTime())) {
+      const fixed = date.toISOString().split('T')[0];
+      return { fixed, wasFixed: true, suggestion: `Convert Excel date "${original}" → "${fixed}"` };
+    }
+  }
+  
+  return { fixed: null, wasFixed: false, error: `Cannot parse date "${original}". Use YYYY-MM-DD format.` };
+};
+
+/**
+ * Try to fix email address
+ */
+const autoFixEmail = (email) => {
+  if (!email || typeof email !== 'string') return { fixed: null, wasFixed: false, error: 'Email is required' };
+  
+  let fixed = email.trim().toLowerCase();
+  let wasFixed = false;
+  const suggestions = [];
+  
+  // Remove spaces
+  if (fixed.includes(' ')) {
+    fixed = fixed.replace(/\s+/g, '');
+    wasFixed = true;
+    suggestions.push('Removed spaces');
+  }
+  
+  // Check for missing @
+  if (!fixed.includes('@')) {
+    const commonDomains = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'gniindia.org', 'gnitc.ac.in'];
+    for (const domain of commonDomains) {
+      if (fixed.endsWith(domain)) {
+        fixed = fixed.replace(domain, '@' + domain);
+        wasFixed = true;
+        suggestions.push(`Added missing @ before ${domain}`);
+        break;
+      }
+    }
+    
+    if (!fixed.includes('@')) {
+      return { 
+        fixed: null, 
+        wasFixed: false, 
+        error: 'Missing @ symbol',
+        suggestion: 'Add @ symbol (e.g., user@domain.com)'
+      };
+    }
+  }
+  
+  // Check for valid domain
+  const parts = fixed.split('@');
+  if (parts.length !== 2 || !parts[1].includes('.')) {
+    return { 
+      fixed: null, 
+      wasFixed: false, 
+      error: 'Invalid email domain',
+      suggestion: 'Email should have a valid domain (e.g., @gmail.com)'
+    };
+  }
+  
+  // Fix common typos in domains
+  const domainTypos = {
+    'gmial.com': 'gmail.com',
+    'gmal.com': 'gmail.com',
+    'gamil.com': 'gmail.com',
+    'gmail.co': 'gmail.com',
+    'yahooo.com': 'yahoo.com',
+    'yaho.com': 'yahoo.com'
+  };
+  
+  if (domainTypos[parts[1]]) {
+    fixed = parts[0] + '@' + domainTypos[parts[1]];
+    wasFixed = true;
+    suggestions.push(`Fixed typo: ${parts[1]} → ${domainTypos[parts[1]]}`);
+  }
+  
+  return { fixed, wasFixed, suggestions: suggestions.length > 0 ? suggestions : undefined };
+};
+
+/**
+ * Auto-capitalize username properly
+ */
+const autoFixUsername = (username) => {
+  if (!username || typeof username !== 'string') return { fixed: null, wasFixed: false };
+  
+  const original = username.trim();
+  const fixed = original
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+  
+  return { 
+    fixed, 
+    wasFixed: fixed !== original,
+    suggestion: fixed !== original ? `Capitalize: "${original}" → "${fixed}"` : undefined
+  };
+};
+
+/**
+ * Get next available Employee ID with given prefix
+ */
+const getNextAvailableId = async (prefix = 'EMP') => {
+  const profiles = await EmployeeProfile.find({
+    'basicInfo.empId': { $regex: new RegExp(`^${prefix}`, 'i') }
+  }).select('basicInfo.empId');
+  
+  const numbers = profiles
+    .map(p => {
+      const match = (p.basicInfo?.empId || '').match(new RegExp(`^${prefix}(\\d+)$`, 'i'));
+      return match ? parseInt(match[1]) : 0;
+    })
+    .filter(n => !isNaN(n));
+  
+  const maxNum = numbers.length > 0 ? Math.max(...numbers) : 0;
+  return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+};
+
+// @desc    Enhanced bulk validation with auto-fix suggestions
+// @route   POST /api/employees/bulk-validate-enhanced
+// @access  Private (HR only)
+const validateBulkDataEnhanced = async (req, res) => {
+  try {
+    const { employees: employeeData } = req.body;
+
+    if (!employeeData || !Array.isArray(employeeData) || employeeData.length === 0) {
+      return res.status(400).json({ message: 'Please provide employee data array' });
+    }
+
+    const institutes = await Institute.find();
+    const branches = await Branch.find().populate('institute');
+    
+    // Get existing emails and employee IDs for duplicate checking
+    const existingUsers = await User.find().select('email');
+    const existingEmails = new Set(existingUsers.map(u => u.email.toLowerCase()));
+    
+    const existingProfiles = await EmployeeProfile.find().select('basicInfo.empId userId').populate('userId', 'username email createdAt');
+    const existingEmployeeIds = new Map();
+    existingProfiles.forEach(p => {
+      if (p.basicInfo?.empId) {
+        existingEmployeeIds.set(p.basicInfo.empId.toLowerCase(), {
+          employeeId: p.basicInfo.empId,
+          username: p.userId?.username,
+          email: p.userId?.email,
+          createdAt: p.userId?.createdAt
+        });
+      }
+    });
+
+    const validationResults = [];
+    const emailsInBatch = new Set();
+    const employeeIdsInBatch = new Set();
+
+    for (let i = 0; i < employeeData.length; i++) {
+      const emp = employeeData[i];
+      const rowNum = i + 1;
+      const errors = [];
+      const warnings = [];
+      const autoFixes = [];
+      let fixedData = { ...emp };
+
+      // AUTO-FIX: Username
+      if (emp.username) {
+        const usernameResult = autoFixUsername(emp.username);
+        if (usernameResult.wasFixed) {
+          autoFixes.push({ field: 'username', original: emp.username, fixed: usernameResult.fixed, type: 'capitalization', suggestion: usernameResult.suggestion });
+          fixedData.username = usernameResult.fixed;
+        }
+      } else {
+        errors.push({ field: 'username', message: 'Username is required', type: 'required' });
+      }
+
+      // AUTO-FIX: Email
+      if (emp.email) {
+        const emailResult = autoFixEmail(emp.email);
+        if (emailResult.error) {
+          errors.push({ field: 'email', message: emailResult.error, type: 'invalid', suggestion: emailResult.suggestion });
+        } else {
+          if (emailResult.wasFixed) {
+            autoFixes.push({ field: 'email', original: emp.email, fixed: emailResult.fixed, type: 'format', suggestions: emailResult.suggestions });
+          }
+          fixedData.email = emailResult.fixed;
+          
+          // Check email uniqueness in database
+          if (existingEmails.has(fixedData.email.toLowerCase())) {
+            errors.push({ field: 'email', message: `Email "${fixedData.email}" already exists in database`, type: 'duplicate_db' });
+          }
+          
+          // Check email uniqueness in batch
+          if (emailsInBatch.has(fixedData.email.toLowerCase())) {
+            errors.push({ field: 'email', message: `Email "${fixedData.email}" appears multiple times in this upload`, type: 'duplicate_batch' });
+          }
+          emailsInBatch.add(fixedData.email.toLowerCase());
+        }
+      } else {
+        errors.push({ field: 'email', message: 'Email is required', type: 'required' });
+      }
+
+      // AUTO-FIX: Joining Date
+      if (emp.joiningDate) {
+        const dateResult = autoFixDate(emp.joiningDate);
+        if (dateResult.error) {
+          errors.push({ field: 'joiningDate', message: dateResult.error, type: 'invalid', suggestion: 'Use YYYY-MM-DD format (e.g., 2024-01-15)' });
+        } else if (dateResult.wasFixed) {
+          autoFixes.push({ field: 'joiningDate', original: emp.joiningDate, fixed: dateResult.fixed, type: 'format', suggestion: dateResult.suggestion });
+          fixedData.joiningDate = dateResult.fixed;
+        } else {
+          fixedData.joiningDate = dateResult.fixed;
+        }
+      } else {
+        warnings.push({ field: 'joiningDate', message: 'No joining date provided, will default to today' });
+      }
+
+      // Validate Employee ID
+      if (!emp.employeeId || emp.employeeId.trim() === '') {
+        errors.push({ field: 'employeeId', message: 'Employee ID is required', type: 'required' });
+      } else {
+        const empIdLower = emp.employeeId.toLowerCase();
+        if (existingEmployeeIds.has(empIdLower)) {
+          const existing = existingEmployeeIds.get(empIdLower);
+          const nextId = await getNextAvailableId(emp.employeeId.replace(/\d+$/, '') || 'EMP');
+          errors.push({ field: 'employeeId', message: `Employee ID "${emp.employeeId}" already exists`, type: 'duplicate_db', existingData: existing, suggestion: `Use next available ID: ${nextId}`, autoFixValue: nextId });
+        }
+        if (employeeIdsInBatch.has(empIdLower)) {
+          errors.push({ field: 'employeeId', message: `Employee ID "${emp.employeeId}" appears multiple times`, type: 'duplicate_batch' });
+        }
+        employeeIdsInBatch.add(empIdLower);
+      }
+
+      // Validate Role
+      const validRoles = ['Employee', 'HOD', 'Management', 'General Administration'];
+      if (!emp.role || emp.role.trim() === '') {
+        errors.push({ field: 'role', message: 'Role is required', type: 'required' });
+      } else if (!validRoles.includes(emp.role)) {
+        errors.push({ field: 'role', message: `Invalid role "${emp.role}"`, type: 'invalid', validOptions: validRoles, suggestion: `Choose from: ${validRoles.join(', ')}` });
+      }
+
+      // Validate Institute
+      let foundInstitute = null;
+      if (!emp.instituteCode || emp.instituteCode.trim() === '') {
+        errors.push({ field: 'instituteCode', message: 'Institute code is required', type: 'required' });
+      } else {
+        foundInstitute = institutes.find(i => i.code.toUpperCase() === emp.instituteCode.toUpperCase());
+        if (!foundInstitute) {
+          errors.push({ field: 'instituteCode', message: `Institute code "${emp.instituteCode}" not found`, type: 'invalid', validOptions: institutes.map(i => ({ code: i.code, name: i.name })), suggestion: `Valid codes: ${institutes.map(i => i.code).join(', ')}` });
+        }
+      }
+
+      // Validate Branch
+      const requiresBranch = ['Employee', 'HOD'].includes(emp.role);
+      if (requiresBranch) {
+        if (!emp.branchCode || emp.branchCode.trim() === '') {
+          errors.push({ field: 'branchCode', message: 'Branch code is required for Employee/HOD roles', type: 'required' });
+        } else if (foundInstitute) {
+          const branch = branches.find(b => b.code.toUpperCase() === emp.branchCode.toUpperCase() && b.institute._id.toString() === foundInstitute._id.toString());
+          if (!branch) {
+            const validBranches = branches.filter(b => b.institute._id.toString() === foundInstitute._id.toString()).map(b => ({ code: b.code, name: b.name }));
+            errors.push({ field: 'branchCode', message: `Branch code "${emp.branchCode}" not found`, type: 'invalid', validOptions: validBranches, suggestion: `Valid branches: ${validBranches.map(b => b.code).join(', ')}` });
+          }
+        }
+      }
+
+      // Determine row status
+      let status = 'valid';
+      if (errors.some(e => e.type === 'duplicate_db')) status = 'duplicate';
+      else if (errors.length > 0) status = 'error';
+      else if (warnings.length > 0 || autoFixes.length > 0) status = 'warning';
+
+      validationResults.push({
+        row: rowNum,
+        status,
+        originalData: emp,
+        fixedData,
+        errors,
+        warnings,
+        autoFixes,
+        canAutoFix: autoFixes.length > 0,
+        isValid: errors.length === 0
+      });
+    }
+
+    const summary = {
+      total: employeeData.length,
+      valid: validationResults.filter(r => r.status === 'valid').length,
+      errors: validationResults.filter(r => r.status === 'error').length,
+      duplicates: validationResults.filter(r => r.status === 'duplicate').length,
+      warnings: validationResults.filter(r => r.status === 'warning').length,
+      autoFixable: validationResults.filter(r => r.canAutoFix).length
+    };
+
+    res.json({ message: `Validation complete. ${summary.valid} valid, ${summary.errors} errors, ${summary.duplicates} duplicates.`, summary, results: validationResults });
+
+  } catch (error) {
+    console.error('Enhanced validate bulk data error:', error);
+    res.status(500).json({ message: 'Server error while validating data' });
+  }
+};
+
 export {
+
   createEmployee,
   getAllEmployees,
   hardDeleteEmployee,
@@ -1365,5 +1697,6 @@ export {
   getAllCreationLogs,
   getCSVTemplate,
   bulkCreateEmployees,
-  validateBulkData
+  validateBulkData,
+  validateBulkDataEnhanced
 };

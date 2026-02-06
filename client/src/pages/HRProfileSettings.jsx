@@ -244,7 +244,8 @@ const HRProfileSettings = () => {
       return;
     }
 
-    const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+    // Supports modern TLDs like .technology, .education, .info
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRegex.test(emailForm.newEmail)) {
       setError('Please enter a valid email address');
       return;

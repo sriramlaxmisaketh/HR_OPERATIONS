@@ -17,7 +17,8 @@ import {
   getAllCreationLogs,
   getCSVTemplate,
   bulkCreateEmployees,
-  validateBulkData
+  validateBulkData,
+  validateBulkDataEnhanced
 } from '../controllers/employeeController.js';
 
 const router = express.Router();
@@ -29,6 +30,7 @@ router.use(requireHR);
 // Bulk upload routes (must be before /:id routes)
 router.get('/template', getCSVTemplate);
 router.post('/bulk-validate', validateBulkData);
+router.post('/bulk-validate-enhanced', validateBulkDataEnhanced);
 router.post('/bulk-create', bulkCreateEmployees);
 
 // Employee management routes

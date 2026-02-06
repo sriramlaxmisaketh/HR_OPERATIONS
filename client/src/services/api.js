@@ -74,6 +74,7 @@ export const employeeAPI = {
   // Bulk upload methods
   downloadTemplate: () => api.get('/employees/template', { responseType: 'blob' }),
   bulkValidate: (employees) => api.post('/employees/bulk-validate', { employees }),
+  bulkValidateEnhanced: (employees) => api.post('/employees/bulk-validate-enhanced', { employees }),
   bulkCreate: (employees) => api.post('/employees/bulk-create', { employees })
 };
 

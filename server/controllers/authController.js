@@ -365,8 +365,8 @@ const sendEmailChangeOTP = async (req, res) => {
       return res.status(400).json({ message: 'Please provide the new email address' });
     }
 
-    // Validate email format
-    const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+    // Validate email format (supports modern TLDs like .technology, .education)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRegex.test(newEmail)) {
       return res.status(400).json({ message: 'Please provide a valid email address' });
     }
@@ -465,6 +465,16 @@ const verifyEmailChange = async (req, res) => {
       return res.status(400).json({ message: 'Invalid or expired OTP. Please try again.' });
     }
 
+    // SECURITY: Validate that newEmail matches the targetEmail stored when OTP was sent
+    // This prevents email substitution attacks where attacker sends OTP to email A
+    // but submits verification with email B
+    if (otpRecord.targetEmail && 
+        otpRecord.targetEmail.toLowerCase().trim() !== newEmail.toLowerCase().trim()) {
+      return res.status(400).json({ 
+        message: 'Email mismatch. The email must match the one OTP was sent to.' 
+      });
+    }
+
     // Update User email
     const user = await User.findById(req.user._id);
     if (!user) {
@@ -479,6 +489,12 @@ const verifyEmailChange = async (req, res) => {
     await HRProfile.updateOne(
       { userId: req.user._id },
       { $set: { 'personalInfo.email': newEmail.toLowerCase().trim() } }
+    );
+
+    // Update EmployeeProfile email if exists
+    await EmployeeProfile.updateOne(
+      { userId: req.user._id },
+      { $set: { 'basicInfo.email': newEmail.toLowerCase().trim() } }
     );
 
     // Mark OTP as used

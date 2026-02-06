@@ -9,6 +9,7 @@ import "./HRDashboard.css";
 import HRAppraisalDashboard from "../components/HRAppraisalDashboard";
 import VerificationPanel from "../components/VerificationPanel";
 import Hierarchy from "./Hierarchy";
+import BulkUploadWizard from "../components/BulkUploadWizard";
 
 const HRDashboard = () => {
   const navigate = useNavigate();
@@ -107,6 +108,9 @@ const HRDashboard = () => {
     results: null
   });
   const [dragActive, setDragActive] = useState(false);
+
+  // Enhanced Bulk Upload Wizard state
+  const [showBulkWizard, setShowBulkWizard] = useState(false);
 
   // Search state (for global search in header)
   const [searchQuery, setSearchQuery] = useState("");
@@ -2922,7 +2926,10 @@ const HRDashboard = () => {
                     {/* Bulk Upload Card */}
                     <div
                       className="option-card bulk-card"
-                      onClick={() => setBulkUploadMode(true)}
+                      onClick={() => {
+                        setShowAddEmployeeModal(false);
+                        setShowBulkWizard(true);
+                      }}
                     >
                       <div className="option-icon">
                         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -3409,6 +3416,21 @@ const HRDashboard = () => {
 
       {/* Hierarchy Tab */}
       {activeTab === "hierarchy" && <Hierarchy />}
+
+      {/* Enhanced Bulk Upload Wizard */}
+      {showBulkWizard && (
+        <BulkUploadWizard
+          institutes={institutes}
+          branches={branches}
+          reportingRoles={reportingRoles}
+          onClose={() => setShowBulkWizard(false)}
+          onSuccess={(data) => {
+            setSuccess(`Successfully created ${data.results?.success?.length || 0} employees!`);
+            // Refresh employee list
+            employeeAPI.getAll().then(res => setEmployees(res.data)).catch(console.error);
+          }}
+        />
+      )}
       
     </HRLayout>
   );
