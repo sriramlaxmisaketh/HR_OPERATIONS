@@ -1161,7 +1161,8 @@ const bulkCreateEmployees = async (req, res) => {
         if (emp.reportingTo && managerMap.has(emp.reportingTo.toLowerCase())) {
            const manager = managerMap.get(emp.reportingTo.toLowerCase());
            reportingToName = `${manager.basicInfo?.name || ''} ${manager.basicInfo?.surname || ''}`.trim();
-           reportingToPosition = manager.professionalInfo?.designation || 'HOD';
+           // Improve fallback using role if designation is missing
+           reportingToPosition = manager.professionalInfo?.designation || manager.basicInfo?.designation || manager.role || 'HOD';
         }
         // Legacy Logic: Check for reportingRoleId
         else if (emp.reportingRoleId) {
@@ -1573,8 +1574,21 @@ const validateBulkDataEnhanced = async (req, res) => {
         managerMap.set(empId.toLowerCase(), details);
         
         // Map names for auto-fix matching
-        if (fullName) managerNameMap.set(fullName.toLowerCase(), empId);
-        if (user.username) managerNameMap.set(user.username.toLowerCase(), empId);
+        if (fullName) {
+          const lowerName = fullName.toLowerCase();
+          // Avoid mapping collisions
+          if (managerNameMap.has(lowerName)) { 
+             managerNameMap.set(lowerName, 'AMBIGUOUS'); 
+          } else {
+             managerNameMap.set(lowerName, empId);
+          }
+        }
+        if (user.username) {
+           const lowerUser = user.username.toLowerCase();
+           if (!managerNameMap.has(lowerUser)) {
+              managerNameMap.set(lowerUser, empId);
+           }
+        }
       }
     });
     
@@ -1731,16 +1745,23 @@ const validateBulkDataEnhanced = async (req, res) => {
              // Exact name match
              if (managerNameMap.has(inputLower)) {
                const fixedId = managerNameMap.get(inputLower);
-               fixedData.reportingTo = fixedId;
-               autoFixes.push({ field: 'reportingTo', original: inputVal, fixed: fixedId, type: 'lookup', suggestion: `Mapped name "${inputVal}" to ID "${fixedId}"` });
+               if (fixedId && fixedId !== 'AMBIGUOUS') {
+                 fixedData.reportingTo = fixedId;
+                 autoFixes.push({ field: 'reportingTo', original: inputVal, fixed: fixedId, type: 'lookup', suggestion: `Mapped name "${inputVal}" to ID "${fixedId}"` });
+               } else if (fixedId === 'AMBIGUOUS') {
+                 errors.push({ field: 'reportingTo', message: `Ambiguous HOD name "${inputVal}". Please use Employee ID.`, type: 'invalid' });
+               }
              } 
-             // Fuzzy match? (Simple implementation: check if input is part of name)
+             // Fuzzy match? (Stricter implementation)
              else {
                let foundMatch = null;
-               for (const [name, id] of managerNameMap) {
-                 if (name.includes(inputLower) || inputLower.includes(name)) {
-                   foundMatch = id;
-                   break;
+               // Only try fuzzy if input is substantial (>3 chars) to avoid false positives
+               if (inputLower.length > 3) {
+                 for (const [name, id] of managerNameMap) {
+                   if (id !== 'AMBIGUOUS' && (name.includes(inputLower) || inputLower.includes(name))) {
+                     foundMatch = id;
+                     break;
+                   }
                  }
                }
                
