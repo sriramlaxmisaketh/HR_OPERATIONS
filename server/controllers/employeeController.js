@@ -1484,13 +1484,17 @@ const autoFixUsername = (username) => {
  * Get next available Employee ID with given prefix
  */
 const getNextAvailableId = async (prefix = 'EMP') => {
+  // Escape special regex characters to prevent injection
+  const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escapedPrefix = escapeRegex(prefix);
+  
   const profiles = await EmployeeProfile.find({
-    'basicInfo.empId': { $regex: new RegExp(`^${prefix}`, 'i') }
+    'basicInfo.empId': { $regex: new RegExp(`^${escapedPrefix}`, 'i') }
   }).select('basicInfo.empId');
   
   const numbers = profiles
     .map(p => {
-      const match = (p.basicInfo?.empId || '').match(new RegExp(`^${prefix}(\\d+)$`, 'i'));
+      const match = (p.basicInfo?.empId || '').match(new RegExp(`^${escapedPrefix}(\\d+)$`, 'i'));
       return match ? parseInt(match[1]) : 0;
     })
     .filter(n => !isNaN(n));

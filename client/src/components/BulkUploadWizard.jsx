@@ -415,6 +415,11 @@ const BulkUploadWizard = ({
                       link.href = url;
                       link.download = 'employee_template.csv';
                       link.click();
+                      // Clean up blob URL to prevent memory leak
+                      window.URL.revokeObjectURL(url);
+                    }).catch(err => {
+                      console.error('Template download error:', err);
+                      alert('Failed to download template. Please try again.');
                     })}
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -776,7 +781,7 @@ const BulkUploadWizard = ({
                   </svg>
                 </div>
                 <h3>Bulk Upload Complete! 🎉</h3>
-                <p>{uploadProgress.results.success.length} employees created successfully</p>
+                <p>{uploadProgress.results.success?.length || 0} employees created successfully</p>
               </div>
               
               {uploadProgress.results.errors?.length > 0 && (
