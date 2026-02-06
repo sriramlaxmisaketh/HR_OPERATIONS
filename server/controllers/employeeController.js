@@ -1283,7 +1283,7 @@ const bulkCreateEmployees = async (req, res) => {
 // @desc    Validate bulk upload data without creating
 // @route   POST /api/employees/bulk-validate
 // @access  Private (HR only)
-const validateBulkData = async (req, res) => {
+const validateBulkDataLegacy = async (req, res) => {
   try {
     const { employees: employeeData } = req.body;
 
@@ -1599,6 +1599,7 @@ const getNextAvailableId = async (prefix = 'EMP') => {
 // @route   POST /api/employees/bulk-validate-enhanced
 // @access  Private (HR only)
 const validateBulkDataEnhanced = async (req, res) => {
+  console.log('validateBulkDataEnhanced started');
   try {
     const { employees: employeeData } = req.body;
 
@@ -1612,7 +1613,7 @@ const validateBulkDataEnhanced = async (req, res) => {
     // Get existing emails and employee IDs for duplicate checking
     const existingUsers = await User.find().select('email');
     // Get existing valid emails
-    const existingEmails = new Set(existingUsers.filter(u => u.email).map(u => u.email.toLowerCase()));
+    const existingEmails = new Set(existingUsers.filter(u => u.email).map(u => String(u.email).toLowerCase()));
 
     // Get potential reporting managers (HOD, Management, etc.)
     const managerRoles = ['HOD', 'Management', 'Director', 'Principal', 'General Administration', 'Professor', 'Associate Professor', 'Assistant Professor', 'Dean', 'Vice Principal'];
@@ -1633,7 +1634,7 @@ const validateBulkDataEnhanced = async (req, res) => {
     hierarchyRoles.forEach(r => {
       roleIdMap.set(r._id.toString(), r);
       if (r.designationName) {
-        roleNameMap.set(r.designationName.toLowerCase(), r._id.toString());
+        roleNameMap.set(String(r.designationName).toLowerCase(), r._id.toString());
         // Also map "Designation (Institute)" for comprehensive matching
         const fullName = `${r.designationName} (${r.institute})`.toLowerCase();
         roleNameMap.set(fullName, r._id.toString());
@@ -1812,7 +1813,7 @@ const validateBulkDataEnhanced = async (req, res) => {
               warnings.push({ field: 'reportingTo', message: 'Reporting Manager/Role is recommended for Employees' });
             }
          } else {
-            const rtVal = emp.reportingTo.trim();
+            const rtVal = String(emp.reportingTo).trim();
             const rtLower = rtVal.toLowerCase();
             let isValid = false;
             
@@ -1897,7 +1898,7 @@ export {
   getAllCreationLogs,
   getCSVTemplate,
   bulkCreateEmployees,
-  validateBulkData,
+  validateBulkData: validateBulkDataLegacy,
   validateBulkDataEnhanced,
   getManagers
 };
