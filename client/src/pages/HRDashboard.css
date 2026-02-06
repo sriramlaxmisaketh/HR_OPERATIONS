@@ -808,6 +808,8 @@
 
 .hero-highlight {
   color: #ffffff;
+  font-weight: 800;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .hero-subtitle {
