@@ -911,6 +911,13 @@ const HRDashboard = () => {
                 <span className="pill-badge">{pendingVerifications.length}</span>
               )}
             </button>
+            <button
+              className={`nav-pill-item ${activeTab === "institutions" ? "active" : ""}`}
+              onClick={() => setActiveTab("institutions")}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21h18M5 21V7l8-4 8 4v14M8 21v-4h8v4" /></svg>
+              Institutions
+            </button>
           </div>
 
           <div className="nav-user">
@@ -1223,6 +1230,11 @@ const HRDashboard = () => {
               onToggleAppraisal={handleToggleAppraisal}
               branches={branches}
             />
+          )}
+
+          {/* Institution Management Tab */}
+          {activeTab === "institutions" && (
+            <InstitutionManagement />
           )}
 
           {/* Create Employee Tab */}

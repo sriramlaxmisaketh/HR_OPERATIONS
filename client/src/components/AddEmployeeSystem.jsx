@@ -293,10 +293,9 @@ const AddEmployeeSystem = ({
       }
     }
     
-    const username = `${formData.firstName.toLowerCase()}_${formData.lastName.toLowerCase()}`
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]/g, '');
-    
+    // Generate username as Full Name (First + Last)
+    const username = `${formData.firstName} ${formData.lastName}`.trim();
+
     onSubmit({
       employeeId: formData.employeeId,
       username: username,
@@ -823,15 +822,20 @@ const AddEmployeeSystem = ({
             <h4>Account Credentials</h4>
             <div className="aes-credentials-grid">
               <div>
-                <span>Username</span>
-                <code>{formData.firstName && formData.lastName ? `${formData.firstName.toLowerCase()}_${formData.lastName.toLowerCase()}` : '-'}</code>
+                <span>Login ID</span>
+                <code>{formData.employeeId || '-'}</code>
+              </div>
+              <div>
+                <span>Name</span>
+                {/* Use the same logic as generation: Full Name */}
+                <code>{formData.firstName} {formData.lastName}</code>
               </div>
               <div>
                 <span>Password</span>
                 <code>{defaultPassword}</code>
               </div>
             </div>
-            <p className="aes-credentials-note">Employee can change password after first login</p>
+            <p className="aes-credentials-note">User must login with <strong>Employee ID</strong>. Password can be changed after login.</p>
           </div>
         </div>
       </div>
