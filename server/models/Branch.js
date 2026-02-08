@@ -16,6 +16,15 @@ const branchSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Institute',
     required: [true, 'Institute is required']
+  },
+  category: {
+    type: String,
+    enum: ['Teaching', 'Labs', 'Non-Teaching', 'Support', 'Hospital'],
+    default: 'Teaching'
+  },
+  isActive: {
+    type: Boolean,
+    default: true
   }
 }, {
   timestamps: true

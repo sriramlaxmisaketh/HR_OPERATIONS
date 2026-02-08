@@ -16,10 +16,19 @@ const instituteSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['GNI', 'GNU'],
+    enum: ['GNI', 'GNU', 'GNITC', 'GNIT', 'GNHMMCH'],
     required: [true, 'Institute type is required'],
     uppercase: true,
     trim: true
+  },
+  category: {
+    type: String,
+    enum: ['Teaching', 'Labs', 'Non-Teaching', 'Hospital', 'Support'],
+    default: 'Teaching'
+  },
+  isActive: {
+    type: Boolean,
+    default: true
   }
 }, {
   timestamps: true

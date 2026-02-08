@@ -10,6 +10,8 @@ import HRAppraisalDashboard from "../components/HRAppraisalDashboard";
 import VerificationPanel from "../components/VerificationPanel";
 import Hierarchy from "./Hierarchy";
 import BulkUploadWizard from "../components/BulkUploadWizard";
+import AddEmployeeWizard from "../components/AddEmployeeWizard";
+import InstitutionManagement from "../components/InstitutionManagement";
 
 const HRDashboard = () => {
   const navigate = useNavigate();
