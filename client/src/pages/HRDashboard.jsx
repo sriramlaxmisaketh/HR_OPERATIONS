@@ -116,6 +116,8 @@ const HRDashboard = () => {
 
   // Enhanced Bulk Upload Wizard state
   const [showBulkWizard, setShowBulkWizard] = useState(false);
+  // Add Employee Wizard state
+  const [showAddEmployeeWizard, setShowAddEmployeeWizard] = useState(false);
 
   // Search state (for global search in header)
   const [searchQuery, setSearchQuery] = useState("");
@@ -862,7 +864,7 @@ const HRDashboard = () => {
       searchQuery={searchQuery}
       setSearchQuery={setSearchQuery}
       pendingList={pendingVerifications}
-      onAddEmployee={() => setShowAddEmployeeModal(true)}
+      onAddEmployee={() => setShowAddEmployeeWizard(true)}
     >
       <div className="dashboard-container hr-layout-mode">
         {/* Glass Top Navigation - HIDDEN when using HRLayout */}
@@ -3439,6 +3441,31 @@ const HRDashboard = () => {
             // Refresh employee list
             employeeAPI.getAll().then(res => setEmployees(res.data)).catch(console.error);
           }}
+        />
+      )}
+
+      {/* Add Employee System Wizard */}
+      {showAddEmployeeWizard && (
+        <AddEmployeeSystem
+          onSubmit={async (data) => {
+            try {
+              setLoading(true);
+              setError("");
+              setSuccess("");
+              await employeeAPI.create(data);
+              setSuccess("Employee created successfully!");
+              setShowAddEmployeeWizard(false);
+              await employeeAPI.getAll().then(res => setEmployees(res.data)).catch(console.error);
+            } catch (err) {
+              console.error("Error creating employee:", err);
+              setError(err.response?.data?.message || "Failed to create employee");
+            } finally {
+              setLoading(false);
+            }
+          }}
+          onClose={() => setShowAddEmployeeWizard(false)}
+          loading={loading}
+          managers={managers}
         />
       )}
       
