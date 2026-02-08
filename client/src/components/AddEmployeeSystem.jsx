@@ -2,6 +2,55 @@ import React, { useState, useEffect } from 'react';
 import { dataAPI } from '../services/api';
 import './AddEmployeeSystem.css';
 
+
+// Define components outside to prevent re-renders losing focus
+const AESInputField = ({ context, label, name, type = 'text', placeholder, required = false, ...props }) => {
+  const { formData, handleChange, handleBlur, errors, touched } = context;
+  return (
+    <div className={`aes-field ${errors[name] && touched[name] ? 'error' : ''}`}>
+      <label>
+        {label} {required && <span className="required">*</span>}
+      </label>
+      <input
+        type={type}
+        value={formData[name] || ''}
+        onChange={(e) => handleChange(name, e.target.value)}
+        onBlur={() => handleBlur(name)}
+        placeholder={placeholder}
+        {...props}
+      />
+      {errors[name] && touched[name] && (
+        <span className="aes-error">⚠️ {errors[name]}</span>
+      )}
+    </div>
+  );
+};
+
+const AESSelectField = ({ context, label, name, options, placeholder, required = false, disabled = false }) => {
+  const { formData, handleChange, handleBlur, errors, touched } = context;
+  return (
+    <div className={`aes-field ${errors[name] && touched[name] ? 'error' : ''}`}>
+      <label>
+        {label} {required && <span className="required">*</span>}
+      </label>
+      <select
+        value={formData[name] || ''}
+        onChange={(e) => handleChange(name, e.target.value)}
+        onBlur={() => handleBlur(name)}
+         disabled={disabled}
+      >
+        <option value="">{placeholder}</option>
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+      {errors[name] && touched[name] && (
+        <span className="aes-error">⚠️ {errors[name]}</span>
+      )}
+    </div>
+  );
+};
+
 const AddEmployeeSystem = ({ 
   onSubmit, 
   onClose, 
@@ -244,7 +293,9 @@ const AddEmployeeSystem = ({
       }
     }
     
-    const username = `${formData.firstName.toLowerCase()}_${formData.lastName.toLowerCase()}`.replace(/\s+/g, '_');
+    const username = `${formData.firstName.toLowerCase()}_${formData.lastName.toLowerCase()}`
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/g, '');
     
     onSubmit({
       employeeId: formData.employeeId,
@@ -318,46 +369,8 @@ const AddEmployeeSystem = ({
     </div>
   );
 
-  const InputField = ({ label, name, type = 'text', placeholder, required = false, ...props }) => (
-    <div className={`aes-field ${errors[name] && touched[name] ? 'error' : ''}`}>
-      <label>
-        {label} {required && <span className="required">*</span>}
-      </label>
-      <input
-        type={type}
-        value={formData[name] || ''}
-        onChange={(e) => handleChange(name, e.target.value)}
-        onBlur={() => handleBlur(name)}
-        placeholder={placeholder}
-        {...props}
-      />
-      {errors[name] && touched[name] && (
-        <span className="aes-error">⚠️ {errors[name]}</span>
-      )}
-    </div>
-  );
-
-  const SelectField = ({ label, name, options, placeholder, required = false, disabled = false }) => (
-    <div className={`aes-field ${errors[name] && touched[name] ? 'error' : ''}`}>
-      <label>
-        {label} {required && <span className="required">*</span>}
-      </label>
-      <select
-        value={formData[name] || ''}
-        onChange={(e) => handleChange(name, e.target.value)}
-        onBlur={() => handleBlur(name)}
-        disabled={disabled}
-      >
-        <option value="">{placeholder}</option>
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>{opt.label}</option>
-        ))}
-      </select>
-      {errors[name] && touched[name] && (
-        <span className="aes-error">⚠️ {errors[name]}</span>
-      )}
-    </div>
-  );
+  // Form Context for external components
+  const formCtx = { formData, handleChange, handleBlur, errors, touched };
 
   // Step 1: Identity
   const renderStep1 = () => (
@@ -373,7 +386,8 @@ const AddEmployeeSystem = ({
           <h4>Identification</h4>
         </div>
         <div className="aes-form-row">
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="Employee ID"
             name="employeeId"
             placeholder="e.g., EMP001 or GNITC-CSE-001"
@@ -388,18 +402,21 @@ const AddEmployeeSystem = ({
           <h4>Personal Details</h4>
         </div>
         <div className="aes-form-grid three-col">
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="First Name"
             name="firstName"
             placeholder="John"
             required
           />
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="Middle Name"
             name="middleName"
             placeholder="(Optional)"
           />
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="Last Name"
             name="lastName"
             placeholder="Doe"
@@ -414,14 +431,16 @@ const AddEmployeeSystem = ({
           <h4>Contact Information</h4>
         </div>
         <div className="aes-form-grid two-col">
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="Official Email"
             name="email"
             type="email"
             placeholder="john.doe@gni.edu.in"
             required
           />
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="Phone Number"
             name="phone"
             placeholder="9876543210"
@@ -508,7 +527,8 @@ const AddEmployeeSystem = ({
 
           {formData.category && (
             <div className="aes-department-section animate-in">
-              <SelectField
+              <AESSelectField
+                context={formCtx}
                 label="Department"
                 name="branch"
                 placeholder="Select department..."
@@ -562,7 +582,8 @@ const AddEmployeeSystem = ({
             <span className="aes-card-icon">🏷️</span>
             <h4>Select Position</h4>
           </div>
-          <SelectField
+          <AESSelectField
+            context={formCtx}
             label="Position/Department"
             name="subRole"
             placeholder="Select position..."
@@ -577,12 +598,14 @@ const AddEmployeeSystem = ({
           <h4>Additional Details</h4>
         </div>
         <div className="aes-form-grid two-col">
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="Designation"
             name="designation"
             placeholder="e.g., Assistant Professor, Lab Assistant"
           />
-          <SelectField
+          <AESSelectField
+            context={formCtx}
             label="Reporting Manager"
             name="reportingTo"
             placeholder="Select manager (optional)..."
@@ -612,14 +635,16 @@ const AddEmployeeSystem = ({
           <h4>Joining Details</h4>
         </div>
         <div className="aes-form-grid two-col">
-          <InputField
+          <AESInputField
+            context={formCtx}
             label="Joining Date"
             name="joiningDate"
             type="date"
             required
             max={new Date().toISOString().split('T')[0]}
           />
-          <SelectField
+          <AESSelectField
+            context={formCtx}
             label="Employment Type"
             name="employmentType"
             placeholder="Select type..."
@@ -629,7 +654,8 @@ const AddEmployeeSystem = ({
 
         {formData.employmentType === 'Probation' && (
           <div className="aes-form-row animate-in">
-            <InputField
+            <AESInputField
+              context={formCtx}
               label="Probation End Date"
               name="probationEndDate"
               type="date"
@@ -645,7 +671,8 @@ const AddEmployeeSystem = ({
           <h4>Compensation (Optional)</h4>
         </div>
         <div className="aes-form-row">
-          <SelectField
+          <AESSelectField
+            context={formCtx}
             label="Salary Band"
             name="salaryBand"
             placeholder="Select salary band..."

@@ -118,6 +118,8 @@ const HRDashboard = () => {
   const [showBulkWizard, setShowBulkWizard] = useState(false);
   // Add Employee Wizard state
   const [showAddEmployeeWizard, setShowAddEmployeeWizard] = useState(false);
+  // Add Employee Choice Modal state
+  const [showAddEmployeeChoice, setShowAddEmployeeChoice] = useState(false);
 
   // Search state (for global search in header)
   const [searchQuery, setSearchQuery] = useState("");
@@ -864,7 +866,7 @@ const HRDashboard = () => {
       searchQuery={searchQuery}
       setSearchQuery={setSearchQuery}
       pendingList={pendingVerifications}
-      onAddEmployee={() => setShowAddEmployeeWizard(true)}
+      onAddEmployee={() => setShowAddEmployeeChoice(true)}
     >
       <div className="dashboard-container hr-layout-mode">
         {/* Glass Top Navigation - HIDDEN when using HRLayout */}
@@ -3442,6 +3444,62 @@ const HRDashboard = () => {
             employeeAPI.getAll().then(res => setEmployees(res.data)).catch(console.error);
           }}
         />
+      )}
+
+      {/* Add Employee Choice Modal */}
+      {showAddEmployeeChoice && (
+        <div className="aes-overlay" style={{ alignItems: 'center' }}>
+          <div className="aes-modal" style={{ 
+            width: 'auto', 
+            height: 'auto', 
+            maxHeight: '90vh', 
+            maxWidth: '600px',
+            borderRadius: '24px',
+            padding: '0',
+            overflow: 'visible'
+          }}>
+             <div className="aes-header">
+               <h2>Add New Employee</h2>
+               <button className="aes-close" onClick={() => setShowAddEmployeeChoice(false)}>×</button>
+             </div>
+             <div className="aes-body" style={{ padding: '32px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '10px' }}>
+                  Choose how you want to add employees to the system
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                   {/* Single Card */}
+                   <div 
+                     className="aes-card" 
+                     style={{ cursor: 'pointer', textAlign: 'center', transition: 'all 0.2s', border: '2px solid #e2e8f0', margin: 0 }}
+                     onClick={() => { setShowAddEmployeeChoice(false); setShowAddEmployeeWizard(true); }}
+                     onMouseEnter={(e) => e.currentTarget.style.borderColor = '#2563eb'}
+                     onMouseLeave={(e) => e.currentTarget.style.borderColor = '#e2e8f0'}
+                   >
+                      <div style={{ fontSize: '3rem', marginBottom: '16px' }}>👤</div>
+                      <h3 style={{ margin: '0 0 8px', color: '#1e293b' }}>Single Employee</h3>
+                      <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
+                        Add a single employee with step-by-step wizard
+                      </p>
+                   </div>
+
+                   {/* Bulk Card */}
+                   <div 
+                     className="aes-card" 
+                     style={{ cursor: 'pointer', textAlign: 'center', transition: 'all 0.2s', border: '2px solid #e2e8f0', margin: 0 }}
+                     onClick={() => { setShowAddEmployeeChoice(false); setShowBulkWizard(true); }}
+                     onMouseEnter={(e) => e.currentTarget.style.borderColor = '#2563eb'}
+                     onMouseLeave={(e) => e.currentTarget.style.borderColor = '#e2e8f0'}
+                   >
+                      <div style={{ fontSize: '3rem', marginBottom: '16px' }}>📊</div>
+                      <h3 style={{ margin: '0 0 8px', color: '#1e293b' }}>Bulk Upload</h3>
+                      <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b' }}>
+                        Upload multiple employees via Excel/CSV
+                      </p>
+                   </div>
+                </div>
+             </div>
+          </div>
+        </div>
       )}
 
       {/* Add Employee System Wizard */}
