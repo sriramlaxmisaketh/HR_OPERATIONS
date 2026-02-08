@@ -3,14 +3,14 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import Institute from '../server/models/Institute.js';
-import Branch from '../server/models/Branch.js';
+import Institute from './models/Institute.js';
+import Branch from './models/Branch.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Load env vars
-dotenv.config({ path: join(__dirname, '../server/.env') });
+dotenv.config();
 
 const ALLOWED_CODES = ['GNITC', 'GNIT', 'GNHMMCH'];
 
