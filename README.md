@@ -92,3 +92,4 @@ cd client && npm run dev
 ---
 
 _© 2026 GNITC. All Rights Reserved._
+# HR_OPERATIONS
